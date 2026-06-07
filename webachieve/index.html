@@ -6,6 +6,20 @@
     <title>时光档案馆：时光回溯机</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+      /* --- Custom Windows 7 cursors in iframe --- */
+      html, body, div, span, p, h1, h2, h3, h4, h5, h6, img, label, ul, ol, li, table, thead, tbody, tr, th, td, svg, header, footer, nav, section, aside, main, article, canvas {
+        cursor: url("https://i.imgur.com/DYF5QhF.png") 0 0, default !important;
+      }
+      a, button, select, option, summary, details > summary, [role="button"], [role="menuitem"], [role="tab"], .cursor-pointer, [class*="cursor-pointer"] {
+        cursor: url("https://i.imgur.com/3aM1ocY.png") 5 0, pointer !important;
+      }
+      a *, button *, select *, option *, summary *, [role="button"] *, [role="menuitem"] * {
+        cursor: url("https://i.imgur.com/3aM1ocY.png") 5 0, pointer !important;
+      }
+      input[type="text"], input[type="search"], input[type="password"], input[type="email"], input[type="number"], input[type="url"], input:not([type]), textarea, [contenteditable="true"] {
+        cursor: text !important;
+      }
+
       body {
         font-family: "Microsoft YaHei", "SimHei", "Segoe UI", Tahoma, sans-serif;
         background-color: #f0f5f9;

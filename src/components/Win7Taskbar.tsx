@@ -5,18 +5,30 @@ interface Win7TaskbarProps {
   isMinimized: boolean;
   onWindowToggle: () => void;
   onShowDesktop: () => void;
+  onContextMenu?: (e: React.MouseEvent) => void;
+  isQQLoggedIn?: boolean;
+  isQQChatOpen?: boolean;
 }
 
-export default function Win7Taskbar({ isWindowOpen, isMinimized, onWindowToggle, onShowDesktop }: Win7TaskbarProps) {
-  const [time, setTime] = useState(new Date());
+export default function Win7Taskbar({ isWindowOpen, isMinimized, onWindowToggle, onShowDesktop, onContextMenu, isQQLoggedIn, isQQChatOpen }: Win7TaskbarProps) {
+  const [time, setTime] = useState(() => {
+    const d = new Date();
+    d.setFullYear(2016);
+    return d;
+  });
   const [startMenuOpen, setStartMenuOpen] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
   const [volume, setVolume] = useState(50);
   const [batteryOpen, setBatteryOpen] = useState(false);
+  const [networkOpen, setNetworkOpen] = useState(false);
   const taskbarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
+    const timer = setInterval(() => {
+      const now = new Date();
+      now.setFullYear(2016);
+      setTime(now);
+    }, 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -27,6 +39,7 @@ export default function Win7Taskbar({ isWindowOpen, isMinimized, onWindowToggle,
         setStartMenuOpen(false);
         setVolumeOpen(false);
         setBatteryOpen(false);
+        setNetworkOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -34,36 +47,47 @@ export default function Win7Taskbar({ isWindowOpen, isMinimized, onWindowToggle,
   }, []);
 
   const formatTime = (date: Date) => {
-    const h = date.getHours().toString().padStart(2, '0');
-    const m = date.getMinutes().toString().padStart(2, '0');
-    return `${h}:${m}`;
+    let hours = date.getHours();
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12; // Hour '0' should be '12'
+    return `${hours}:${minutes} ${ampm}`;
   };
 
   const formatDate = (date: Date) => {
     const d = date.getDate().toString().padStart(2, '0');
     const m = (date.getMonth() + 1).toString().padStart(2, '0');
     const y = date.getFullYear();
-    return `${d}/${m}/${y}`;
+    return `${m}/${d}/${y}`;
   };
 
-  const togglePopup = (type: 'start' | 'volume' | 'battery') => {
+  const togglePopup = (type: 'start' | 'volume' | 'battery' | 'network') => {
     if (type === 'start') {
        setStartMenuOpen(!startMenuOpen);
        setVolumeOpen(false);
        setBatteryOpen(false);
+       setNetworkOpen(false);
     } else if (type === 'volume') {
        setVolumeOpen(!volumeOpen);
        setStartMenuOpen(false);
        setBatteryOpen(false);
+       setNetworkOpen(false);
     } else if (type === 'battery') {
        setBatteryOpen(!batteryOpen);
        setStartMenuOpen(false);
        setVolumeOpen(false);
+       setNetworkOpen(false);
+    } else if (type === 'network') {
+       setNetworkOpen(!networkOpen);
+       setStartMenuOpen(false);
+       setVolumeOpen(false);
+       setBatteryOpen(false);
     }
   };
 
   return (
-    <div ref={taskbarRef} className="fixed bottom-0 left-0 right-0 h-[40px] flex items-center z-[5000] select-none" onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} style={{
+    <div ref={taskbarRef} className="fixed bottom-0 left-0 right-0 h-[40px] flex items-center z-[5000] select-none" onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if(onContextMenu) onContextMenu(e); }} style={{
       background: 'linear-gradient(to bottom, rgba(162,217,246,0.5) 0%, rgba(56,134,184,0.7) 10%, rgba(13,87,143,0.7) 50%, rgba(20,95,145,0.7) 100%)',
       backdropFilter: 'blur(10px)',
       borderTop: '1px solid rgba(255,255,255,0.5)',
@@ -84,57 +108,86 @@ export default function Win7Taskbar({ isWindowOpen, isMinimized, onWindowToggle,
         {isWindowOpen && (
           <div 
             onClick={onWindowToggle}
-            className={`flex flex-shrink-0 items-center justify-center cursor-pointer win7-taskbar-app-btn`}
+            className={`flex flex-shrink-0 items-center justify-center cursor-pointer win7-taskbar-app-btn ${!isMinimized ? 'active' : ''}`}
             style={{
               height: '36px',
               width: '56px',
             }}
           >
-            <img src="https://i.postimg.cc/3yb7Ws9M/Google-Chrome-icon-(September-2014)-svg.png" alt="Chrome" className="w-[24px] h-[24px]" />
+            <img src="https://i.imgur.com/5Bx46kH.png" alt="Chrome" className="w-[24px] h-[24px] object-contain" />
+          </div>
+        )}
+        {isQQChatOpen && (
+          <div 
+            className="flex flex-shrink-0 items-center justify-center cursor-pointer win7-taskbar-app-btn active"
+            style={{
+              height: '36px',
+              width: '56px',
+            }}
+          >
+            <img src="https://i.imgur.com/TuuRp9z.png" alt="QQ" className="w-[24px] h-[24px] object-contain" />
           </div>
         )}
       </div>
 
       {/* Tray Area */}
-      <div className="flex items-center h-full px-2 gap-[2px] right-tray">
+      <div className="flex items-center h-full pl-2 pr-0 gap-[2px] right-tray">
         <div className="flex items-center justify-center w-[24px] cursor-pointer rounded-sm h-[90%] mx-1 win7-taskbar-btn">
           <svg width="10" height="10" viewBox="0 0 16 16">
             <path d="M8 4L2 10h12z" fill="white" stroke="#333" strokeLinejoin="round" strokeWidth="0.5"/>
           </svg>
         </div>
-        <div className="flex items-center justify-center w-[24px] cursor-pointer rounded-sm h-[90%] win7-taskbar-btn">
-          <img src="https://i.imgur.com/KYLSvgi.png" alt="Security Center" className="w-[18px] object-contain" />
-        </div>
-        <div className="flex items-center justify-center w-[24px] cursor-pointer rounded-sm h-[90%] win7-taskbar-btn">
-          <img src="https://i.imgur.com/Ka93Alq.png" alt="Flag" className="w-[18px] object-contain" />
-        </div>
-        <div className="flex items-center justify-center w-[24px] cursor-pointer rounded-sm h-[90%] win7-taskbar-btn">
-          <img src="https://i.imgur.com/NbdHcuI.png" alt="Network" className="w-[18px] object-contain" />
+        {/* Desktop icon missing shield and flag */}
+        {isQQLoggedIn && (
+          <div 
+            className="flex items-center justify-center w-[24px] cursor-pointer rounded-sm h-[90%] mx-0.5 win7-taskbar-btn"
+            onClick={() => {
+              if ((window as any).toggleQQMainPanel) {
+                (window as any).toggleQQMainPanel();
+              }
+            }}
+            title="腾讯QQ - 在线"
+          >
+            <img src="https://i.imgur.com/TuuRp9z.png" alt="QQ" className="w-[16px] h-[16px] object-contain animate-pulse" />
+          </div>
+        )}
+        <div 
+          className="flex items-center justify-center w-[24px] cursor-pointer rounded-sm h-[90%] win7-taskbar-btn"
+          onClick={() => togglePopup('network')}
+        >
+          <img src="https://i.imgur.com/l8b0LtH.png" alt="Network" className="w-[16px] object-contain" />
         </div>
         <div 
           className="flex items-center justify-center w-[24px] cursor-pointer rounded-sm h-[90%] win7-taskbar-btn"
           onClick={() => togglePopup('battery')}
         >
-          <img src="https://i.imgur.com/TFBDsbl.png" alt="Battery" className="w-[18px] object-contain" />
+          <img src="https://i.imgur.com/TFBDsbl.png" alt="Battery" className="w-[16px] object-contain" />
         </div>
         <div 
           className="flex items-center justify-center w-[24px] cursor-pointer rounded-sm h-[90%] win7-taskbar-btn"
           onClick={() => togglePopup('volume')}
         >
-          <img src={volume === 0 ? "https://i.imgur.com/lHXre07.png" : "https://i.imgur.com/bgNAUJg.png"} alt="Volume" className="w-[20px] object-contain" />
+          <img src={volume === 0 ? "https://i.imgur.com/hyyUzxC.png" : volume < 33 ? "https://i.imgur.com/CSmi8RS.png" : volume < 66 ? "https://i.imgur.com/X3flBTv.png" : volume < 100 ? "https://i.imgur.com/zHmfF76.png" : "https://i.imgur.com/ZpwIASl.png"} alt="Volume" className="w-[17px] object-contain" />
         </div>
         
         {/* DateTime */}
-        <div className="flex flex-col items-center justify-center h-[90%] px-2 cursor-pointer text-white leading-tight drop-shadow-md mx-1 win7-taskbar-btn">
-          <span style={{ fontSize: '11px' }}>{formatTime(time)}</span>
-          <span style={{ fontSize: '11px' }}>{formatDate(time)}</span>
+        <div 
+          className="flex flex-col items-center justify-center h-[90%] px-2.5 cursor-pointer text-white mx-1 rounded-sm win7-taskbar-btn"
+          style={{
+            fontFamily: '"Segoe UI", "SegoeUI", "Segoe WP", "Microsoft YaHei", sans-serif',
+            textShadow: '0 0 4px rgba(255,255,255,0.45), 1px 1px 1px rgba(0,0,0,0.85)',
+            lineHeight: '1.25',
+          }}
+        >
+          <span className="text-[11px] font-normal tracking-[0.2px]" style={{ fontFamily: '"Segoe UI", "SegoeUI", "Segoe WP", sans-serif' }}>{formatTime(time)}</span>
+          <span className="text-[11px] font-normal tracking-[0.2px]" style={{ fontFamily: '"Segoe UI", "SegoeUI", "Segoe WP", sans-serif' }}>{formatDate(time)}</span>
         </div>
 
         {/* Show Desktop */}
         <div 
-          className="h-full flex-shrink-0 cursor-pointer win7-taskbar-btn" 
+          className="h-full flex-shrink-0 cursor-pointer win7-show-desktop-btn" 
           onClick={onShowDesktop}
-          style={{ width: '16px', borderLeft: '1px solid rgba(255,255,255,0.3)', borderRight: '1px solid rgba(0,0,0,0.1)' }}
+          title="显示桌面"
         />
       </div>
 
@@ -155,7 +208,7 @@ export default function Win7Taskbar({ isWindowOpen, isMinimized, onWindowToggle,
             <div className="w-[60%] flex flex-col relative" style={{ background: '#ffffff' }}>
               <div className="flex-1 has-scrollbar p-1 bg-white" style={{ overflowY: 'auto' }}>
                  {[
-                   { name: '谷歌浏览器', icon: 'https://i.postimg.cc/3yb7Ws9M/Google-Chrome-icon-(September-2014)-svg.png', arrow: true },
+                   { name: '谷歌浏览器', icon: 'https://i.imgur.com/5Bx46kH.png', arrow: true },
                    { name: '文件资源管理器', icon: 'https://i.imgur.com/nflM56P.png' },
                    { name: '记事本', icon: 'https://i.imgur.com/9gM0eJ4.png' },
                    { name: '命令提示符', icon: 'https://i.imgur.com/xlfayf8.png' },
@@ -270,7 +323,85 @@ export default function Win7Taskbar({ isWindowOpen, isMinimized, onWindowToggle,
         </div>
       )}
 
+      {/* Network Popup */}
+      {networkOpen && (
+        <div className="window glass z-[5001]" style={{ position: 'absolute', bottom: '0px', right: '140px', width: '280px', margin: 0, pointerEvents: 'auto' }}>
+          <div className="title-bar"></div>
+          <div className="window-body m-0 p-0 text-[12px] text-black bg-white shadow-inner flex flex-col font-sans" style={{ minHeight: '304px', overflow: 'hidden' }}>
+            {/* Top header: Currently connected to */}
+            <div className="p-3 bg-white flex flex-col select-none">
+              <div className="flex items-center justify-between text-gray-500 font-normal text-[11px] mb-1">
+                <span>当前连接到:</span>
+                <img src="https://i.imgur.com/n2ACtJc.png" alt="connected" className="w-[16px] h-[16px] object-contain" />
+              </div>
+              <div className="flex items-start gap-2.5 mt-1.5 pl-0.5">
+                <img src="https://i.imgur.com/OJ9rqBr.png" alt="house" className="w-[32px] h-[32px] object-contain flex-shrink-0" />
+                <div className="flex flex-col">
+                  <span className="font-semibold text-gray-800 text-[12px] leading-tight flex items-center gap-1">dlink</span>
+                  <span className="text-gray-500 text-[11px] mt-[2px]">Internet 访问</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Wireless Network Connection section header */}
+            <div className="px-3 py-1.5 bg-[#f0f0f0] border-t border-b border-gray-300 flex items-center justify-between font-normal text-gray-600 select-none">
+              <span className="text-[11px] font-[600]">无线网络连接</span>
+              <span className="text-[9px] cursor-pointer opacity-80 hover:opacity-100">▲</span>
+            </div>
+
+            {/* List of networks */}
+            <div className="flex-1 bg-white text-[12px] flex flex-col" style={{ overflow: 'hidden' }}>
+              {wifiList.map((wifi) => {
+                const isConnected = wifi.id === 'dlink';
+                return (
+                  <div 
+                    key={wifi.id}
+                    className="border-b border-gray-100 hover:bg-[#e0eef8] hover:border-[#98d1ea] px-3.5 py-2.5 flex items-center justify-between cursor-pointer"
+                    style={{ minHeight: '38px' }}
+                  >
+                    <div className="flex items-center min-w-0 flex-1 pr-2">
+                      <span className={`text-[12px] hover:underline truncate ${isConnected ? 'text-[#0066cc] font-semibold' : 'text-[#0066cc] font-normal'}`}>
+                        {wifi.name}
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {isConnected && (
+                        <span className="text-[#000000] text-[11px] font-semibold mr-1 select-none">已连接</span>
+                      )}
+                      <img 
+                        src={wifi.signalIcon} 
+                        alt="signal strength" 
+                        className="w-[18px] h-[16px] object-contain select-none" 
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Bottom link box: Open Network and Sharing Center */}
+            <div className="border-t border-gray-300 bg-[#f8f8f8] hover:bg-[#ebf3f9] p-2.5 shadow-inner text-center">
+              <span 
+                className="text-[#0066cc] hover:text-[#004499] hover:underline cursor-pointer text-[12px] inline-block font-normal"
+                onClick={() => alert('已打开网络和共享中心')}
+              >
+                打开网络和共享中心
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
       </div>
     </div>
   );
 }
+
+const wifiList = [
+  { id: 'dlink', name: 'dlink', signalIcon: 'https://i.imgur.com/VvCIoqi.png' },
+  { id: 'dlink_WPA', name: 'dlink_WPA', signalIcon: 'https://i.imgur.com/4gBUqwm.png' },
+  { id: '2WIRE105', name: '2WIRE105', signalIcon: 'https://i.imgur.com/SOz0jNU.png' },
+  { id: 'Belkin_N_Wireless_A9ECF5', name: 'Belkin_N_Wireless_A9ECF5', signalIcon: 'https://i.imgur.com/4gBUqwm.png' },
+  { id: 'FAST_539A', name: 'FAST_539A', signalIcon: 'https://i.imgur.com/SOz0jNU.png' }
+];

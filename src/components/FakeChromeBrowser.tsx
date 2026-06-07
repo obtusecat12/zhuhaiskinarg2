@@ -12,7 +12,8 @@ import {
   Lock,
   FileText,
   Search,
-  Mic
+  Mic,
+  Menu
 } from 'lucide-react';
 
 interface FakeChromeBrowserProps {
@@ -378,13 +379,10 @@ export default function FakeChromeBrowser({
           {/* New Tab Button */}
           <button 
             onClick={handleNewTab}
-            className="w-7 h-7 ml-3 mb-1 rounded-full hover:bg-black/10 flex items-center justify-center text-gray-600 transition-colors z-10"
+            className="chrome-new-tab-btn z-10"
             title="New tab"
           >
-            <div className="w-3 h-3 relative">
-              <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-current -translate-y-1/2"></div>
-              <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-current -translate-x-1/2"></div>
-            </div>
+            <span className="chrome-new-tab-btn-content">+</span>
           </button>
         </div>
       </div>
@@ -393,7 +391,7 @@ export default function FakeChromeBrowser({
       <div className="chrome-toolbar" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
         <div className="flex items-center space-x-1">
           <button 
-            className={`chrome-icon-btn ${activeTab.currentIndex > 0 ? '' : 'text-gray-400'}`} 
+            className={`chrome-back-btn`} 
             disabled={activeTab.currentIndex === 0}
             onClick={handleBack} 
             title="Click to go back"
@@ -401,18 +399,18 @@ export default function FakeChromeBrowser({
             <ArrowLeft size={16} />
           </button>
           <button 
-            className={`chrome-icon-btn ${activeTab.currentIndex < activeTab.history.length - 1 ? '' : 'text-gray-400'}`} 
+            className={`chrome-forward-btn`} 
             disabled={activeTab.currentIndex === activeTab.history.length - 1}
             onClick={handleForward} 
             title="Click to go forward"
           >
             <ArrowRight size={16} />
           </button>
-          <button className="chrome-icon-btn" onClick={handleRefresh} title="Reload this page">
-            <RotateCw size={16} className={activeTab.isLoading ? "animate-spin" : ""} />
+          <button className="chrome-nav-btn" onClick={handleRefresh} title="Reload this page">
+            <RotateCw size={14} className={activeTab.isLoading ? "animate-spin" : ""} />
           </button>
-          <button className="chrome-icon-btn" onClick={handleHome} title="Open the home page">
-            <Home size={16} />
+          <button className="chrome-nav-btn" onClick={handleHome} title="Open the home page">
+            <Home size={14} />
           </button>
         </div>
 
@@ -450,15 +448,15 @@ export default function FakeChromeBrowser({
                 <h3 className="text-base font-medium mb-3">已添加书签</h3>
                 <div className="space-y-3">
                   <div className="flex items-center">
-                    <label className="w-16 text-sm text-gray-600">名称</label>
-                    <input type="text" className="flex-1 border border-blue-500 rounded px-2 py-1 text-sm outline-none" defaultValue={activeTab.title} />
+                     <label className="w-16 text-sm text-gray-600">名称</label>
+                     <input type="text" className="flex-1 border border-blue-500 rounded px-2 py-1 text-sm outline-none" defaultValue={activeTab.title} />
                   </div>
                   <div className="flex items-center">
-                    <label className="w-16 text-sm text-gray-600">文件夹</label>
-                    <select className="flex-1 border border-gray-300 rounded px-2 py-1 text-sm outline-none bg-white">
-                      <option>书签栏</option>
-                      <option>其他书签</option>
-                    </select>
+                     <label className="w-16 text-sm text-gray-600">文件夹</label>
+                     <select className="flex-1 border border-gray-300 rounded px-2 py-1 text-sm outline-none bg-white">
+                       <option>书签栏</option>
+                       <option>其他书签</option>
+                     </select>
                   </div>
                 </div>
                 <div className="flex justify-end space-x-2 mt-4">
@@ -472,11 +470,11 @@ export default function FakeChromeBrowser({
 
         <div className="flex items-center ml-1 relative" ref={menuRef}>
           <button 
-            className={`chrome-icon-btn ${isMenuOpen ? 'bg-gray-200' : ''}`}
+            className={`chrome-nav-btn ${isMenuOpen ? 'bg-black/10' : ''}`}
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             title="Customize and control Ooogle Chrome"
           >
-            <MoreVertical size={16} />
+            <Menu size={16} />
           </button>
 
           {/* Three-dot Menu Dropdown */}
@@ -554,14 +552,14 @@ export default function FakeChromeBrowser({
       </div>
 
       {/* Bookmarks Bar */}
-      <div className="flex items-center px-3 py-1 bg-white border-b border-gray-200 text-xs text-gray-600 space-x-4" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
-        <button className="hover:bg-gray-100 px-2 py-1 rounded flex items-center space-x-2">
-          <div className="w-3 h-3 bg-red-500 rounded-sm"></div>
-          <span>Internal Tools</span>
+      <div className="chrome-bookmarks-bar" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+        <button onClick={() => handleNavigate('timeachieve.org')} className="chrome-bookmark-item">
+          <div className="w-3 h-3 bg-yellow-500 rounded-sm shadow-sm border border-yellow-600/30"></div>
+          <span>时光档案馆</span>
         </button>
-        <button className="hover:bg-gray-100 px-2 py-1 rounded flex items-center space-x-2">
-          <div className="w-3 h-3 bg-yellow-500 rounded-sm"></div>
-          <span>Employee Directory</span>
+        <button onClick={() => handleNavigate('https://www.purpleisland.com/Forum')} className="chrome-bookmark-item">
+          <div className="w-3 h-3 bg-purple-500 rounded-sm shadow-sm border border-purple-600/30"></div>
+          <span>紫岛揭示板</span>
         </button>
       </div>
 

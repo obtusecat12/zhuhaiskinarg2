@@ -1,8 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { GoogleGenAI, Type } from "@google/genai";
-import BaikeView, { BAIKE_KEYWORDS, BAIKE_FAKE_RESULT } from './BaikeView';
+import BaikeView from './BaikeView';
+import { 
+  generateDeterministicMockResults, 
+  BAIKE_KEYWORDS, 
+  BAIKE_FAKE_RESULT, 
+  SearchResultItem 
+} from './searchEngine';
 
-// --- Constants & Types ---
+// --- Constants ---
 
 const NAVIGATION_LINKS = [
   "新闻", // News
@@ -16,14 +21,6 @@ const NAVIGATION_LINKS = [
 ];
 
 const MORE_LINKS = ["百科", "文库", "hao123", "|", "更多>>"];
-
-interface SearchResultItem {
-  title: string;
-  snippet: string;
-  url: string;
-  dateStr: string;
-  isSpecial?: boolean; // For triggering Baike view
-}
 
 // --- Aero Back Button Component ---
 export const AeroBackButton = () => {
@@ -76,69 +73,7 @@ export const AeroBackButton = () => {
   );
 };
 
-// --- API Logic ---
-
-// Initialize GenAI lazily to prevent crash if API key is missing
-const getAI = () => {
-  const apiKey = process.env.API_KEY || process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-  try {
-    return new GoogleGenAI({ apiKey });
-  } catch (e) {
-    console.warn("Failed to initialize GoogleGenAI", e);
-    return null;
-  }
-};
-
-// --- Mock Search Logic ---
-
-const generateMockResults = (query: string): SearchResultItem[] => {
-  const results: SearchResultItem[] = [];
-  const year = 2012;
-  const safeQuery = query.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-  // 1. Tieba Result
-  results.push({
-    title: `<em>${safeQuery}</em>吧 - 百度贴吧`,
-    snippet: `本吧热帖: 1.【公告】<em>${safeQuery}</em>吧吧规 2. 欢迎来到<em>${safeQuery}</em>吧... 共有主题数万个，贴子数百万篇。`,
-    url: `http://tieba.baidu.com/f?kw=${encodeURIComponent(query)}`,
-    dateStr: `${year}-10-12`
-  });
-
-  // 2. Zhidao Result
-  results.push({
-    title: `什么是<em>${safeQuery}</em>？_百度知道`,
-    snippet: `最佳答案: 关于<strong>${safeQuery}</strong>的问题，其实很简单。在2012年，这个概念主要指的是... 更多关于<em>${safeQuery}</em>的问题>>`,
-    url: `http://zhidao.baidu.com/question/${Math.floor(Math.random() * 100000000)}.html`,
-    dateStr: `${year}-05-21`
-  });
-
-  // 3. News Result
-  results.push({
-    title: `<em>${safeQuery}</em>最新相关消息 - 新浪新闻`,
-    snippet: `2012年最新报道，关于<strong>${safeQuery}</strong>的事件引发了广泛关注。专家表示，<em>${safeQuery}</em>的发展将影响未来的趋势...`,
-    url: `http://news.sina.com.cn/c/${year}-${Math.floor(Math.random() * 12 + 1).toString().padStart(2, '0')}-${Math.floor(Math.random() * 28 + 1).toString().padStart(2, '0')}/12345.shtml`,
-    dateStr: `${year}-11-03`
-  });
-
-  // 4. Download/Software (if applicable, but generic is fine)
-  results.push({
-    title: `<em>${safeQuery}</em> 2012官方最新版免费下载 - 华军软件园`,
-    snippet: `华军软件园为您提供<em>${safeQuery}</em>2012官方下载。<em>${safeQuery}</em>是一款功能强大的工具，全面支持Windows XP/Win7系统...`,
-    url: `http://www.onlinedown.net/soft/${Math.floor(Math.random() * 100000)}.htm`,
-    dateStr: `${year}-08-15`
-  });
-
-  // 5. Blog Result
-  results.push({
-    title: `我对<em>${safeQuery}</em>的一些看法 - 网易博客`,
-    snippet: `今天想和大家聊聊<strong>${safeQuery}</strong>。记得前几年还没有这么火，现在到处都在讨论<em>${safeQuery}</em>...`,
-    url: `http://blog.163.com/user_${Math.floor(Math.random() * 10000)}/blog/static/123456/`,
-    dateStr: `${year}-02-14`
-  });
-
-  return results;
-};
+// --- Mock 2012 Deep Search Engine is loaded from ./searchEngine.ts ---
 
 // --- Components ---
 
@@ -274,68 +209,13 @@ export default function App() {
     setView('results'); 
     setResults([]);
     setLastQuery(query);
-    
-    // Check triggers for Baike special logic
-    const isTrigger = BAIKE_KEYWORDS.some(k => query.includes(k));
 
-    let realResults: SearchResultItem[] = [];
-    const ai = getAI();
+    // Simulate authentic 2012 network delay (2 to 3 seconds)
+    const simulatedDelay = Math.floor(Math.random() * 1000) + 2000;
+    await new Promise(resolve => setTimeout(resolve, simulatedDelay));
 
-    if (ai) {
-      try {
-        const response = await ai.models.generateContent({
-          model: "gemini-3-flash-preview",
-          contents: `Perform a web search for "${query}". Return the top 3 to 5 most relevant results. For each result, provide a title, a short snippet (summary), the URL, and a date string (YYYY-MM-DD).`,
-          config: {
-            tools: [{ googleSearch: {} }],
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  title: { type: Type.STRING },
-                  snippet: { type: Type.STRING },
-                  url: { type: Type.STRING },
-                  dateStr: { type: Type.STRING }
-                },
-                required: ["title", "snippet", "url", "dateStr"]
-              }
-            }
-          }
-        });
-
-        if (response.text) {
-          const parsed = JSON.parse(response.text);
-          // Add <em> tags to real results to simulate Baidu's keyword highlighting
-          realResults = parsed.map((r: any) => ({
-            ...r,
-            title: r.title.replace(new RegExp(query, 'gi'), `<em>$&</em>`),
-            snippet: r.snippet.replace(new RegExp(query, 'gi'), `<em>$&</em>`),
-          }));
-        }
-      } catch (e) {
-        console.warn("Real search failed, falling back to mock generator:", e);
-      }
-    } else {
-      // Simulate network delay if we are only using mock
-      await new Promise(resolve => setTimeout(resolve, 600));
-    }
-
-    const mockResults = generateMockResults(query);
-    let finalResults = [...realResults];
-
-    if (finalResults.length === 0) {
-      // If real search returned nothing or failed, use all mock results
-      finalResults = mockResults;
-    } else {
-      // If real search succeeded, append 2 mock results at the bottom to fill the page
-      finalResults = [...finalResults, ...mockResults.slice(0, 2)];
-    }
-
-    if (isTrigger) {
-      finalResults = [BAIKE_FAKE_RESULT, ...finalResults];
-    }
+    // Generate high-fidelity deterministic results
+    const finalResults = generateDeterministicMockResults(query);
 
     setResults(finalResults);
     setLoading(false);
@@ -472,6 +352,13 @@ export default function App() {
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#fff', fontFamily: 'arial', width: '100%', position: 'absolute', top: 0, left: 0, zIndex: 999 }}>
       <AeroBackButton />
+      <style dangerouslySetInnerHTML={{ __html: `
+        #su.btn { background-position: 0 0 !important; border: 0 !important; }
+        .result-link em { color: #c00 !important; font-style: normal !important; text-decoration: underline !important; }
+        .result-link:hover { color: #0000cc !important; }
+        em { color: #c00 !important; font-style: normal !important; }
+        strong { font-weight: bold !important; }
+      ` }} />
       {/* Result Header */}
       <div style={{ 
         borderBottom: '1px solid #e0e0e0', 
@@ -531,6 +418,23 @@ export default function App() {
                 ? `百度为您找到相关结果约 ${results.length * 1000 + 500} 个` 
                 : loading ? `正在搜索 "${query}"...` : null}
           </div>
+
+          {/* Long Sentence search suggestion box */}
+          {!loading && results.length > 0 && lastQuery.trim().length > 15 && (
+             <div style={{
+               backgroundColor: '#feffec',
+               border: '1px solid #ffcc7f',
+               padding: '12px 15px',
+               marginBottom: '20px',
+               fontSize: '13px',
+               lineHeight: '1.6',
+               color: '#555',
+               borderRadius: '2px',
+               fontFamily: 'arial'
+             }}>
+               提示：为了得到更好的搜索结果，您可将长句拆分为关键词搜索。例如：“<strong style={{ color: '#c00', fontWeight: 'bold' }}>{lastQuery.substring(0, Math.min(lastQuery.length, 10))}...</strong>” 拆分为“<strong style={{ color: '#00c', padding: '0 3px', fontWeight: 'bold' }}>{lastQuery.substring(0, Math.min(lastQuery.length, 4))}</strong> <strong style={{ color: '#00c', padding: '0 3px', fontWeight: 'bold' }}>{lastQuery.substring(Math.min(lastQuery.length, 4), Math.min(lastQuery.length, 8))}</strong> <strong style={{ color: '#00c', padding: '0 3px', fontWeight: 'bold' }}>{lastQuery.substring(Math.min(lastQuery.length, 8), Math.min(lastQuery.length, 12))}</strong>”
+             </div>
+          )}
           
           {/* No results state (only after loading is done) */}
           {!loading && results.length === 0 && (
