@@ -33,6 +33,7 @@ export type AppId =
   | 'help';
 
 export interface WinWindow {
+  pid: number;
   id: string;
   appId: AppId;
   title: string;
@@ -55,7 +56,7 @@ export interface WinWindow {
   payload?: Record<string, any>;
 }
 
-export type VfsNodeType = 'folder' | 'text' | 'image' | 'video' | 'audio' | 'shortcut' | 'system' | 'drive' | 'exe';
+export type VfsNodeType = 'folder' | 'text' | 'image' | 'video' | 'audio' | 'shortcut' | 'system' | 'drive' | 'exe' | 'document' | 'archive';
 
 export interface VfsNode {
   id: string;
@@ -129,4 +130,4 @@ export interface SystemNotification {
   time: string;
 }
 
-export type PowerScreenMode = 'desktop' | 'locked' | 'shutdown' | 'restarting' | 'sleep';
+export type PowerScreenMode = 'desktop' | 'locked' | 'shutdown' | 'restarting' | 'sleep' | 'bsod';

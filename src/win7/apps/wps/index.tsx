@@ -1,3 +1,4 @@
+import { openBundledFile } from '../../keepsakes';
 import { writeParagraphs } from "./word";
 import React, { useState, useRef, useEffect } from "react";
 import { Win7Window } from "../../Win7Window";
@@ -199,6 +200,9 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
       speak("无法打开文件，请检查格式及大小。");
     }
   }
+  useEffect(() => {
+    if (win.payload?.resource) return openBundledFile(win.payload.resource, win.payload.fileName, file => load(file), () => speak('无法载入文档。'));
+  }, [win.payload?.resource]);
   const download = async () => {
     popup("");
     try {

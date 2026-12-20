@@ -1,4 +1,5 @@
 import { WIN7_ICONS } from './assets';
+import { keepsakes } from './keepsakes';
 import { VfsNode } from './types';
 
 export const INITIAL_VFS: VfsNode[] = [
@@ -529,6 +530,7 @@ export const INITIAL_VFS: VfsNode[] = [
     deletedAt: '2016/12/11 19:02',
     content: '临时记录文件，已删除。',
   },
+  ...keepsakes,
 ];
 
 export function formatFileSize(bytes: number): string {
@@ -543,7 +545,9 @@ export function getNodeTypeLabel(type: VfsNode['type']): string {
   switch (type) {
     case 'folder': return '文件夹';
     case 'text': return '文本文档';
-    case 'image': return 'JPEG 图像';
+    case 'image': return '图片';
+    case 'document': return 'Office 文档';
+    case 'archive': return 'ZIP 压缩文件';
     case 'video': return 'MP4 视频';
     case 'audio': return 'WAVE 音频';
     case 'shortcut': return '快捷方式';

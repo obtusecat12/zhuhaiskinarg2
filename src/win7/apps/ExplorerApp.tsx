@@ -1,3 +1,5 @@
+import { descendants } from '../cmd/files';
+import { exportFile } from '../keepsakes';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import { useOS } from '../OSContext';
@@ -80,7 +82,10 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
   const items = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (q) {
-      return vfs.filter(n => n.parentId !== null && n.parentId !== 'root_recycle' && n.name.toLowerCase().includes(q));
+      const excluded = descendants(vfs, 'root_recycle');
+      const scope = currentFolderId === 'root_computer' ? null : descendants(vfs,currentFolderId);
+      return vfs.filter(n => n.parentId !== null && (!scope || scope.has(n.id)) && n.id !== currentFolderId &&
+        (currentFolderId === 'root_recycle' || !excluded.has(n.id)) && n.name.toLowerCase().includes(q));
     }
     return vfs.filter(n => n.parentId === currentFolderId);
   }, [vfs, currentFolderId, searchQuery]);
@@ -115,6 +120,8 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
     }
     openContextMenu(e.clientX, e.clientY, [
       { label: '打开(O)', bold: true, dividerAfter: true, onClick: () => openVfsNode(node) },
+      ...(node.type === 'image' ? [{ label: '编辑(E)', onClick: () => openApp('paint', { imageUrl: node.mediaUrl, fileName: node.name }) }] : []),
+      ...(node.mediaUrl || node.type === 'text' ? [{ label: '另存到本机…', onClick: () => exportFile(node), dividerAfter: true }] : []),
       { label: '剪切(T)', disabled: !!node.readonly, onClick: () => setClipboard({ mode: 'cut', nodeIds: [node.id] }) },
       { label: '复制(C)', disabled: !!node.readonly, dividerAfter: true, onClick: () => setClipboard({ mode: 'copy', nodeIds: [node.id] }) },
       { label: '删除(D)', disabled: !!node.readonly, onClick: () => deleteNode(node.id) },
@@ -574,7 +581,7 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
                   onContextMenu={e => handleItemContextMenu(e, node)}
                 >
                   <div className="relative w-12 h-12 flex items-center justify-center mb-1">
-                    <img src={node.icon} alt="" className="w-11 h-11 object-contain" draggable={false} />
+                    <img src={node.icon} alt="" className={node.type === 'image' ? 'max-w-[72px] max-h-[50px] border-2 border-white shadow-md' : 'w-11 h-11 object-contain'} draggable={false} />
                     {node.isShortcut && (
                       <img
                         src={WIN7_ICONS.shortcutArrow}

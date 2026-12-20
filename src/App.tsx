@@ -1,3 +1,4 @@
+import { exportFile } from './win7/keepsakes';
 import React, { useState, useEffect, useMemo } from 'react';
 import { OSProvider, useOS, getWallpaperUrl } from './win7/OSContext';
 import { WIN7_ICONS } from './win7/assets';
@@ -280,6 +281,8 @@ const DesktopShell: React.FC = () => {
 
     openContextMenu(e.clientX, e.clientY, [
       { label: '打开(O)', bold: true, onClick: () => openVfsNode(node) },
+      ...(node.type === 'image' ? [{ label: '编辑(E)', onClick: () => openApp('paint', { imageUrl: node.mediaUrl, fileName: node.name }) }] : []),
+      ...(node.mediaUrl || node.type === 'text' ? [{ label: '另存到本机…', onClick: () => exportFile(node), dividerAfter: true }] : []),
       ...(isRecycle
         ? [
             {
@@ -410,7 +413,9 @@ const DesktopShell: React.FC = () => {
                   <img
                     src={node.icon}
                     alt={node.name}
-                    style={{ width: cellDims.img, height: cellDims.img }}
+                    style={node.type === 'image'
+                      ? { maxWidth: cellDims.img, maxHeight: cellDims.img, border:'2px solid white' }
+                      : { width: cellDims.img, height: cellDims.img }}
                     className="object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.55)]"
                     draggable={false}
                   />

@@ -1,3 +1,4 @@
+import { Disk } from '../cmd/files';
 import React, { useState } from 'react';
 import { useOS } from '../OSContext';
 import { WIN7_ICONS, Win7SoundKey } from '../assets';
@@ -6,14 +7,19 @@ import { formatFileSize, getNodePathString, getNodeTypeLabel } from '../vfs';
 import { win7Sound } from '../sounds';
 
 export const RunDialogApp: React.FC<{ win: WinWindow }> = ({ win }) => {
-  const { openApp, closeWindow, notify } = useOS();
+  const { openApp, closeWindow, notify, setPowerMode, vfs, openVfsNode } = useOS();
   const [cmd, setCmd] = useState('cmd');
 
   const execute = (e?: React.FormEvent) => {
     e?.preventDefault();
-    const v = cmd.trim().toLowerCase();
+    const v = cmd.trim().toLowerCase().replace(/\.exe$/, "");
     const map: Record<string, () => void> = {
       cmd: () => openApp('cmd'),
+      bsod: () => setPowerMode("bsod"),
+      winrar: () => openApp("winrar"),
+      wps: () => openApp("wps", { mode: 0 }),
+      et: () => openApp("wps", { mode: 1 }),
+      wpp: () => openApp("wps", { mode: 2 }),
       notepad: () => openApp('notepad'),
       calc: () => openApp('calc'),
       mspaint: () => openApp('paint'),
@@ -35,10 +41,18 @@ export const RunDialogApp: React.FC<{ win: WinWindow }> = ({ win }) => {
       soundrecorder: () => openApp('soundrecorder'),
       qq: () => (window as any).openQQApplet?.(),
     };
-    if (map[v]) {
+    if (Object.hasOwn(map, v)) {
       map[v]();
       closeWindow(win.id);
     } else {
+      try {
+        const path = cmd.trim().replace(/^"(.*)"$/, '$1').replace(/^%userprofile%/i, '.');
+        if (path) {
+          openVfsNode(new Disk(vfs, 'user_home').path(path));
+          closeWindow(win.id);
+          return;
+        }
+      } catch { /* Fall through to the standard Run error. */ }
       win7Sound.play('error');
       notify('运行', `Windows 找不到文件「${cmd}」。请尝试: cmd, notepad, calc, mspaint, control, taskmgr, winver, chrome, mail, qq`, WIN7_ICONS.error);
     }
@@ -57,7 +71,7 @@ export const RunDialogApp: React.FC<{ win: WinWindow }> = ({ win }) => {
         <input
           id="win7-run-input"
           type="text"
-          value={cmd}
+          value={cmd} data-no-ime
           onChange={e => setCmd(e.target.value)}
           autoFocus
           className="flex-1"

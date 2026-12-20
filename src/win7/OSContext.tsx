@@ -8,6 +8,7 @@ import {
   VfsNode,
   WinWindow,
 } from './types';
+import { descendants, Disk, validName, freeName, stamp } from './cmd/files';
 import { INITIAL_VFS } from './vfs';
 import { WIN7_AERO_COLORS, WIN7_ICONS, WIN7_THEMES, WIN7_WALLPAPERS } from './assets';
 import { win7Sound } from './sounds';
@@ -416,6 +417,8 @@ interface OSContextValue {
 
   // VFS
   vfs: VfsNode[];
+  commitFiles: (nodes: VfsNode[]) => void;
+  schedulePower: (action: 'shutdown' | 'restarting' | 'cancel', seconds: number) => void;
   createFolder: (parentId: string, baseName?: string) => VfsNode;
   createTextFile: (parentId: string, baseName?: string, content?: string) => VfsNode;
   updateFileContent: (nodeId: string, content: string) => void;
@@ -482,6 +485,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   const zCounter = useRef(200);
   const cascadeOffset = useRef(0);
 
+  const nextPid = useRef(3120);
   const [vfs, setVfs] = useState<VfsNode[]>(INITIAL_VFS);
   const [clipboard, setClipboard] = useState<ClipboardState | null>(null);
   const [settings, setSettings] = useState<DesktopSettings>(DEFAULT_SETTINGS);
@@ -585,6 +589,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
   const openApp = useCallback((appId: AppId, payload?: Record<string, any>): string => {
     const cfg = APP_CONFIGS[appId];
+    const pid = appId === 'taskmgr' ? 2680 : (nextPid.current += 4);
     const candidateId = `win_${appId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     let targetId = candidateId;
 
@@ -641,6 +646,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
       const newWin: WinWindow = {
         id: candidateId,
+        pid,
         appId,
         title,
         icon,
@@ -681,12 +687,20 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         openApp('explorer', { folderId: node.id, title: node.name });
         return;
       }
+      if (node.type === 'document' || node.type === 'archive') {
+        const ext = node.mediaUrl?.split('.').pop() || '';
+        openApp(node.type === 'archive' ? 'winrar' : 'wps', {
+          mode: ['docx', 'xlsx', 'pptx'].indexOf(ext),
+          fileName: node.name, resource: node.mediaUrl, folderId: node.parentId,
+        });
+        return;
+      }
       if (node.type === 'text') {
         openApp('notepad', { fileId: node.id, fileName: node.name });
         return;
       }
       if (node.type === 'image') {
-        openApp('photoviewer', { fileId: node.id });
+        openApp('photoviewer', { fileId: node.id, folderId: node.parentId });
         return;
       }
       if (node.type === 'video' || node.type === 'audio') {
@@ -872,64 +886,34 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   }, []);
 
   // VFS Operations
-  const nowStr = () => {
-    const d = new Date();
-    return `2016/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  };
-
-  const createFolder = useCallback((parentId: string, baseName = '新建文件夹'): VfsNode => {
-    let created!: VfsNode;
-    setVfs(prev => {
-      const siblings = prev.filter(n => n.parentId === parentId).map(n => n.name);
-      let name = baseName;
-      let idx = 2;
-      while (siblings.includes(name)) {
-        name = `${baseName} (${idx++})`;
-      }
-      created = {
-        id: `fld_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        parentId,
-        name,
-        type: 'folder',
-        icon: WIN7_ICONS.folder,
-        sizeBytes: 0,
-        modifiedAt: nowStr(),
-      };
-      return [...prev, created];
-    });
+  // Allocate the id before queueing React state. Editors use it immediately on save.
+  const createItem = useCallback((parentId: string, baseName: string, content?: string): VfsNode => {
+    const folder = content === undefined;
+    const created: VfsNode = {
+      id: (folder ? 'fld_' : 'txt_') + Date.now() + '_' + Math.random().toString(36).slice(2),
+      parentId,
+      name: freeName(vfs, parentId, baseName, folder),
+      type: folder ? 'folder' : 'text',
+      icon: folder ? WIN7_ICONS.folder : WIN7_ICONS.notepadDoc,
+      sizeBytes: folder ? 0 : new Blob([content]).size,
+      modifiedAt: stamp(),
+      content,
+    };
+    setVfs(prev => [...prev, { ...created, name: freeName(prev, parentId, baseName, folder) }]);
     return created;
-  }, []);
+  }, [vfs]);
 
-  const createTextFile = useCallback((parentId: string, baseName = '新建文本文档.txt', content = ''): VfsNode => {
-    let created!: VfsNode;
-    setVfs(prev => {
-      const siblings = prev.filter(n => n.parentId === parentId).map(n => n.name);
-      let name = baseName;
-      let idx = 2;
-      const stem = baseName.replace(/\.txt$/i, '');
-      while (siblings.includes(name)) {
-        name = `${stem} (${idx++}).txt`;
-      }
-      created = {
-        id: `txt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        parentId,
-        name,
-        type: 'text',
-        icon: WIN7_ICONS.notepadDoc,
-        sizeBytes: new Blob([content]).size,
-        modifiedAt: nowStr(),
-        content,
-      };
-      return [...prev, created];
-    });
-    return created;
-  }, []);
+  const createFolder = useCallback((parentId: string, baseName = '新建文件夹') =>
+    createItem(parentId, baseName), [createItem]);
+
+  const createTextFile = useCallback((parentId: string, baseName = '新建文本文档.txt', content = '') =>
+    createItem(parentId, baseName, content), [createItem]);
 
   const updateFileContent = useCallback((nodeId: string, content: string) => {
     setVfs(prev =>
       prev.map(n =>
         n.id === nodeId
-          ? { ...n, content, sizeBytes: new Blob([content]).size, modifiedAt: nowStr() }
+          ? { ...n, content, sizeBytes: new Blob([content]).size, modifiedAt: stamp() }
           : n
       )
     );
@@ -937,9 +921,11 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
   const renameNode = useCallback((nodeId: string, newName: string) => {
     const trimmed = newName.trim();
-    if (!trimmed) return;
+    const target = vfs.find(n => n.id === nodeId);
+    if (!target || !validName(trimmed) || vfs.some(n => n.parentId === target.parentId &&
+        n.id !== nodeId && n.name.toLowerCase() === trimmed.toLowerCase())) return;
     setVfs(prev => prev.map(n => (n.id === nodeId && !n.readonly ? { ...n, name: trimmed } : n)));
-  }, []);
+  }, [vfs]);
 
   const deleteNode = useCallback((nodeId: string) => {
     win7Sound.play('recycle');
@@ -947,11 +933,12 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       const target = prev.find(n => n.id === nodeId);
       if (!target || target.readonly) return prev;
       if (target.parentId === 'root_recycle') {
-        return prev.filter(n => n.id !== nodeId);
+        const removed = descendants(prev, nodeId);
+        return prev.filter(n => !removed.has(n.id));
       }
       return prev.map(n =>
         n.id === nodeId
-          ? { ...n, originalParentId: n.parentId, parentId: 'root_recycle', deletedAt: nowStr() }
+          ? { ...n, originalParentId: n.parentId, parentId: 'root_recycle', deletedAt: stamp() }
           : n
       );
     });
@@ -959,45 +946,43 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
   const restoreNode = useCallback((nodeId: string) => {
     win7Sound.play('restore');
-    setVfs(prev =>
-      prev.map(n =>
-        n.id === nodeId
-          ? { ...n, parentId: n.originalParentId || 'folder_desktop', originalParentId: undefined, deletedAt: undefined }
-          : n
-      )
-    );
+    setVfs(prev => {
+      const removed = descendants(prev, 'root_recycle');
+      return prev.map(n => {
+        if (n.id !== nodeId || n.parentId !== 'root_recycle') return n;
+        const parentId = n.originalParentId && !removed.has(n.originalParentId) &&
+          prev.some(p => p.id === n.originalParentId) ? n.originalParentId : 'folder_desktop';
+        return { ...n, parentId, name: freeName(prev, parentId, n.name, n.type === 'folder'),
+          originalParentId: undefined, deletedAt: undefined };
+      });
+    });
   }, []);
 
   const emptyRecycleBin = useCallback(() => {
     win7Sound.play('recycle');
-    setVfs(prev => prev.filter(n => n.parentId !== 'root_recycle'));
+    setVfs(prev => {
+      const removed = descendants(prev, 'root_recycle');
+      return prev.filter(n => n.id === 'root_recycle' || !removed.has(n.id));
+    });
   }, []);
 
   const pasteClipboard = useCallback(
     (targetParentId: string) => {
       if (!clipboard || clipboard.nodeIds.length === 0) return;
       setVfs(prev => {
-        const next = [...prev];
-        for (const id of clipboard.nodeIds) {
-          const src = prev.find(n => n.id === id);
-          if (!src || src.readonly) continue;
-          if (clipboard.mode === 'cut') {
-            const idx = next.findIndex(n => n.id === id);
-            if (idx >= 0) next[idx] = { ...next[idx], parentId: targetParentId };
-          } else {
-            const siblings = next.filter(n => n.parentId === targetParentId).map(n => n.name);
-            let name = src.name;
-            if (siblings.includes(name)) name = `${src.name} - 副本`;
-            next.push({
-              ...src,
-              id: `copy_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              parentId: targetParentId,
-              name,
-              modifiedAt: nowStr(),
-            });
+        const disk = new Disk(prev, targetParentId);
+        try {
+          for (const id of clipboard.nodeIds) {
+            const src = disk.byId(id);
+            if (!src || src.readonly || descendants(prev, id).has(targetParentId)) continue;
+            if (clipboard.mode === 'cut' && src.parentId === targetParentId) continue;
+            const name = freeName(disk.nodes, targetParentId, src.name, src.type === 'folder', true);
+            disk.transfer(src, name, clipboard.mode === 'cut' ? 'move' : 'xcopy');
           }
+          return disk.nodes;
+        } catch {
+          return prev;
         }
-        return next;
       });
       if (clipboard.mode === 'cut') setClipboard(null);
     },
@@ -1038,9 +1023,28 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     }
   }, []);
 
+  const powerTimer = useRef<number | undefined>(undefined);
+  const schedulePower = (action: 'shutdown' | 'restarting' | 'cancel', seconds: number) => {
+    clearTimeout(powerTimer.current);
+    powerTimer.current = undefined;
+    if (action === 'cancel') return;
+    if (!seconds) setPowerMode(action);
+    else powerTimer.current = window.setTimeout(() => setPowerMode(action), seconds * 1000);
+  };
+  useEffect(() => {
+    if (powerMode !== 'desktop') {
+      clearTimeout(powerTimer.current);
+      setContextMenu(null);
+      setAltTabOpen(false);
+      (document.activeElement as HTMLElement)?.blur?.();
+    }
+    return () => clearTimeout(powerTimer.current);
+  }, [powerMode]);
+
   // Global keyboard shortcuts (Win+R simulated via Alt+R, Alt+Tab switcher, Escape closes menus)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (powerMode !== 'desktop') return;
       if (e.key === 'Escape') {
         setContextMenu(null);
         setAltTabOpen(false);
@@ -1060,7 +1064,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openApp]);
+  }, [openApp, powerMode]);
 
   // Keep recycle bin icon in sync (empty vs full)
   const recycleHasItems = vfs.some(n => n.parentId === 'root_recycle');
@@ -1094,6 +1098,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         snapPreview,
         setSnapPreview,
         vfs: syncedVfs,
+        commitFiles: setVfs,
+        schedulePower,
         createFolder,
         createTextFile,
         updateFileContent,
@@ -1138,5 +1144,6 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 };
 
 export function getWallpaperUrl(wallpaperId: string): string {
+  if (/^\/(?:keepsakes|win7)\/[a-zA-Z0-9_./-]+$/i.test(wallpaperId)) return wallpaperId;
   return (WIN7_WALLPAPERS.find(w => w.id === wallpaperId) || WIN7_WALLPAPERS[0]).url;
 }
