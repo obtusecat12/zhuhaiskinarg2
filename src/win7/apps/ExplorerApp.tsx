@@ -43,6 +43,11 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
   const currentFolderId = history[histIdx];
   const currentFolderNode = vfs.find(n => n.id === currentFolderId);
 
+  // A volume may disappear while an Explorer window is still viewing it.
+  useEffect(()=>{
+    if(!currentFolderNode){setHistory(['root_computer']);setHistIdx(0);setSelectedId(null)}
+  },[currentFolderNode])
+
   useEffect(() => {
     if (win.payload?.folderId && win.payload.folderId !== currentFolderId) {
       navigateTo(win.payload.folderId);
@@ -194,9 +199,7 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
       icon: WIN7_ICONS.computer,
       id: 'root_computer',
       items: [
-        { id: 'drive_c', name: '本地磁盘 (C:)', icon: WIN7_ICONS.driveC },
-        { id: 'drive_d', name: '本地磁盘 (D:)', icon: WIN7_ICONS.driveD },
-        { id: 'drive_e', name: 'DVD RW (E:)', icon: WIN7_ICONS.driveDvd },
+        ...vfs.filter(n=>n.type==='drive').map(({id,name,icon})=>({id,name,icon})),
         { id: 'root_recycle', name: '回收站', icon: vfs.find(n => n.id === 'root_recycle')?.icon || WIN7_ICONS.recycleFull },
       ],
     },
@@ -451,12 +454,12 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
           ) : isComputerView ? (
             <div className="p-0.5">
               <div className="text-[#1e3287] text-[12px] font-medium mb-2 flex items-center">
-                <span>▾ 硬盘驱动器 (2)</span>
+                <span>▾ 硬盘驱动器 ({items.filter(d=>d.type==='drive'&&d.id!=='drive_e').length})</span>
                 <div className="flex-1 h-px bg-gradient-to-r from-[#cfddee] to-transparent ml-2" />
               </div>
               <div className="flex flex-wrap gap-3 mb-5 pl-2">
                 {items
-                  .filter(d => d.driveLetter === 'C:' || d.driveLetter === 'D:')
+                  .filter(d => d.type==='drive' && d.id!=='drive_e')
                   .map(drive => {
                     const pct = Math.round(((drive.driveUsedGb || 0) / (drive.driveTotalGb || 1)) * 100);
                     const freeGb = ((drive.driveTotalGb || 0) - (drive.driveUsedGb || 0)).toFixed(1);
@@ -486,7 +489,7 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
                             </div>
                           </div>
                           <div className="text-[11px] text-[#555] mt-[2px]">
-                            {freeGb} GB 可用，共 {drive.driveTotalGb} GB
+                            {freeGb} GB 可用，共 {Number(drive.driveTotalGb?.toFixed(2))} GB
                           </div>
                         </div>
                       </div>
@@ -500,7 +503,7 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
               </div>
               <div className="flex flex-wrap gap-3 pl-2">
                 {items
-                  .filter(d => d.driveLetter === 'E:')
+                  .filter(d => d.id==='drive_e')
                   .map(drive => (
                     <div
                       key={drive.id}

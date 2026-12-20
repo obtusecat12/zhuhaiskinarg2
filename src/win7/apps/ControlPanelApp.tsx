@@ -1,3 +1,5 @@
+import {Dialog} from '../admin/ui'
+import {adminApps} from '../admin/model'
 import React, { useState } from 'react';
 import { useOS } from '../OSContext';
 import { WIN7_AERO_COLORS, WIN7_ICONS, WIN7_THEMES, WIN7_WALLPAPERS } from '../assets';
@@ -5,7 +7,8 @@ import { WinWindow } from '../types';
 import { win7Sound } from '../sounds';
 
 export const ControlPanelApp: React.FC<{ win: WinWindow }> = ({ win: _win }) => {
-  const { openApp } = useOS();
+  const { openApp,save,vfs,system } = useOS();
+  const [profile, showProfile] = useState(false);
   const [view, setView] = useState<'category' | 'icons'>('category');
   const search = '';
 
@@ -15,6 +18,8 @@ export const ControlPanelApp: React.FC<{ win: WinWindow }> = ({ win: _win }) => 
       icon: WIN7_ICONS.securityOk,
       action: () => openApp('system'),
       links: [
+        { label:'管理工具',action:()=>openApp('compmgmt') },
+        { label:'本机存档',action:()=>showProfile(true) },
         { label: '查看计算机的基本信息', action: () => openApp('system') },
         { label: '启动 Windows 任务管理器', action: () => openApp('taskmgr') },
         { label: '查看关于 Windows 版本', action: () => openApp('winver') },
@@ -35,7 +40,7 @@ export const ControlPanelApp: React.FC<{ win: WinWindow }> = ({ win: _win }) => 
       action: () => openApp('soundsettings'),
       links: [
         { label: '调整系统音量与提示音', action: () => openApp('soundsettings') },
-        { label: '查看设备和打印机', action: () => openApp('system') },
+        { label: '设备管理器', action: () => openApp('devmgmt') },
       ],
     },
     {
@@ -89,6 +94,7 @@ export const ControlPanelApp: React.FC<{ win: WinWindow }> = ({ win: _win }) => 
     { name: '日期和时间', icon: WIN7_ICONS.datetime, action: () => openApp('datetime') },
     { name: '桌面小工具', icon: WIN7_ICONS.themes, action: () => openApp('gadgets') },
     { name: '任务栏和开始菜单', icon: WIN7_ICONS.controlPanel, action: () => openApp('taskbarprops') },
+    ...adminApps.map(a=>({...a,action:()=>openApp(a.id)})),
     { name: '任务管理器', icon: WIN7_ICONS.performance, action: () => openApp('taskmgr') },
     { name: 'Windows 帮助', icon: WIN7_ICONS.help, action: () => openApp('help') },
   ];
@@ -97,6 +103,15 @@ export const ControlPanelApp: React.FC<{ win: WinWindow }> = ({ win: _win }) => 
 
   return (
     <div className="flex flex-col w-full h-full bg-white text-[12px] text-black select-none">
+      {profile && <div className="mc" style={{position:'absolute',inset:0,zIndex:5,background:'transparent'}}>
+        <Dialog title="本机存档" icon="drive" close={()=>showProfile(false)}
+          extra={<button type="button" onClick={save.reset}>重置存档(R)...</button>}>
+          <p>{save.error?'无法自动保存，请检查浏览器存储权限和剩余空间。':'自动保存已开启。上次写入时间　'+save.stamp}</p>
+          <p>文件系统项目　{vfs.length}　　事件　{system.events.length}</p>
+          <p>已保存的文件、回收站、桌面设置和管理工具的改动会保存在此浏览器。清除站点数据会删除存档。</p>
+          <p>刷新会关闭窗口。请先保存正在编辑的文件。</p>
+        </Dialog>
+      </div>}
       <div className="flex-1 overflow-y-auto has-scrollbar px-7 py-5">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-[16px] font-normal text-[#003399] m-0">调整计算机的设置</h2>
@@ -484,8 +499,8 @@ export const SystemPropsApp: React.FC = () => {
           控制面板主页
         </div>
         <div className="my-1 border-t border-[#ccd8e8]" />
-        <div className="text-[#0066cc] hover:underline cursor-pointer" onClick={() => openApp('taskmgr')}>
-          设备管理器 / 性能
+        <div className="text-[#0066cc] hover:underline cursor-pointer" onClick={() => openApp('devmgmt')}>
+          设备管理器
         </div>
         <div className="text-[#0066cc] hover:underline cursor-pointer" onClick={() => openApp('winver')}>
           关于 Windows

@@ -1,3 +1,5 @@
+import { adminApps, newSystem, available, appendEvent, entry, type SystemData, type LogEntry } from './admin/model'
+import {useBoot,useAutoSave,type Snapshot,type Positions} from './admin/save'
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import {
   AppId,
@@ -27,6 +29,7 @@ export interface AppDefaultConfig {
 }
 
 export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
+  ...Object.fromEntries(adminApps.map(({id,name,icon,width,height})=>[id,{title:name,icon,width,height,minWidth:440,minHeight:320,singleton:true}])) as Record<import('./admin/model').ConsoleID, AppDefaultConfig>,
   winrar: { title: 'WinRAR', icon: '/winrar/rar.png', width: 750, height: 521, minWidth: 540, minHeight: 375, singleton: false },
   chrome: {
     title: 'Google Chrome',
@@ -416,6 +419,12 @@ interface OSContextValue {
   setSnapPreview: (p: SnapPreview | null) => void;
 
   // VFS
+  system:SystemData
+  setSystem:React.Dispatch<React.SetStateAction<SystemData>>
+  record:(log:LogEntry)=>void
+  save:ReturnType<typeof useAutoSave>
+  positions:Positions
+  setPositions:React.Dispatch<React.SetStateAction<Positions>>
   vfs: VfsNode[];
   commitFiles: (nodes: VfsNode[]) => void;
   schedulePower: (action: 'shutdown' | 'restarting' | 'cancel', seconds: number) => void;
@@ -480,20 +489,29 @@ export const useOS = () => {
 };
 
 export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const boot=useBoot()
+  if(!boot)return null
+  return <Session initial={boot.snapshot} failed={!!boot.failed}>{children}</Session>
+}
+
+const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolean}>=({children,initial,failed})=>{
+  const [system,setSystem]=useState<SystemData>(()=>initial?.system??newSystem())
+  const [positions,setPositions]=useState<Positions>(initial?.positions??{})
+  const record=useCallback((log:LogEntry)=>setSystem(prev=>appendEvent(prev,log)),[])
   const [windows, setWindows] = useState<WinWindow[]>([]);
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const zCounter = useRef(200);
   const cascadeOffset = useRef(0);
 
   const nextPid = useRef(3120);
-  const [vfs, setVfs] = useState<VfsNode[]>(INITIAL_VFS);
+  const [vfs, setVfs] = useState<VfsNode[]>(initial?.vfs??INITIAL_VFS);
   const [clipboard, setClipboard] = useState<ClipboardState | null>(null);
-  const [settings, setSettings] = useState<DesktopSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<DesktopSettings>({...DEFAULT_SETTINGS,...initial?.settings});
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [snapPreview, setSnapPreview] = useState<SnapPreview | null>(null);
   const [desktopRefreshTick, setDesktopRefreshTick] = useState(0);
   const [powerMode, setPowerMode] = useState<PowerScreenMode>('desktop');
-  const [pinnedApps, setPinnedApps] = useState<(AppId | 'qq')[]>([
+  const [pinnedApps, setPinnedApps] = useState<(AppId | 'qq')[]>(initial?.pinnedApps??[
     'ie',
     'explorer',
     'wmp',
@@ -501,6 +519,18 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     'mail',
     'qq',
   ]);
+  const save=useAutoSave({system,positions,vfs,settings,pinnedApps},failed)
+  const audio=available(system,'sound0','AudioSrv')&&available(system,'sound0','AudioEndpointBuilder')
+  const network=available(system,'net0','WlanSvc')&&available(system,'net0','Dhcp')
+  const effective=React.useMemo(()=>({...settings,wifiConnected:network&&settings.wifiConnected,muted:!audio||settings.muted}),[settings,audio,network])
+  const lastMode=useRef(powerMode)
+  useEffect(()=>{
+    if(lastMode.current===powerMode)return
+    lastMode.current=powerMode
+    if(powerMode==='bsod')record(entry('Microsoft-Windows-Kernel-Power',41,'系统在未先正常关机的情况下重新启动。停止代码 0x000000F4。','关键'))
+    if(powerMode==='restarting'||powerMode==='shutdown')record(entry('USER32',1074,powerMode==='restarting'?'用户发起重新启动。':'用户发起关机。'))
+    if(powerMode==='desktop')record(entry('Security-Auditing',4624,'已成功登录帐户。','信息','安全'))
+  },[powerMode,record])
   const [isQQLoggedIn, setIsQQLoggedIn] = useState(false);
   const [isQQChatOpen, setIsQQChatOpen] = useState(false);
   const [unreadMailCount, setUnreadMailCount] = useState(3);
@@ -540,9 +570,9 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   // Sync sound manager settings
   useEffect(() => {
     win7Sound.setVolume(settings.volume);
-    win7Sound.setMuted(settings.muted);
+    win7Sound.setMuted(effective.muted);
     win7Sound.setEnabled(settings.soundEnabled);
-  }, [settings.volume, settings.muted, settings.soundEnabled]);
+  }, [settings.volume, effective.muted, settings.soundEnabled]);
 
   const notify = useCallback((title: string, message: string, icon?: string) => {
     const now = new Date();
@@ -1110,7 +1140,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         clipboard,
         setClipboard,
         pasteClipboard,
-        settings,
+        settings:effective, system,setSystem,record,save,positions,setPositions,
         updateSettings,
         applyTheme,
         refreshDesktop,

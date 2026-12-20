@@ -1,5 +1,6 @@
 import type { WinWindow } from './types';
 const APP_EXE_MAP: Record<string, string> = {
+  regedit:'regedit.exe', devmgmt:'mmc.exe', services:'mmc.exe', compmgmt:'mmc.exe', eventvwr:'mmc.exe', diskmgmt:'mmc.exe',
   winrar: 'WinRAR.exe', guard: '360Safe.exe',
   chrome: 'chrome.exe',
   ie: 'iexplore.exe',
