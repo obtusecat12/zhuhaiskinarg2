@@ -84,32 +84,57 @@
   min-width: 18px;
   height: 17px;
 }
-.sg-candidates {
+.sg-pop.sg-candidates {
   font:
-    17px SimSun,
+    18px/23px SimSun,
     serif;
-  color: #0383e4;
+  color: #0083e4;
   min-width: 200px;
-  max-width: 390px;
+  max-width: min(390px, 100vw);
   overflow-wrap: anywhere;
   z-index: 7200 !important;
+  padding: 0 3px 2px;
+  border: solid transparent;
+  border-width: 2px 40px 4px 2px;
+  border-image: url(/sogou/candidates.png) 2 40 4 2 fill stretch;
+  border-radius: 0;
+  background: none;
 }
 .sg-candidates div {
   border-bottom: 1px solid #dde5eb;
   color: #0364cd;
   display: flex;
   align-items: center;
-  padding: 3px 4px;
+  min-height: 26px;
+  margin-right: 0;
+  padding: 1px 0;
 }
-.sg-candidates button {
-  padding: 4px 5px;
+.sg-candidates > button {
+  padding: 0 5px;
 }
-.sg-candidates div button {
-  font-size: 10px;
+.sg-candidates > button:first-of-type {
+  color: red;
+}
+.sg-candidates div button,
+.sg-candidates div button:hover:not(:disabled) {
+  height: 15px;
+  width: 15px;
+  flex: none;
+  background: url(/sogou/pages.png) 0 var(--row, 0px) no-repeat;
 }
 .sg-candidates div button:first-child {
   margin-left: auto;
 }
-.sg-candidates > button:first-of-type {
-  color: red;
+.sg-candidates div button:last-child {
+  --row: -15px;
+}
+.sg-candidates div button:hover:not(:disabled) {
+  background-position-x: -15px;
+}
+.sg-candidates div button:active:not(:disabled) {
+  background-position-x: -30px;
+}
+.sg-candidates div button:disabled {
+  background-position-x: -45px;
+  opacity: 0.5;
 }

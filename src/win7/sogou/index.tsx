@@ -334,15 +334,16 @@ export function Sogou() {
         <div className="sg-pop sg-candidates" style={{ left: at.x, top: at.y }}>
           <div>
             {code}│
-            <button disabled={!page} onClick={() => setPage(page - 1)}>
-              ◀
-            </button>
             <button
+              aria-label="上一页"
+              disabled={!page}
+              onClick={() => setPage(page - 1)}
+            />
+            <button
+              aria-label="下一页"
               disabled={list.length <= (page + 1) * 5}
               onClick={() => setPage(page + 1)}
-            >
-              ▶
-            </button>
+            />
           </div>
           {(list.length ? list.slice(page * 5, page * 5 + 5) : [code]).map(
             (s, i) => (
