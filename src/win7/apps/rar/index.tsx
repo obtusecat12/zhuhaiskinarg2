@@ -10,6 +10,8 @@ type Row = Entry & {
   icon?: string;
   folder?: boolean;
   time?: string;
+  drive?: string;
+  size?: number;
 };
 const toolbar = [
   "添加",
@@ -25,6 +27,8 @@ const toolbar = [
   "保护",
   "自解压格式",
 ];
+// The file manager has a shorter toolbar than the archive view.
+const localTools = [...toolbar.slice(0, 8), "修复"];
 const menus: Record<string, string[]> = {
   "文件(F)": ["打开压缩文件", "选择本地文件", "关闭压缩文件", "退出"],
   "命令(C)": toolbar.slice(0, 5),
@@ -72,7 +76,9 @@ export function WinRAR({ win }: { win: WinWindow }) {
         id: n.id,
         name: n.name,
         icon: n.icon,
-        time: n.modifiedAt,
+        time: n.type === "drive" ? "" : n.modifiedAt,
+        drive: n.type === "drive" ? n.name.split(" (")[0] : undefined,
+        size: n.sizeBytes,
         folder: ["drive", "folder", "system"].includes(n.type),
         data: new TextEncoder().encode(n.content ?? ""),
       }));
@@ -82,7 +88,7 @@ export function WinRAR({ win }: { win: WinWindow }) {
       (a, b) =>
         Math.sign(sort) *
         (Math.abs(sort) === 2
-          ? a.data.length - b.data.length
+          ? (a.size ?? a.data.length) - (b.size ?? b.data.length)
           : a.name.localeCompare(b.name, "zh")),
     );
   const targets = visible.filter((_, i) => selected.includes(i));
@@ -308,9 +314,11 @@ export function WinRAR({ win }: { win: WinWindow }) {
       </nav>
       {!small && (
         <header>
-          {toolbar.map((s, i) => (
+          {(rows ? toolbar : localTools).map((s, i) => (
             <button key={s} title={s} disabled={i >= 8} onClick={() => act(s)}>
-              <i style={{ backgroundPositionX: -48 * i }} />
+              <i
+                style={{ backgroundPositionX: -48 * (s === "修复" ? 12 : i) }}
+              />
               {s}
             </button>
           ))}
@@ -318,10 +326,14 @@ export function WinRAR({ win }: { win: WinWindow }) {
       )}
       <div className="rar-path">
         <button title="上一级" onClick={up}>
-          ⬆
+          <i className="rar-detail" aria-hidden="true" />
         </button>
         <button onClick={() => file.current?.click()} title="打开压缩文件">
-          <img width="16" src={rows ? "/winrar/rar.png" : current?.icon} />
+          {rows ? (
+            <i className="rar-detail archive" />
+          ) : (
+            <img width="16" src={current?.icon} alt="" />
+          )}
           {archive || current?.name}
           {source && rows
             ? " - " +
@@ -337,30 +349,33 @@ export function WinRAR({ win }: { win: WinWindow }) {
         <table>
           <thead>
             <tr>
-              {["名称", "大小", "压缩后大小", "类型", "修改时间", "CRC32"].map(
-                (s, i) => (
-                  <th
-                    key={s}
-                    onClick={() => {
-                      if (i < 2) {
-                        order(sort === i + 1 ? -sort : i + 1);
-                        select([]);
-                      }
-                    }}
-                  >
-                    {s} {Math.abs(sort) === i + 1 ? (sort > 0 ? "▴" : "▾") : ""}
-                  </th>
-                ),
-              )}
+              {(rows
+                ? ["名称", "大小", "压缩后大小", "类型", "修改时间", "CRC32"]
+                : ["名称", "大小", "类型", "修改时间"]
+              ).map((s, i) => (
+                <th
+                  key={s}
+                  onClick={() => {
+                    if (i < 2) {
+                      order(sort === i + 1 ? -sort : i + 1);
+                      select([]);
+                    }
+                  }}
+                >
+                  {s} {Math.abs(sort) === i + 1 ? (sort > 0 ? "▴" : "▾") : ""}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            <tr onDoubleClick={up}>
-              <td>
-                <img src={icons.folder} />
-                ..
-              </td>
-            </tr>
+            {(rows || folder !== "root_computer") && (
+              <tr onDoubleClick={up}>
+                <td>
+                  <img src={icons.folder} />
+                  ..
+                </td>
+              </tr>
+            )}
             {visible.map((r, i) => (
               <tr
                 key={i}
@@ -377,28 +392,31 @@ export function WinRAR({ win }: { win: WinWindow }) {
                 }
               >
                 <td title={r.name}>
-                  <img src={r.icon || icons.notepadDoc} />
+                  {r.icon ? (
+                    <img src={r.icon} alt="" />
+                  ) : (
+                    <i
+                      className={
+                        /\.(zip|rar|7z)$/i.test(r.name)
+                          ? "rar-detail archive"
+                          : "rar-detail file"
+                      }
+                    />
+                  )}
                   {r.name}
                 </td>
+                <td>{r.folder ? "" : bytes(r.size ?? r.data.length)}</td>
+                {rows && <td>{r.packed == null ? "" : bytes(r.packed)}</td>}
                 <td>
-                  {r.folder
-                    ? ""
-                    : bytes(
-                        r.id
-                          ? vfs.find((n) => n.id === r.id)?.sizeBytes || 0
-                          : r.data.length,
-                      )}
-                </td>
-                <td>{r.packed == null ? "" : bytes(r.packed)}</td>
-                <td>
-                  {r.folder
-                    ? "文件夹"
-                    : r.name.includes(".")
-                      ? r.name.split(".").pop()?.toUpperCase() + " 文件"
-                      : "文件"}
+                  {r.drive ??
+                    (r.folder
+                      ? "文件夹"
+                      : r.name.includes(".")
+                        ? r.name.split(".").pop()?.toUpperCase() + " 文件"
+                        : "文件")}
                 </td>
                 <td>{r.time}</td>
-                <td>{r.crc}</td>
+                {rows && <td>{r.crc}</td>}
               </tr>
             ))}
           </tbody>
@@ -407,10 +425,20 @@ export function WinRAR({ win }: { win: WinWindow }) {
       {status && (
         <footer>
           <span>
-            ▣　{query && <button onClick={reset}>清除查找 ×</button>}
+            <i className="rar-detail disk" aria-hidden="true" />
+            <i className="rar-detail key" aria-hidden="true" />　
+            {query && <button onClick={reset}>清除查找 ×</button>}
             {targets.length ? " 已选择 " + targets.length + " 项" : ""}
           </span>
-          共 {visible.length} 项，{bytes(sum(visible))} 字节
+          {folder === "root_computer" && !rows
+            ? "总计 " + visible.length + " 文件夹"
+            : "共 " +
+              visible.length +
+              " 项，" +
+              bytes(
+                visible.reduce((n, r) => n + (r.size ?? r.data.length), 0),
+              ) +
+              " 字节"}
         </footer>
       )}
       {dialog && (

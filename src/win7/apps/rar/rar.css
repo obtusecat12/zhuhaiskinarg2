@@ -68,7 +68,7 @@
   align-items: center;
   flex-direction: column;
   justify-content: center;
-  min-width: 59px;
+  min-width: 54px;
   height: 58px;
   border: 1px solid transparent;
   border-radius: 3px;
@@ -82,8 +82,8 @@
   margin-bottom: 1px;
 }
 .rar54 header button:disabled {
-  filter: grayscale(0.65);
-  opacity: 0.7;
+  cursor: default;
+  opacity: 1;
 }
 .rar54 header button:nth-child(6),
 .rar54 header button:nth-child(9) {
@@ -106,8 +106,9 @@
 }
 .rar-path button:first-child {
   width: 30px;
-  color: #424216;
-  font: bold 15px Arial;
+  height: 24px;
+  display: grid;
+  place-items: center;
 }
 .rar-path button + button {
   padding: 2px 5px;
@@ -165,7 +166,7 @@
   height: 19px;
 }
 .rar54 td:nth-child(2),
-.rar54 td:nth-child(3) {
+.rar54 td:nth-child(3):nth-last-child(4) {
   text-align: right;
 }
 .rar54 td img {
@@ -244,4 +245,47 @@
 }
 .rar-out button {
   display: block;
+}
+.rar54 .rar-detail {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  flex: none;
+  background: url(/winrar/details.png) no-repeat;
+}
+.rar54 .rar-detail.disk {
+  background-position-x: -16px;
+}
+.rar54 .rar-detail.key {
+  background-position-x: -32px;
+}
+.rar54 .rar-detail.file {
+  background-position-x: -48px;
+}
+.rar54 .rar-detail.archive {
+  background-position-x: -64px;
+}
+.rar54 td .rar-detail {
+  margin-right: 4px;
+}
+.rar54 footer > span {
+  display: flex;
+  align-items: center;
+}
+.rar54 th:last-child:nth-child(4) {
+  width: 28%;
+}
+.rar54 table:has(th:last-child:nth-child(4)) th:first-child {
+  width: 24%;
+}
+.rar54 table:has(th:last-child:nth-child(4)) th:nth-child(2) {
+  width: 13%;
+  text-align: right;
+}
+.rar54 table:has(th:last-child:nth-child(4)) th:nth-child(3) {
+  width: 19%;
+}
+.rar54 footer > span {
+  gap: 2px;
 }
