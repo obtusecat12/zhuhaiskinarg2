@@ -236,6 +236,18 @@ export const INITIAL_VFS: VfsNode[] = [
     modifiedAt: '2016/12/12 18:42',
   },
   {
+    id: 'desk_winrar0',
+    parentId: 'folder_desktop',
+    name: 'WinRAR',
+    type: 'shortcut',
+    icon: '/winrar/rar.png',
+    isShortcut: true,
+    sizeBytes: 1024,
+    modifiedAt: '2016/10/26 11:02',
+    targetApp: 'winrar',
+    targetPayload: { mode: 0 },
+  },
+  {
     id: 'desk_video',
     parentId: 'folder_desktop',
     name: '阜阳回忆2014.MP4',

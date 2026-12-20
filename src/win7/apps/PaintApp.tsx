@@ -836,23 +836,24 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
           )}
         </div>
 
-        {/* Authentic Windows 7 Paint Scenic Ribbon Body */}
+        {/* Authentic Windows 7 Paint Scenic Ribbon Body — uniform 66px content rail across all 7 groups */}
         {!ribbonCollapsed && (
-          <div className="win7-ribbon-body !min-h-[92px] !py-[4px] !px-[4px] overflow-x-auto" onClick={e => e.stopPropagation()}>
+          <div className="win7-ribbon-body !min-h-[90px] !py-[4px] !px-[6px] !gap-0 overflow-x-auto" onClick={e => e.stopPropagation()}>
             {ribbonTab === 'home' ? (
               <>
                 {/* Group 1: 剪贴板 (Clipboard) */}
-                <div className="win7-ribbon-group !px-1.5">
-                  <div className="flex items-start gap-0.5 flex-1">
+                <div className="win7-ribbon-group !px-2">
+                  <div className="win7-scenic-content">
                     <button
                       type="button"
-                      className="win7-ribbon-btn !px-1.5"
+                      className="win7-scenic-big-btn"
                       onClick={() => notify('画图', '剪贴板为空，请先复制选区。', WIN7_ICONS.paint)}
                     >
                       <img src="/win7/paint/paste_32.png" alt="" className="w-8 h-8 object-contain" draggable={false} />
-                      <span className="text-[11px] leading-[13px]">粘贴 ▾</span>
+                      <span>粘贴</span>
+                      <span className="win7-scenic-caret">▾</span>
                     </button>
-                    <div className="flex flex-col gap-0.5 pt-0.5">
+                    <div className="flex flex-col">
                       <button
                         type="button"
                         className="win7-ribbon-sm-btn"
@@ -875,20 +876,21 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                 </div>
 
                 {/* Group 2: 图像 (Image) */}
-                <div className="win7-ribbon-group !px-1.5 relative">
-                  <div className="flex items-start gap-0.5 flex-1">
+                <div className="win7-ribbon-group !px-2 relative">
+                  <div className="win7-scenic-content">
                     <button
                       type="button"
-                      className={`win7-ribbon-btn !px-1.5 ${tool === 'select' ? 'active' : ''}`}
+                      className={`win7-scenic-big-btn ${tool === 'select' ? 'active' : ''}`}
                       onClick={() => setTool('select')}
                     >
                       <img src="/win7/paint/select_32.png" alt="" className="w-8 h-8 object-contain" draggable={false} />
-                      <span className="text-[11px] leading-[13px]">选择 ▾</span>
+                      <span>选择</span>
+                      <span className="win7-scenic-caret">▾</span>
                     </button>
-                    <div className="flex flex-col gap-[1px]">
+                    <div className="flex flex-col">
                       <button
                         type="button"
-                        className="win7-ribbon-sm-btn !h-[20px]"
+                        className="win7-ribbon-sm-btn"
                         onClick={() => notify('画图', '请先使用“选择”框选需要裁剪的区域。', WIN7_ICONS.paint)}
                       >
                         <img src="/win7/paint/crop_16.png" alt="" className="w-4 h-4 object-contain" draggable={false} />
@@ -896,7 +898,7 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                       </button>
                       <button
                         type="button"
-                        className="win7-ribbon-sm-btn !h-[20px]"
+                        className="win7-ribbon-sm-btn"
                         onClick={() => {
                           setResizeDraft({ w: String(canvasW), h: String(canvasH) });
                           setResizeDialogOpen(true);
@@ -908,7 +910,7 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                       <div className="relative">
                         <button
                           type="button"
-                          className="win7-ribbon-sm-btn !h-[20px]"
+                          className="win7-ribbon-sm-btn"
                           onClick={() => setRotateDropdownOpen(o => !o)}
                         >
                           <img src="/win7/paint/rotate_16.png" alt="" className="w-4 h-4 object-contain" draggable={false} />
@@ -941,48 +943,53 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                   <div className="win7-ribbon-group-title">图像</div>
                 </div>
 
-                {/* Group 3: 工具 (Tools — 2x3 classic grid of 6 real mspaint.exe icons!) */}
-                <div className="win7-ribbon-group !px-1.5">
-                  <div className="grid grid-cols-3 gap-0.5 my-auto">
-                    {(
-                      [
-                        ['pencil', '铅笔', '/win7/paint/tool_pencil.png'],
-                        ['fill', '用颜色填充', '/win7/paint/tool_fill.png'],
-                        ['text', '文本', '/win7/paint/tool_text.png'],
-                        ['eraser', '橡皮擦', '/win7/paint/tool_eraser.png'],
-                        ['picker', '颜色选取器', '/win7/paint/tool_picker.png'],
-                        ['magnifier', '放大镜', '/win7/paint/tool_magnifier.png'],
-                      ] as const
-                    ).map(([id, label, icon]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className={`win7-paint-toolbtn ${tool === id ? 'active' : ''}`}
-                        title={label}
-                        onClick={() => setTool(id)}
-                      >
-                        <img src={icon} alt={label} className="w-4 h-4 object-contain" draggable={false} />
-                      </button>
-                    ))}
+                {/* Group 3: 工具 (Tools — 2x3 classic grid of 6 real mspaint.exe 16x16 icons) */}
+                <div className="win7-ribbon-group !px-2">
+                  <div className="win7-scenic-content items-center">
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          ['pencil', '铅笔', '/win7/paint/tool_pencil.png'],
+                          ['fill', '用颜色填充', '/win7/paint/tool_fill.png'],
+                          ['text', '文本', '/win7/paint/tool_text.png'],
+                          ['eraser', '橡皮擦', '/win7/paint/tool_eraser.png'],
+                          ['picker', '颜色选取器', '/win7/paint/tool_picker.png'],
+                          ['magnifier', '放大镜', '/win7/paint/tool_magnifier.png'],
+                        ] as const
+                      ).map(([id, label, icon]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          className={`win7-paint-toolbtn ${tool === id ? 'active' : ''}`}
+                          title={label}
+                          onClick={() => setTool(id)}
+                        >
+                          <img src={icon} alt={label} className="w-4 h-4 object-contain" draggable={false} />
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="win7-ribbon-group-title">工具</div>
                 </div>
 
-                {/* Group 4: 刷子 (Brushes — 32px icon + 9 real mspaint.exe brushes dropdown!) */}
-                <div className="win7-ribbon-group !px-1.5 relative">
-                  <button
-                    type="button"
-                    className={`win7-ribbon-btn !px-1.5 ${tool === 'brush' ? 'active' : ''}`}
-                    onClick={() => {
-                      setTool('brush');
-                      setBrushDropdownOpen(o => !o);
-                    }}
-                  >
-                    <img src={activeBrushMeta.icon} alt="刷子" className="w-8 h-8 object-contain" draggable={false} />
-                    <span className="text-[11px] leading-[13px]">刷子 ▾</span>
-                  </button>
+                {/* Group 4: 刷子 (Brushes — 32px icon + 9 real mspaint.exe brushes dropdown) */}
+                <div className="win7-ribbon-group !px-2 relative">
+                  <div className="win7-scenic-content">
+                    <button
+                      type="button"
+                      className={`win7-scenic-big-btn ${tool === 'brush' ? 'active' : ''}`}
+                      onClick={() => {
+                        setTool('brush');
+                        setBrushDropdownOpen(o => !o);
+                      }}
+                    >
+                      <img src={activeBrushMeta.icon} alt="刷子" className="w-8 h-8 object-contain" draggable={false} />
+                      <span>刷子</span>
+                      <span className="win7-scenic-caret">▾</span>
+                    </button>
+                  </div>
                   {brushDropdownOpen && (
-                    <div className="absolute top-[74px] left-1 z-40 p-1.5 bg-white border border-[#8e9eb2] shadow-lg grid grid-cols-4 gap-1 w-[176px]">
+                    <div className="absolute top-[72px] left-1 z-40 p-1.5 bg-white border border-[#8e9eb2] shadow-lg grid grid-cols-4 gap-1 w-[176px]">
                       {BRUSHES.map(b => (
                         <button
                           key={b.id}
@@ -1007,10 +1014,10 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                   <div className="win7-ribbon-group-title">刷子</div>
                 </div>
 
-                {/* Group 5: 形状 (Shapes — All 23 genuine mspaint.exe shapes + Outline/Fill!) */}
-                <div className="win7-ribbon-group !px-1.5">
-                  <div className="flex items-start gap-1 flex-1">
-                    <div className="win7-paint-shapes-box">
+                {/* Group 5: 形状 (Shapes — All 23 genuine mspaint.exe shapes + Outline/Fill) */}
+                <div className="win7-ribbon-group !px-2">
+                  <div className="win7-scenic-content !gap-1.5">
+                    <div className="win7-paint-shapes-box mt-[1px]">
                       {SHAPES.map(s => (
                         <button
                           key={s.id}
@@ -1026,7 +1033,7 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                         </button>
                       ))}
                     </div>
-                    <div className="flex flex-col gap-0.5 pt-0.5">
+                    <div className="flex flex-col">
                       <button
                         type="button"
                         className="win7-ribbon-sm-btn"
@@ -1050,18 +1057,21 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                   <div className="win7-ribbon-group-title">形状</div>
                 </div>
 
-                {/* Group 6: 粗细 (Size — 32px mspaint.exe 4-line icon + dropdown!) */}
-                <div className="win7-ribbon-group !px-1.5 relative">
-                  <button
-                    type="button"
-                    className="win7-ribbon-btn !px-1.5"
-                    onClick={() => setSizeDropdownOpen(o => !o)}
-                  >
-                    <img src="/win7/paint/size_32.png" alt="粗细" className="w-8 h-8 object-contain" draggable={false} />
-                    <span className="text-[11px] leading-[13px]">粗细 ▾</span>
-                  </button>
+                {/* Group 6: 粗细 (Size — 32px mspaint.exe 4-line icon + dropdown) */}
+                <div className="win7-ribbon-group !px-2 relative">
+                  <div className="win7-scenic-content">
+                    <button
+                      type="button"
+                      className="win7-scenic-big-btn"
+                      onClick={() => setSizeDropdownOpen(o => !o)}
+                    >
+                      <img src="/win7/paint/size_32.png" alt="粗细" className="w-8 h-8 object-contain" draggable={false} />
+                      <span>粗细</span>
+                      <span className="win7-scenic-caret">▾</span>
+                    </button>
+                  </div>
                   {sizeDropdownOpen && (
-                    <div className="absolute top-[74px] left-1 z-40 w-[124px] bg-white border border-[#8e9eb2] shadow-lg p-1 flex flex-col gap-1">
+                    <div className="absolute top-[72px] left-1 z-40 w-[124px] bg-white border border-[#8e9eb2] shadow-lg p-1 flex flex-col gap-1">
                       {[1, 3, 5, 8].map(sz => (
                         <button
                           key={sz}
@@ -1084,42 +1094,44 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                   <div className="win7-ribbon-group-title">粗细</div>
                 </div>
 
-                {/* Group 7: 颜色 (Colors — Color 1, Color 2, 3x10 Win7 Swatches, Edit Colors Rainbow!) */}
-                <div className="win7-ribbon-group !px-1.5">
-                  <div className="flex items-center gap-1 flex-1">
+                {/* Group 7: 颜色 (Colors — Uniform 66px top-aligned rail!) */}
+                <div className="win7-ribbon-group !px-2">
+                  <div className="win7-scenic-content !gap-1">
                     {/* Color 1 */}
                     <button
                       type="button"
-                      className={`win7-paint-color-tile ${activeColorSlot === 1 ? 'active' : ''}`}
+                      className={`win7-paint-color-tile h-[66px] justify-start !pt-[4px] ${activeColorSlot === 1 ? 'active' : ''}`}
                       onClick={() => setActiveColorSlot(1)}
                     >
-                      <div
-                        className="w-[26px] h-[26px] border border-[#6e8198] shadow-inner bg-white p-[1px]"
-                      >
-                        <div className="w-full h-full" style={{ backgroundColor: color1 }} />
+                      <div className="w-[30px] h-[30px] flex items-center justify-center">
+                        <div className="w-[28px] h-[28px] border border-[#6e8198] shadow-inner bg-white p-[1px]">
+                          <div className="w-full h-full" style={{ backgroundColor: color1 }} />
+                        </div>
                       </div>
-                      <span className="text-[10.5px] text-[#1e395b] leading-[12px] mt-0.5">颜色 1</span>
+                      <span className="text-[11px] text-[#1e395b] leading-[12px] mt-[3px]">颜色 1</span>
                     </button>
 
                     {/* Color 2 */}
                     <button
                       type="button"
-                      className={`win7-paint-color-tile ${activeColorSlot === 2 ? 'active' : ''}`}
+                      className={`win7-paint-color-tile h-[66px] justify-start !pt-[4px] ${activeColorSlot === 2 ? 'active' : ''}`}
                       onClick={() => setActiveColorSlot(2)}
                     >
-                      <div className="w-[22px] h-[22px] border border-[#6e8198] shadow-inner bg-white p-[1px] mt-[2px]">
-                        <div className="w-full h-full" style={{ backgroundColor: color2 }} />
+                      <div className="w-[30px] h-[30px] flex items-center justify-center">
+                        <div className="w-[22px] h-[22px] border border-[#6e8198] shadow-inner bg-white p-[1px]">
+                          <div className="w-full h-full" style={{ backgroundColor: color2 }} />
+                        </div>
                       </div>
-                      <span className="text-[10.5px] text-[#1e395b] leading-[12px] mt-[3px]">颜色 2</span>
+                      <span className="text-[11px] text-[#1e395b] leading-[12px] mt-[3px]">颜色 2</span>
                     </button>
 
-                    {/* 3 rows × 10 columns swatch grid (20 official + 10 custom slots) */}
-                    <div className="grid grid-cols-10 gap-[2px] px-0.5">
+                    {/* 3 rows × 10 columns swatch grid (18x18 crisp Win7 squares) */}
+                    <div className="grid grid-cols-10 gap-[2px] px-1 pt-[3px]">
                       {WIN7_PALETTE.map(c => (
                         <button
                           key={c}
                           type="button"
-                          className={`w-[16px] h-[16px] p-[1px] bg-white border ${
+                          className={`w-[18px] h-[18px] p-[1px] bg-white border ${
                             (activeColorSlot === 1 ? color1 : color2) === c
                               ? 'border-[#1e5799] ring-1 ring-[#3890e8]'
                               : 'border-[#96a4b5] hover:border-[#3c7fb1]'
@@ -1138,7 +1150,7 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                         <button
                           key={`custom-${i}`}
                           type="button"
-                          className="w-[16px] h-[16px] p-[1px] bg-[#edf2f8] border border-[#b6c3d2] hover:border-[#3c7fb1]"
+                          className="w-[18px] h-[18px] p-[1px] bg-[#edf2f8] border border-[#b6c3d2] hover:border-[#3c7fb1]"
                           title={cc || '自定义颜色插槽'}
                           onClick={() => cc && setColorForActiveSlot(cc)}
                         >
@@ -1150,54 +1162,42 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                     {/* Edit Colors 32px Rainbow Wheel */}
                     <button
                       type="button"
-                      className="win7-ribbon-btn !px-1.5 whitespace-nowrap"
+                      className="win7-scenic-big-btn"
                       onClick={() => {
                         setPickerColor(activeColorSlot === 1 ? color1 : color2);
                         setEditColorOpen(true);
                       }}
                     >
                       <img src="/win7/paint/edit_colors_32.png" alt="编辑颜色" className="w-8 h-8 object-contain" draggable={false} />
-                      <span className="text-[10.5px] leading-[12px] text-center">编辑<br />颜色</span>
+                      <span className="text-center leading-[12px]">编辑<br />颜色</span>
                     </button>
                   </div>
                   <div className="win7-ribbon-group-title">颜色</div>
                 </div>
               </>
             ) : (
-              /* VIEW TAB (查看) — 100% genuine mspaint.exe icons */
+              /* VIEW TAB (查看) — uniform 66px top-aligned rail */
               <>
                 <div className="win7-ribbon-group !px-2">
-                  <div className="flex items-start gap-1 flex-1">
-                    <button
-                      type="button"
-                      className="win7-ribbon-btn !px-2"
-                      onClick={() => setZoom(z => Math.min(400, z + 25))}
-                    >
+                  <div className="win7-scenic-content !gap-1">
+                    <button type="button" className="win7-scenic-big-btn" onClick={() => setZoom(z => Math.min(400, z + 25))}>
                       <img src="/win7/paint/zoom_in_32.png" alt="放大" className="w-8 h-8 object-contain" draggable={false} />
-                      <span className="text-[11px]">放大</span>
+                      <span>放大</span>
                     </button>
-                    <button
-                      type="button"
-                      className="win7-ribbon-btn !px-2"
-                      onClick={() => setZoom(z => Math.max(25, z - 25))}
-                    >
+                    <button type="button" className="win7-scenic-big-btn" onClick={() => setZoom(z => Math.max(25, z - 25))}>
                       <img src="/win7/paint/zoom_out_32.png" alt="缩小" className="w-8 h-8 object-contain" draggable={false} />
-                      <span className="text-[11px]">缩小</span>
+                      <span>缩小</span>
                     </button>
-                    <button
-                      type="button"
-                      className="win7-ribbon-btn !px-2"
-                      onClick={() => setZoom(100)}
-                    >
+                    <button type="button" className="win7-scenic-big-btn" onClick={() => setZoom(100)}>
                       <img src="/win7/paint/zoom_100_32.png" alt="100%" className="w-8 h-8 object-contain" draggable={false} />
-                      <span className="text-[11px]">100%</span>
+                      <span>100%</span>
                     </button>
                   </div>
                   <div className="win7-ribbon-group-title">缩放</div>
                 </div>
 
                 <div className="win7-ribbon-group !px-3">
-                  <div className="flex flex-col justify-center gap-1 flex-1 text-[12px] text-[#1e395b]">
+                  <div className="win7-scenic-content !flex-col justify-center !gap-1 text-[12px] text-[#1e395b]">
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input type="checkbox" checked={showRulers} onChange={e => setShowRulers(e.target.checked)} />
                       <span>标尺</span>
@@ -1215,25 +1215,25 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                 </div>
 
                 <div className="win7-ribbon-group !px-2">
-                  <div className="flex items-start gap-1 flex-1">
+                  <div className="win7-scenic-content !gap-1">
                     <button
                       type="button"
-                      className="win7-ribbon-btn !px-2"
+                      className="win7-scenic-big-btn"
                       onClick={() => {
                         const url = canvasRef.current?.toDataURL('image/png') || null;
                         setFullscreenUrl(url);
                       }}
                     >
                       <img src="/win7/paint/fullscreen_32.png" alt="全屏" className="w-8 h-8 object-contain" draggable={false} />
-                      <span className="text-[11px]">全屏</span>
+                      <span>全屏</span>
                     </button>
                     <button
                       type="button"
-                      className="win7-ribbon-btn !px-2"
+                      className="win7-scenic-big-btn"
                       onClick={() => notify('画图', '仅当缩放比例大于 100% 时显示缩略图窗口。', WIN7_ICONS.paint)}
                     >
                       <img src="/win7/paint/thumbnail_32.png" alt="缩略图" className="w-8 h-8 object-contain" draggable={false} />
-                      <span className="text-[11px]">缩略图</span>
+                      <span>缩略图</span>
                     </button>
                   </div>
                   <div className="win7-ribbon-group-title">显示</div>
@@ -1359,31 +1359,56 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
               <span>{canvasW} × {canvasH} 像素</span>
             </div>
 
-            {/* Right Zoom Slider matching paint_win7.jpg */}
+            {/* Authentic Windows 7 Paint Zoom Slider (100% centered on middle vertical tick!) */}
             <div className="ml-auto flex items-center gap-1.5">
-              <span className="w-[34px] text-right">{zoom}%</span>
+              <span className="w-[38px] text-right tabular-nums">{zoom}%</span>
               <button
                 type="button"
-                className="w-[15px] h-[15px] rounded-full border border-[#8fa5be] bg-white hover:bg-[#e5f1fd] flex items-center justify-center text-[11px] leading-none"
+                className="win7-zoom-btn"
                 title="缩小"
-                onClick={() => setZoom(z => Math.max(25, z - 25))}
+                onClick={() => {
+                  const stops = [12.5, 25, 50, 100, 200, 300, 400];
+                  const prev = [...stops].reverse().find(s => s < zoom);
+                  if (prev !== undefined) setZoom(prev);
+                }}
               >
                 −
               </button>
-              <input
-                type="range"
-                min={25}
-                max={400}
-                step={25}
-                value={zoom}
-                onChange={e => setZoom(Number(e.target.value))}
-                className="w-[96px] h-[12px] accent-[#2a73c8] cursor-pointer"
-              />
+              <div className="win7-zoom-track-wrap">
+                <div className="win7-zoom-track-line" />
+                <div className="win7-zoom-center-tick" />
+                <input
+                  type="range"
+                  min={0}
+                  max={6}
+                  step={1}
+                  value={(() => {
+                    const stops = [12.5, 25, 50, 100, 200, 300, 400];
+                    let best = 3;
+                    let bestDiff = Infinity;
+                    stops.forEach((s, i) => {
+                      const d = Math.abs(s - zoom);
+                      if (d < bestDiff) { bestDiff = d; best = i; }
+                    });
+                    return best;
+                  })()}
+                  onChange={e => {
+                    const stops = [12.5, 25, 50, 100, 200, 300, 400];
+                    setZoom(stops[Number(e.target.value)] ?? 100);
+                  }}
+                  className="win7-zoom-range"
+                  title={`缩放比例: ${zoom}%`}
+                />
+              </div>
               <button
                 type="button"
-                className="w-[15px] h-[15px] rounded-full border border-[#8fa5be] bg-white hover:bg-[#e5f1fd] flex items-center justify-center text-[11px] leading-none"
+                className="win7-zoom-btn"
                 title="放大"
-                onClick={() => setZoom(z => Math.min(400, z + 25))}
+                onClick={() => {
+                  const stops = [12.5, 25, 50, 100, 200, 300, 400];
+                  const next = stops.find(s => s > zoom);
+                  if (next !== undefined) setZoom(next);
+                }}
               >
                 +
               </button>

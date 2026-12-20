@@ -56,6 +56,9 @@ export const WIN7_ICONS = {
   lock: '/win7/icons/lock.png',
   runDialog: '/win7/icons/run_dialog.png',
   games: '/win7/icons/games.png',
+  solitaire: '/win7/icons/solitaire.png',
+  wordpad: '/win7/icons/wordpad.png',
+  soundRecorder: '/win7/icons/sound_recorder.png',
   paint: '/win7/icons/paint.png',
   photoViewer: '/win7/icons/photo_viewer.png',
 

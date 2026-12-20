@@ -212,14 +212,15 @@ input[type="number"], input[type="url"], input:not([type]), textarea, [contented
       rgba(255, 255, 255, 0.14) 24px,
       rgba(255, 255, 255, 0.04) 100%),
     color-mix(in srgb, var(--w7-w-bg, #4580c4) 44%, rgba(28, 48, 72, 0.44));
-  backdrop-filter: blur(14px) saturate(1.25);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(8px) saturate(1.2);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  contain: layout style;
   border: 1px solid rgba(0, 0, 0, 0.72);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.72),
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 12px 30px rgba(0, 0, 0, 0.44),
-    0 2px 6px rgba(0, 0, 0, 0.28);
+    0 10px 26px rgba(0, 0, 0, 0.42),
+    0 2px 6px rgba(0, 0, 0, 0.26);
   transition: opacity 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
   box-sizing: border-box;
   overflow: visible;
@@ -1263,7 +1264,7 @@ html.win7-aero-peek .win7-managed-window:not(.win7-minimized) > * {
   align-self: flex-start;
 }
 .win7-qat-btn {
-  width: 21px;
+  width: 20px;
   height: 20px;
   display: inline-flex;
   align-items: center;
@@ -1272,6 +1273,7 @@ html.win7-aero-peek .win7-managed-window:not(.win7-minimized) > * {
   border-radius: 2px;
   background: transparent;
   padding: 0;
+  cursor: pointer;
 }
 .win7-qat-btn:hover {
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.72), rgba(210, 232, 255, 0.45));
@@ -1280,16 +1282,56 @@ html.win7-aero-peek .win7-managed-window:not(.win7-minimized) > * {
 }
 .win7-qat-sep {
   width: 1px;
-  height: 15px;
+  height: 14px;
   margin: 0 3px;
-  background: rgba(30, 57, 91, 0.32);
+  background: rgba(30, 57, 91, 0.3);
   box-shadow: 1px 0 0 rgba(255, 255, 255, 0.55);
+}
+.win7-scenic-content {
+  height: 66px;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+.win7-scenic-big-btn {
+  height: 66px;
+  min-width: 44px;
+  padding: 3px 5px 2px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #1e395b;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.win7-scenic-big-btn:hover {
+  background: linear-gradient(to bottom, #fff9e6 0%, #ffe8a3 48%, #ffd76a 50%, #ffeba8 100%);
+  border-color: #d7a84a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.win7-scenic-big-btn.active {
+  background: linear-gradient(to bottom, #ffefc2 0%, #ffd87a 50%, #f8c451 52%, #ffe399 100%);
+  border-color: #c28e2c;
+  box-shadow: inset 0 1px 2px rgba(130, 82, 0, 0.25);
+}
+.win7-scenic-caret {
+  font-size: 8px;
+  line-height: 8px;
+  color: #2f4b6e;
+  margin-top: 1px;
 }
 .win7-ribbon-sm-btn {
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 21px;
+  height: 22px;
   padding: 0 5px;
   border-radius: 2px;
   border: 1px solid transparent;
@@ -1298,6 +1340,7 @@ html.win7-aero-peek .win7-managed-window:not(.win7-minimized) > * {
   font-size: 11.5px;
   line-height: 16px;
   white-space: nowrap;
+  cursor: pointer;
 }
 .win7-ribbon-sm-btn:hover:not(:disabled) {
   background: linear-gradient(to bottom, #fff9e6 0%, #ffe8a3 48%, #ffd76a 50%, #ffeba8 100%);
@@ -1306,6 +1349,7 @@ html.win7-aero-peek .win7-managed-window:not(.win7-minimized) > * {
 }
 .win7-ribbon-sm-btn:disabled {
   opacity: 0.45;
+  cursor: default;
 }
 .win7-wlm-switcher {
   display: flex;
@@ -1961,6 +2005,107 @@ html.win7-aero-peek .win7-managed-window:not(.win7-minimized) > * {
 .win7-paint-color-tile.active {
   background: linear-gradient(180deg, #eef6ff 0%, #cfe5fc 100%);
   border-color: #6ea0d4;
+}
+
+/* Authentic Windows 7 Scenic Ribbon Status Bar Zoom Slider (Paint / WordPad) */
+.win7-zoom-btn {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 1px solid #7d95b2;
+  background: linear-gradient(180deg, #ffffff 0%, #e8f0fa 55%, #d5e2f2 100%);
+  box-shadow: inset 0 1px 0 #ffffff;
+  color: #29486b;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+.win7-zoom-btn:hover {
+  border-color: #3c7fb1;
+  background: linear-gradient(180deg, #ffffff 0%, #dcf0ff 55%, #b8dfff 100%);
+}
+.win7-zoom-track-wrap {
+  position: relative;
+  width: 96px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+}
+.win7-zoom-track-line {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 3px;
+  background: linear-gradient(180deg, #b8c6d8 0%, #eef3fa 100%);
+  border: 1px solid #96a8be;
+  border-radius: 1px;
+  pointer-events: none;
+}
+.win7-zoom-center-tick {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  bottom: 3px;
+  width: 1px;
+  transform: translateX(-0.5px);
+  background: #7e93ad;
+  pointer-events: none;
+}
+.win7-zoom-range {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.win7-zoom-range:focus {
+  outline: none;
+}
+.win7-zoom-range::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 16px;
+}
+.win7-zoom-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 7px;
+  height: 13px;
+  margin-top: 1.5px;
+  border-radius: 1.5px;
+  border: 1px solid #6b84a2;
+  background: linear-gradient(180deg, #ffffff 0%, #eaf2fb 48%, #cfdfef 52%, #e0ebf7 100%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+}
+.win7-zoom-range:hover::-webkit-slider-thumb {
+  border-color: #3c7fb1;
+  background: linear-gradient(180deg, #ffffff 0%, #e1f2ff 48%, #bce0ff 52%, #d8eeff 100%);
+}
+.win7-zoom-range:active::-webkit-slider-thumb {
+  border-color: #2b6395;
+  background: linear-gradient(180deg, #cce7ff 0%, #98cbf8 100%);
+}
+.win7-zoom-range::-moz-range-track {
+  background: transparent;
+  border: none;
+}
+.win7-zoom-range::-moz-range-thumb {
+  width: 7px;
+  height: 13px;
+  border-radius: 1.5px;
+  border: 1px solid #6b84a2;
+  background: linear-gradient(180deg, #ffffff 0%, #eaf2fb 48%, #cfdfef 52%, #e0ebf7 100%);
+  cursor: pointer;
 }
 
 /* ==========================================================================
