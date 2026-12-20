@@ -150,7 +150,7 @@ export default function QQSettings({ onClose }: QQSettingsProps) {
         height: "480px",
         left: `${position.x}px`,
         top: `${position.y}px`,
-        zIndex: 11000,
+        zIndex: 6500,
         boxShadow: "0 16px 48px rgba(0,0,0,0.3)",
         borderRadius: "5px",
       }}
