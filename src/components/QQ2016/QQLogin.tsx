@@ -108,7 +108,7 @@ export default function QQLogin({ onLoginSuccess, onClose }: QQLoginProps) {
         height: "345px",
         left: `${position.x}px`,
         top: `${position.y}px`,
-        zIndex: 9999,
+        zIndex: 6400,
         borderRadius: "4px",
         boxShadow: "0 10px 30px rgba(0,0,0,0.22), 0 0 1px rgba(0,0,0,0.3)",
       }}
@@ -167,8 +167,8 @@ export default function QQLogin({ onLoginSuccess, onClose }: QQLoginProps) {
         {/* Top left title logo */}
         <div className="absolute top-[8px] left-[10px] flex items-center gap-[6px] pointer-events-none z-20">
            <img 
-             src="https://img.icons8.com/color/48/tencent-qq.png" 
-             className="w-[17px] h-[17px] object-contain drop-shadow-sm filter brightness-0 invert" 
+             src="/win7/icons/qq.png" 
+             className="w-[17px] h-[17px] object-contain drop-shadow-sm" 
              alt="QQ" 
              draggable={false}
            />

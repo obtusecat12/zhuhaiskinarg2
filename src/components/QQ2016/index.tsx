@@ -469,7 +469,7 @@ function ProfileCard({
         height: "430px",
         left: `${position.x}px`,
         top: `${position.y}px`,
-        zIndex: 10500,
+        zIndex: 6450,
         borderRadius: "5px",
         borderColor: "rgba(0, 145, 227, 0.4)",
         boxShadow: "0 16px 40px rgba(0,0,0,0.3)",

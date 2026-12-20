@@ -1,18 +1,13 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
-  X,
-  Minus,
-  Square,
   Search,
   Phone,
   Video,
-  Smile,
-  FolderOpen,
-  Scissors,
-  Info,
   Monitor,
 } from "lucide-react";
 import { Contact, USER_INFO } from "./types";
+import { useOS } from "../../win7/OSContext";
+import { WIN7_ICONS } from "../../win7/assets";
 
 interface QQChatProps {
   contacts: Contact[];
@@ -35,6 +30,7 @@ export default function QQChat({
   isOpen,
   onOpenProfile,
 }: QQChatProps) {
+  const { openApp, openContextMenu, notify } = useOS();
   const [sessionSearch, setSessionSearch] = useState("");
   const [inputText, setInputText] = useState("");
   const [isNudging, setIsNudging] = useState(false);
@@ -126,7 +122,7 @@ export default function QQChat({
         height: "560px",
         left: `${position.x}px`,
         top: `${position.y}px`,
-        zIndex: 9100,
+        zIndex: 6300,
         fontFamily: '"Microsoft YaHei", "Segoe UI", sans-serif',
         borderRadius: "2px",
         boxShadow: "0 8px 30px rgba(0,0,0,0.2), 0 0 1px rgba(0,0,0,0.4)",
@@ -144,50 +140,47 @@ export default function QQChat({
         }
       `}</style>
 
-      {/* Header Area (Blue Gradient) */}
+      {/* Header Area (Authentic 2016 PC QQ Blue Gradient + Real Sprites) */}
       <div
         className="w-full h-[52px] relative flex items-center justify-between px-3 text-white flex-shrink-0 cursor-move"
-        style={{ background: "linear-gradient(to right, #0091E3, #12B7F5)" }}
+        style={{ background: "linear-gradient(135deg, #1b9bf0 0%, #2ab2f8 55%, #45c7fa 100%)" }}
       >
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay pointer-events-none"></div>
-
-        <div className="flex items-center gap-2 z-10 pl-1 qq-no-drag">
+        <div className="flex items-center gap-2.5 z-10 pl-0.5 qq-no-drag">
           <img
             src={activeContact.avatar}
             alt=""
-            className="w-[30px] h-[30px] rounded-full border border-white/50 object-cover pointer-events-none"
+            className="w-[34px] h-[34px] rounded-full border-[1.5px] border-white/75 object-cover pointer-events-none shadow-sm"
           />
           <div className="flex flex-col">
-            <span className="font-bold text-[14px] leading-tight drop-shadow-sm">
+            <span className="font-bold text-[14px] leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.22)]">
               {activeContact.name}
             </span>
-            <span className="text-[11px] text-white/80 leading-tight block max-w-[200px] truncate">
+            <span className="text-[11px] text-white/85 leading-tight block max-w-[240px] truncate">
               {activeContact.signature || "没有个性签名"}
             </span>
           </div>
         </div>
 
-        <div className="absolute top-0 right-0 flex opacity-90 hover:opacity-100 transition-opacity qq-no-drag z-10 items-start">
+        <div className="absolute top-0 right-0 flex qq-no-drag z-10 items-start">
           <div
             onClick={(e) => {
               e.stopPropagation();
               onMinimize();
             }}
-            className="w-[30px] h-[28px] flex items-center justify-center text-white/90 hover:bg-white/20 transition-colors cursor-pointer"
+            className="w-[27px] h-[27px] flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
+            title="最小化"
           >
-            <Minus size={15} />
-          </div>
-          <div className="w-[30px] h-[28px] flex items-center justify-center text-white/90 hover:bg-white/20 transition-colors cursor-pointer">
-            <Square size={13} strokeWidth={2.5} />
+            <img src="/win7/qq/btn_mini_normal.png" alt="最小化" className="w-[25px] h-[26px] object-contain" draggable={false} />
           </div>
           <div
             onClick={(e) => {
               e.stopPropagation();
               onClose();
             }}
-            className="w-[36px] h-[28px] flex items-center justify-center text-white/90 hover:bg-[#F06A6A] hover:text-white transition-colors cursor-pointer"
+            className="w-[28px] h-[27px] flex items-center justify-center hover:bg-[#e84c3d] transition-colors cursor-pointer"
+            title="关闭"
           >
-            <X size={15} />
+            <img src="/win7/qq/btn_close_normal.png" alt="关闭" className="w-[25px] h-[26px] object-contain" draggable={false} />
           </div>
         </div>
       </div>
@@ -252,12 +245,12 @@ export default function QQChat({
           </div>
 
           {/* Bottom Tabs for Chat Window */}
-          <div className="h-[38px] flex items-center border-t border-[#EBEBEB] bg-white text-[#999]">
-            <div className="flex-1 flex items-center justify-center cursor-pointer text-[#12B7F5] transition-colors" title="消息">
-              <img src="https://img.icons8.com/ios-filled/50/12b7f5/speech-bubble-with-dots.png" className="w-[18px] h-[18px]" alt="Messages" draggable="false" />
+          <div className="h-[36px] flex items-center border-t border-[#EBEBEB] bg-white">
+            <div className="flex-1 flex items-center justify-center cursor-pointer" title="消息">
+              <img src="/win7/qq/tab_msg_selected.png" className="w-[20px] h-[20px] object-contain" alt="消息" draggable={false} />
             </div>
-            <div className="flex-1 flex items-center justify-center cursor-pointer hover:text-[#333] transition-colors" title="联系人">
-              <img src="https://img.icons8.com/ios-filled/50/999999/user.png" className="w-[18px] h-[18px] opacity-70" alt="Contacts" draggable="false" />
+            <div className="flex-1 flex items-center justify-center cursor-pointer hover:bg-[#f2f8fc] h-full transition-colors" title="联系人">
+              <img src="/win7/qq/tab_contacts_normal.png" className="w-[20px] h-[20px] object-contain" alt="联系人" draggable={false} />
             </div>
           </div>
         </div>
@@ -277,21 +270,21 @@ export default function QQChat({
             </div>
             <div className="flex items-center gap-3">
               <div
-                onClick={() => alert("语音通话")}
+                onClick={() => notify("腾讯 QQ", `正在向 ${activeContact.name} 发起语音通话...`, WIN7_ICONS.qq)}
                 className="w-8 h-8 rounded hover:bg-[#F2F2F2] flex items-center justify-center text-[#666] cursor-pointer"
                 title="语音通话"
               >
                 <Phone size={18} />
               </div>
               <div
-                onClick={() => alert("视频通话")}
+                onClick={() => notify("腾讯 QQ", "未检测到可用的视频摄像头设备。", WIN7_ICONS.qq)}
                 className="w-8 h-8 rounded hover:bg-[#F2F2F2] flex items-center justify-center text-[#666] cursor-pointer"
                 title="视频通话"
               >
                 <Video size={18} />
               </div>
               <div
-                onClick={() => alert("远程协助")}
+                onClick={() => notify("腾讯 QQ", `已向 ${activeContact.name} 发送远程协助请求。`, WIN7_ICONS.qq)}
                 className="w-8 h-8 rounded hover:bg-[#F2F2F2] flex items-center justify-center text-[#666] cursor-pointer"
                 title="远程协助"
               >
@@ -330,6 +323,23 @@ export default function QQChat({
                     </div>
                   )}
                   <div
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openContextMenu(e.clientX, e.clientY, [
+                        {
+                          label: "复制消息内容",
+                          onClick: () => {
+                            navigator.clipboard?.writeText(msg.content).catch(() => {});
+                            notify("腾讯 QQ", "已复制消息文本。");
+                          },
+                        },
+                        {
+                          label: "查看好友资料",
+                          onClick: () => onOpenProfile(activeContact),
+                        },
+                      ]);
+                    }}
                     className={`p-2.5 text-[14px] leading-relaxed break-words shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-text select-text ${
                       msg.sender === "me"
                         ? "bg-[#12B7F5] text-white rounded-lg rounded-tr-sm"
@@ -344,14 +354,22 @@ export default function QQChat({
             <div ref={msgEndRef}></div>
           </div>
 
-          {/* Editor Toolbar */}
-          <div className="h-[36px] border-t border-[#EBEBEB] bg-white flex items-center px-3 justify-between flex-shrink-0 shadow-sm z-10 relative text-[#666]">
-            <div className="flex items-center gap-1.5 h-full pt-[2px]">
+          {/* Editor Toolbar — Real Extracted Tencent QQ aio_quickbar Sprites */}
+          <div className="h-[34px] border-t border-[#EBEBEB] bg-white flex items-center px-2.5 justify-between flex-shrink-0 z-10 relative text-[#666]">
+            <div className="flex items-center gap-1 h-full">
               <div
-                className="w-[30px] h-[30px] hover:bg-[#F2F2F2] rounded flex items-center justify-center cursor-pointer transition-colors"
+                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
+                title="字体选择"
+                onClick={() => notify("字体设置", "当前字体：微软雅黑 10pt", WIN7_ICONS.qq)}
+              >
+                <img src="/win7/qq/chat_font.png" className="w-[19px] h-[19px] object-contain" alt="字体" draggable={false} />
+              </div>
+              <div
+                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
+                title="选择表情"
                 onClick={() => setShowEmoticonGrid(!showEmoticonGrid)}
               >
-                <img src="https://img.icons8.com/ios-glyphs/30/737373/happy.png" className="w-[18px] h-[18px] opacity-70" alt="QQ Emoji" draggable="false" />
+                <img src="/win7/qq/chat_face.png" className="w-[19px] h-[19px] object-contain" alt="表情" draggable={false} />
                 {showEmoticonGrid && (
                   <div className="absolute left-1 bottom-full mb-1 bg-white border border-[#E5E5E5] shadow-lg p-2 w-[180px] grid grid-cols-4 grid-rows-4 gap-1 z-50 rounded-[3px]">
                     {emoticons.map((emo) => (
@@ -375,31 +393,41 @@ export default function QQChat({
                 )}
               </div>
               <div
-                className="w-[30px] h-[30px] hover:bg-[#F2F2F2] rounded flex items-center justify-center cursor-pointer transition-colors"
-                title="发送图片"
+                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
+                title="魔法表情"
+                onClick={() => setShowEmoticonGrid(!showEmoticonGrid)}
               >
-                <FolderOpen size={17} />
+                <img src="/win7/qq/chat_magic.png" className="w-[18px] h-[18px] object-contain" alt="魔法表情" draggable={false} />
               </div>
               <div
-                className="w-[30px] h-[30px] hover:bg-[#F2F2F2] rounded flex items-center justify-center cursor-pointer transition-colors"
-                title="屏幕截图"
-                onClick={() => alert("截图截取中...")}
-              >
-                <Scissors size={17} />
-              </div>
-              <div
-                className="w-[80px] h-[30px] hover:bg-[#F2F2F2] rounded flex items-center justify-center cursor-pointer transition-colors font-bold text-[12px] text-[#F39C12] gap-1"
+                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
+                title="向好友发送窗口抖动"
                 onClick={handleNudge}
               >
-                <img src="https://img.icons8.com/ios-glyphs/30/f39c12/flex-biceps.png" className="w-[16px] h-[16px]" alt="Nudge" draggable="false" />
-                <span>窗口抖动</span>
+                <img src="/win7/qq/chat_nudge.png" className="w-[19px] h-[19px] object-contain" alt="窗口抖动" draggable={false} />
+              </div>
+              <div
+                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
+                title="发送图片 / 文件"
+                onClick={() => openApp("explorer", { folderId: "folder_pictures", title: "图片" })}
+              >
+                <img src="/win7/qq/chat_file.png" className="w-[19px] h-[19px] object-contain" alt="发送文件" draggable={false} />
+              </div>
+              <div
+                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
+                title="屏幕截图 (Ctrl+Alt+A)"
+                onClick={() => openApp("snipping")}
+              >
+                <img src="/win7/qq/chat_cut.png" className="w-[19px] h-[19px] object-contain" alt="截图" draggable={false} />
               </div>
             </div>
             <div
-              className="text-[12px] text-[#CCC] cursor-default font-semibold"
+              onClick={() => notify("消息记录", `正在查看与 ${activeContact.name} 的本地消息记录。`, WIN7_ICONS.qq)}
+              className="flex items-center gap-1 text-[11.5px] text-[#666] hover:text-[#12B7F5] cursor-pointer px-1.5 py-0.5 rounded hover:bg-[#f2f8fc]"
               title="消息记录"
             >
-              消息记录
+              <img src="/win7/qq/chat_history.png" className="w-[16px] h-[16px] object-contain" alt="" draggable={false} />
+              <span>消息记录</span>
             </div>
           </div>
 

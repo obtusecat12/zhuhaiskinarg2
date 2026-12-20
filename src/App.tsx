@@ -1,519 +1,540 @@
-import React, { useState, useRef, useEffect } from 'react';
-import FakeChromeBrowser from './components/FakeChromeBrowser';
-import ShadowWrapper from './components/ShadowWrapper';
-import Win7Taskbar from './components/Win7Taskbar';
+import React, { useState, useEffect, useMemo } from 'react';
+import { OSProvider, useOS, getWallpaperUrl } from './win7/OSContext';
+import { WIN7_ICONS } from './win7/assets';
+import { VfsNode } from './win7/types';
+import { Win7Superbar } from './win7/Win7Taskbar';
+import { Win7ContextMenu } from './win7/Win7ContextMenu';
+import { Win7Gadgets } from './win7/Win7Gadgets';
+import { Win7AppHost } from './win7/Win7AppHost';
+import { Win7LogonScreen } from './win7/Win7LogonScreen';
+import { Win7AltTab } from './win7/Win7AltTab';
 import QQ2016Controller from './components/QQ2016';
 
-const DesktopIcon: React.FC<{ icon: string, name: string, onDoubleClick?: () => void, selected: boolean, onClick: (e: React.MouseEvent) => void, onContextMenu?: (e: React.MouseEvent) => void, onPointerDown?: (e: React.PointerEvent) => void, isShortcut?: boolean, style?: React.CSSProperties }> = ({ icon, name, onDoubleClick, selected, onClick, onContextMenu, onPointerDown, isShortcut, style }) => {
-  return (
-    <div 
-      className="desktop-icon absolute flex flex-col items-center justify-start w-[76px] p-1 cursor-default transition-colors"
-      style={{
-        border: selected ? '1px solid rgba(102, 167, 232, 0.8)' : '1px solid transparent',
-        backgroundColor: selected ? 'rgba(175, 215, 246, 0.5)' : 'transparent',
-        borderRadius: '3px',
-        ...style
-      }}
-      onMouseEnter={(e) => {
-        if (!selected) {
-          e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
-          e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.4)';
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!selected) {
-          e.currentTarget.style.backgroundColor = 'transparent';
-          e.currentTarget.style.borderColor = 'transparent';
-        }
-      }}
-      onClick={(e) => { e.stopPropagation(); onClick(e); }}
-      onDoubleClick={(e) => { e.stopPropagation(); onDoubleClick?.(); }}
-      onContextMenu={(e) => {
-        if (onContextMenu) {
-          e.stopPropagation();
-          onContextMenu(e);
-        }
-      }}
-      onPointerDown={(e) => onPointerDown?.(e)}
-    >
-      <div className="relative mb-0.5 pointer-events-none flex items-center justify-center w-[46px] h-[46px]">
-        <img 
-          src={icon} 
-          alt={name} 
-          className="w-[44px] h-[44px] object-contain drop-shadow-md" 
-          draggable={false} 
-        />
-        {isShortcut && (
-          <img src="https://i.imgur.com/ka8krU8.png" className="absolute bottom-[-3px] left-[-3px] w-[26px] h-[26px]" alt="shortcut" style={{ filter: 'drop-shadow(0px 1px 1px rgba(0,0,0,0.3))' }} draggable={false} />
-        )}
-      </div>
-      <span className="text-white text-[12px] leading-[1.2] text-center max-w-full break-words px-1 rounded-[2px] pt-[2px] pb-[1px] pointer-events-none" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-        {name}
-      </span>
-    </div>
+const DesktopShell: React.FC = () => {
+  const {
+    vfs,
+    openApp,
+    openVfsNode,
+    createFolder,
+    createTextFile,
+    renameNode,
+    deleteNode,
+    emptyRecycleBin,
+    clipboard,
+    setClipboard,
+    pasteClipboard,
+    settings,
+    updateSettings,
+    refreshDesktop,
+    desktopRefreshTick,
+    openContextMenu,
+    closeContextMenu,
+    snapPreview,
+    activeToast,
+    dismissToast,
+    pinnedApps,
+    togglePinApp,
+    setIsQQLoggedIn,
+    setIsQQChatOpen,
+  } = useOS();
+
+  const desktopNodes = useMemo(
+    () => vfs.filter(n => n.parentId === 'folder_desktop'),
+    [vfs]
   );
-}
 
-export default function App() {
-  const [isMinimized, setIsMinimized] = useState(false);
-  const [isMaximized, setIsMaximized] = useState(false);
-  const [isClosed, setIsClosed] = useState(true);
-  const [selectedIcons, setSelectedIcons] = useState<string[]>([]);
-  const [desktopContextMenu, setDesktopContextMenu] = useState<{ x: number, y: number, type: 'desktop' | 'icon' | 'taskbar' | null }>({ x: 0, y: 0, type: null });
-  const [isQQLoggedIn, setIsQQLoggedIn] = useState(false);
-  const [isQQChatOpen, setIsQQChatOpen] = useState(false);
+  const cellDims =
+    settings.iconSize === 'large'
+      ? { w: 94, h: 104, img: 58, box: 60 }
+      : settings.iconSize === 'small'
+      ? { w: 74, h: 74, img: 32, box: 34 }
+      : { w: 80, h: 90, img: 46, box: 48 };
 
-  // Icon definitions
-  const INITIAL_ICONS = [
-    { id: 'computer', name: '计算机', icon: 'https://i.imgur.com/fuVF6sB.png', isShortcut: false },
-    { id: 'network', name: '网络', icon: 'https://i.imgur.com/49DPIQY.png', isShortcut: false },
-    { id: 'recycle', name: '回收站', icon: 'https://i.imgur.com/jMvgVcg.png', isShortcut: false },
-    { id: 'school', name: '学业', icon: 'https://i.imgur.com/6RKnWhl.png', isShortcut: false },
-    { id: 'video', name: '阜阳回忆2014.MP4', icon: 'https://i.imgur.com/WRz3CzF.png', isShortcut: false },
-    { id: 'chrome', name: '谷歌浏览器', icon: 'https://i.imgur.com/5Bx46kH.png', isShortcut: true },
-    { id: 'ie', name: 'Internet Explorer', icon: 'https://i.imgur.com/A1PUH2m.png', isShortcut: true },
-    { id: 'qq', name: '腾讯QQ', icon: 'https://i.imgur.com/TuuRp9z.png', isShortcut: true },
-  ];
-
-  const GRID_W = 76;
-  const GRID_H = 86;
-
-  // Icon positions
-  const [iconPositions, setIconPositions] = useState<Record<string, {x: number, y: number}>>(() => {
-    const pos: Record<string, {x:number, y:number}> = {};
-    INITIAL_ICONS.forEach((item, index) => {
-      pos[item.id] = { x: 10, y: 10 + index * GRID_H };
-    });
-    return pos;
-  });
-
-  // Icon dragging state
-  const [draggingIcon, setDraggingIcon] = useState<string | null>(null);
+  const [iconPositions, setIconPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [selectionBox, setSelectionBox] = useState<{
+    startX: number;
+    startY: number;
+    endX: number;
+    endY: number;
+  } | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const [sortKey, setSortKey] = useState<'default' | 'name' | 'size' | 'type' | 'date'>('default');
 
-  // Selection box state
-  const [selectionBox, setSelectionBox] = useState<{ startX: number, startY: number, endX: number, endY: number } | null>(null);
+  // Arrange icons neatly into columns from top-left whenever new nodes appear, size changes, or sort is requested
+  const arrangeNodes = (nodes: VfsNode[], mode: 'name' | 'size' | 'type' | 'date' | 'default') => {
+    const ordered = [...nodes];
+    if (mode === 'name') ordered.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+    else if (mode === 'size') ordered.sort((a, b) => b.sizeBytes - a.sizeBytes);
+    else if (mode === 'type') ordered.sort((a, b) => a.type.localeCompare(b.type));
+    else if (mode === 'date') ordered.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
 
-  // Global event listeners for context menu
+    const maxRows = Math.max(1, Math.floor((window.innerHeight - 64) / cellDims.h));
+    const next: Record<string, { x: number; y: number }> = {};
+    ordered.forEach((n, idx) => {
+      const col = Math.floor(idx / maxRows);
+      const row = idx % maxRows;
+      next[n.id] = { x: 8 + col * cellDims.w, y: 8 + row * cellDims.h };
+    });
+    setIconPositions(next);
+  };
+
+  // Ensure every desktop node has a valid position
   useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if ((e.target as Element).closest('[role="menu"]')) return;
-      setDesktopContextMenu({ x: 0, y: 0, type: null });
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
+    setIconPositions(prev => {
+      const next = { ...prev };
+      const maxRows = Math.max(1, Math.floor((window.innerHeight - 64) / cellDims.h));
+      let changed = false;
+      desktopNodes.forEach((n, idx) => {
+        if (!next[n.id] || settings.autoArrange) {
+          const col = Math.floor(idx / maxRows);
+          const row = idx % maxRows;
+          next[n.id] = { x: 8 + col * cellDims.w, y: 8 + row * cellDims.h };
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [desktopNodes, cellDims.w, cellDims.h, settings.autoArrange]);
 
-  // Global pointer move/up for desktop icon dragging and marquee selection
+  // Re-layout cleanly on sort or icon size change
   useEffect(() => {
-    const handlePointerMove = (e: PointerEvent) => {
-      if (draggingIcon) {
-        let newX = e.clientX - dragOffset.x;
-        let newY = e.clientY - dragOffset.y;
-        
-        // Prevent strictly offscreen
-        newX = Math.max(0, Math.min(newX, window.innerWidth - GRID_W));
-        newY = Math.max(0, Math.min(newY, window.innerHeight - GRID_H - 40)); // 40 is taskbar
+    arrangeNodes(desktopNodes, sortKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.iconSize, sortKey]);
 
-        setIconPositions(prev => ({
-          ...prev,
-          [draggingIcon]: { x: newX, y: newY }
-        }));
+  // Global pointer drag & marquee selection handlers
+  useEffect(() => {
+    if (!draggingId && !selectionBox) return;
+
+    const onMove = (e: PointerEvent) => {
+      if (draggingId) {
+        const nx = Math.max(0, Math.min(e.clientX - dragOffset.x, window.innerWidth - cellDims.w));
+        const ny = Math.max(0, Math.min(e.clientY - dragOffset.y, window.innerHeight - cellDims.h - 42));
+        setIconPositions(prev => ({ ...prev, [draggingId]: { x: nx, y: ny } }));
       } else if (selectionBox) {
-        setSelectionBox(prev => prev ? { ...prev, endX: e.clientX, endY: e.clientY } : null);
-        
-        // Calculate intersection right away
+        setSelectionBox(prev => (prev ? { ...prev, endX: e.clientX, endY: e.clientY } : null));
         const left = Math.min(selectionBox.startX, e.clientX);
         const right = Math.max(selectionBox.startX, e.clientX);
         const top = Math.min(selectionBox.startY, e.clientY);
         const bottom = Math.max(selectionBox.startY, e.clientY);
-        
-        const newSelected: string[] = [];
-        Object.entries(iconPositions).forEach(([id, posObj]) => {
-          const pos = posObj as { x: number; y: number };
-          const cx = pos.x + GRID_W / 2;
-          const cy = pos.y + GRID_H / 2;
-          if (cx >= left && cx <= right && cy >= top && cy <= bottom) {
-            newSelected.push(id);
-          }
+        const hit: string[] = [];
+        desktopNodes.forEach(n => {
+          const p = iconPositions[n.id];
+          if (!p) return;
+          const cx = p.x + cellDims.w / 2;
+          const cy = p.y + cellDims.h / 2;
+          if (cx >= left && cx <= right && cy >= top && cy <= bottom) hit.push(n.id);
         });
-        setSelectedIcons(newSelected);
+        setSelectedIds(hit);
       }
     };
 
-    const handlePointerUp = (e: PointerEvent) => {
-      if (draggingIcon) {
-        // Snap to grid and avoid overlap
+    const onUp = () => {
+      if (draggingId && settings.alignToGrid) {
         setIconPositions(prev => {
-          const pos = prev[draggingIcon];
-          // Determine grid cell
-          let targetCol = Math.floor(pos.x / GRID_W);
-          let targetRow = Math.floor(pos.y / GRID_H);
-          
-          targetCol = Math.max(0, targetCol);
-          targetRow = Math.max(0, targetRow);
-          
-          let snappedX = 10 + targetCol * GRID_W;
-          let snappedY = 10 + targetRow * GRID_H;
+          const pos = prev[draggingId];
+          if (!pos) return prev;
+          let col = Math.max(0, Math.round((pos.x - 8) / cellDims.w));
+          let row = Math.max(0, Math.round((pos.y - 8) / cellDims.h));
+          const maxRows = Math.max(1, Math.floor((window.innerHeight - 64) / cellDims.h));
+          if (row >= maxRows) row = maxRows - 1;
+          let sx = 8 + col * cellDims.w;
+          let sy = 8 + row * cellDims.h;
 
-          // Check if occupied by another icon
-          let occupied = true;
-          while (occupied) {
-            const collisionId = Object.keys(prev).find(id => id !== draggingIcon && Math.abs(prev[id].x - snappedX) < GRID_W/2 && Math.abs(prev[id].y - snappedY) < GRID_H/2);
-            if (collisionId) {
-              // Try next row
-              targetRow++;
-              if (10 + targetRow * GRID_H > window.innerHeight - 86) {
-                targetRow = 0;
-                targetCol++;
-              }
-              snappedX = 10 + targetCol * GRID_W;
-              snappedY = 10 + targetRow * GRID_H;
-            } else {
-              occupied = false;
+          let guard = 0;
+          while (guard < 40) {
+            const clash = Object.keys(prev).find(
+              id =>
+                id !== draggingId &&
+                Math.abs(prev[id].x - sx) < cellDims.w / 2 &&
+                Math.abs(prev[id].y - sy) < cellDims.h / 2
+            );
+            if (!clash) break;
+            row++;
+            if (row >= maxRows) {
+              row = 0;
+              col++;
             }
+            sx = 8 + col * cellDims.w;
+            sy = 8 + row * cellDims.h;
+            guard++;
           }
-
-          return { ...prev, [draggingIcon]: { x: snappedX, y: snappedY } };
+          return { ...prev, [draggingId]: { x: sx, y: sy } };
         });
-        setDraggingIcon(null);
       }
-      if (selectionBox) {
-        setSelectionBox(null);
-      }
+      setDraggingId(null);
+      setSelectionBox(null);
     };
 
-    if (draggingIcon || selectionBox) {
-      document.addEventListener('pointermove', handlePointerMove);
-      document.addEventListener('pointerup', handlePointerUp);
-    }
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
     return () => {
-      document.removeEventListener('pointermove', handlePointerMove);
-      document.removeEventListener('pointerup', handlePointerUp);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
     };
-  }, [draggingIcon, dragOffset, selectionBox, iconPositions]);
+  }, [draggingId, dragOffset, selectionBox, iconPositions, desktopNodes, cellDims.w, cellDims.h, settings.alignToGrid]);
 
-  // Handle Desktop background pointer down for marquee selection
+  // F2 rename & Delete key for selected desktop icons
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      if (e.key === 'F2' && selectedIds.length === 1) {
+        const node = desktopNodes.find(n => n.id === selectedIds[0]);
+        if (node && !node.readonly) {
+          setRenamingId(node.id);
+          setRenameText(node.name);
+        }
+      } else if (e.key === 'Delete' && selectedIds.length > 0) {
+        selectedIds.forEach(id => deleteNode(id));
+        setSelectedIds([]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedIds, desktopNodes, deleteNode]);
+
   const handleDesktopPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as Element).closest('.desktop-icon') || (e.target as Element).closest('.window') || (e.target as Element).closest('.win7-taskbar-btn')) return;
-    if (e.button !== 0) return; // only left click
-    
-    setSelectedIcons([]);
-    setDesktopContextMenu({ x: 0, y: 0, type: null });
-    
-    // Convert to target independent pointer capture
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    
-    setSelectionBox({
-      startX: e.clientX,
-      startY: e.clientY,
-      endX: e.clientX,
-      endY: e.clientY
-    });
+    const target = e.target as Element;
+    if (
+      target.closest('.win7-desktop-icon') ||
+      target.closest('.window') ||
+      target.closest('.win7-superbar') ||
+      target.closest('.win7-gadget-wrap') ||
+      target.closest('[role="menu"]')
+    ) {
+      return;
+    }
+    if (e.button !== 0) return;
+    setSelectedIds([]);
+    setRenamingId(null);
+    closeContextMenu();
+    setSelectionBox({ startX: e.clientX, startY: e.clientY, endX: e.clientX, endY: e.clientY });
   };
 
-  // Window drag
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [isDraggingState, setIsDraggingState] = useState(false);
-  const isDragging = useRef(false);
-  const dragStart = useRef({ x: 0, y: 0 });
-  const posStart = useRef({ x: 0, y: 0 });
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isMaximized) return;
-    if ((e.target as HTMLElement).closest('.title-bar-controls')) return;
-    isDragging.current = true;
-    setIsDraggingState(true);
-    dragStart.current = { x: e.clientX, y: e.clientY };
-    posStart.current = { ...position };
-    e.currentTarget.setPointerCapture(e.pointerId);
+  const handleDesktopContextMenu = (e: React.MouseEvent) => {
+    const target = e.target as Element;
+    if (
+      target.closest('.win7-desktop-icon') ||
+      target.closest('.window') ||
+      target.closest('.win7-superbar') ||
+      target.closest('.win7-gadget-wrap')
+    ) {
+      return;
+    }
+    e.preventDefault();
+    openContextMenu(e.clientX, e.clientY, [
+      {
+        label: '查看(V)',
+        submenu: [
+          { label: '大图标(R)', radio: settings.iconSize === 'large', onClick: () => updateSettings({ iconSize: 'large' }) },
+          { label: '中等图标(M)', radio: settings.iconSize === 'medium', onClick: () => updateSettings({ iconSize: 'medium' }) },
+          { label: '小图标(N)', radio: settings.iconSize === 'small', dividerAfter: true, onClick: () => updateSettings({ iconSize: 'small' }) },
+          { label: '自动排列图标(A)', checked: settings.autoArrange, onClick: () => updateSettings({ autoArrange: !settings.autoArrange }) },
+          { label: '将图标与网格对齐(I)', checked: settings.alignToGrid, dividerAfter: true, onClick: () => updateSettings({ alignToGrid: !settings.alignToGrid }) },
+          { label: '显示桌面图标(D)', checked: settings.showDesktopIcons, onClick: () => updateSettings({ showDesktopIcons: !settings.showDesktopIcons }) },
+          { label: '显示桌面小工具(G)', checked: settings.showGadgets, onClick: () => updateSettings({ showGadgets: !settings.showGadgets }) },
+        ],
+      },
+      {
+        label: '排序方式(O)',
+        submenu: [
+          { label: '名称', radio: sortKey === 'name', onClick: () => setSortKey('name') },
+          { label: '大小', radio: sortKey === 'size', onClick: () => setSortKey('size') },
+          { label: '项目类型', radio: sortKey === 'type', onClick: () => setSortKey('type') },
+          { label: '修改日期', radio: sortKey === 'date', onClick: () => setSortKey('date') },
+        ],
+      },
+      { label: '刷新(E)', dividerAfter: true, onClick: refreshDesktop },
+      { label: '粘贴(P)', disabled: !clipboard, onClick: () => pasteClipboard('folder_desktop') },
+      { label: '粘贴快捷方式(S)', disabled: true, dividerAfter: true },
+      {
+        label: '新建(W)',
+        dividerAfter: true,
+        submenu: [
+          { label: '文件夹(F)', icon: WIN7_ICONS.folder, onClick: () => createFolder('folder_desktop') },
+          { label: '文本文档(T)', icon: WIN7_ICONS.notepadDoc, onClick: () => createTextFile('folder_desktop') },
+        ],
+      },
+      { label: '屏幕分辨率(C)', icon: WIN7_ICONS.display, onClick: () => openApp('display') },
+      { label: '小工具(G)', icon: WIN7_ICONS.themes, onClick: () => openApp('gadgets') },
+      { label: '个性化(R)', icon: WIN7_ICONS.personalize, onClick: () => openApp('personalize') },
+    ]);
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging.current) return;
-    const dx = e.clientX - dragStart.current.x;
-    const dy = e.clientY - dragStart.current.y;
-    setPosition({ x: posStart.current.x + dx, y: posStart.current.y + dy });
+  const handleIconContextMenu = (e: React.MouseEvent, node: VfsNode) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedIds([node.id]);
+
+    const isRecycle = node.id === 'desk_recycle';
+    const isComputer = node.id === 'desk_computer';
+    const isNetwork = node.id === 'desk_network';
+    const isPinned = node.targetApp ? pinnedApps.includes(node.targetApp) : false;
+
+    const recycleCount = vfs.filter(n => n.parentId === 'root_recycle').length;
+
+    openContextMenu(e.clientX, e.clientY, [
+      { label: '打开(O)', bold: true, onClick: () => openVfsNode(node) },
+      ...(isRecycle
+        ? [
+            {
+              label: `清空回收站(B)`,
+              disabled: recycleCount === 0,
+              dividerAfter: true,
+              onClick: emptyRecycleBin,
+            },
+          ]
+        : []),
+      ...(node.targetApp && !isRecycle && !isComputer && !isNetwork
+        ? [
+            {
+              label: isPinned ? '从任务栏取消固定' : '锁定到任务栏',
+              dividerAfter: true,
+              onClick: () => togglePinApp(node.targetApp!),
+            },
+          ]
+        : []),
+      ...(!node.readonly
+        ? [
+            { label: '剪切(T)', onClick: () => setClipboard({ mode: 'cut', nodeIds: [node.id] }) },
+            { label: '复制(C)', dividerAfter: true, onClick: () => setClipboard({ mode: 'copy', nodeIds: [node.id] }) },
+            { label: '删除(D)', onClick: () => deleteNode(node.id) },
+            {
+              label: '重命名(M)',
+              dividerAfter: true,
+              onClick: () => {
+                setRenamingId(node.id);
+                setRenameText(node.name);
+              },
+            },
+          ]
+        : []),
+      {
+        label: '属性(R)',
+        onClick: () => {
+          if (isComputer) openApp('system');
+          else if (isNetwork) openApp('networkcenter');
+          else openApp('properties', { nodeId: node.id, nodeName: node.name });
+        },
+      },
+    ]);
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging.current) return;
-    isDragging.current = false;
-    setIsDraggingState(false);
-    e.currentTarget.releasePointerCapture(e.pointerId);
+  const wallpaperUrl = getWallpaperUrl(settings.wallpaperId);
+  const bgStyle: React.CSSProperties = {
+    backgroundColor: '#0c2340',
+    backgroundImage: `url("${wallpaperUrl}")`,
+    backgroundSize:
+      settings.wallpaperFit === 'stretch'
+        ? '100% 100%'
+        : settings.wallpaperFit === 'tile'
+        ? 'auto'
+        : settings.wallpaperFit === 'center'
+        ? 'auto'
+        : settings.wallpaperFit,
+    backgroundRepeat: settings.wallpaperFit === 'tile' ? 'repeat' : 'no-repeat',
+    backgroundPosition: 'center',
   };
 
   return (
-    // 外层背景
-    <div 
-      className={`min-h-screen flex items-center justify-center p-0 overflow-hidden relative ${isDraggingState ? 'is-dragging' : ''}`}
-      style={{
-        backgroundColor: '#000',
-        backgroundImage: 'url("https://i.imgur.com/rb2khE6.jpg")',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
+    <div
+      className="fixed inset-0 overflow-hidden select-none"
+      style={bgStyle}
       onPointerDown={handleDesktopPointerDown}
-      onContextMenu={(e) => {
-        if ((e.target as Element).closest('.desktop-icon') || (e.target as Element).closest('.window') || (e.target as Element).closest('.win7-taskbar-btn')) return;
-        e.preventDefault();
-        const menuWidth = 192;
-        const menuHeight = 250;
-        const x = Math.min(e.clientX, window.innerWidth - menuWidth);
-        const y = Math.min(e.clientY, window.innerHeight - menuHeight);
-        setDesktopContextMenu({ x, y, type: 'desktop' });
-      }}
+      onContextMenu={handleDesktopContextMenu}
     >
-      
-      {/* Marquee Selection Element */}
+      {/* Marquee Selection Box */}
       {selectionBox && (
-        <div 
+        <div
           style={{
-            position: 'absolute',
-            border: '1px solid rgba(51, 153, 255, 0.8)',
-            backgroundColor: 'rgba(51, 153, 255, 0.2)',
+            position: 'fixed',
+            border: '1px solid rgba(51, 153, 255, 0.9)',
+            backgroundColor: 'rgba(51, 153, 255, 0.24)',
             left: Math.min(selectionBox.startX, selectionBox.endX),
             top: Math.min(selectionBox.startY, selectionBox.endY),
             width: Math.abs(selectionBox.endX - selectionBox.startX),
             height: Math.abs(selectionBox.endY - selectionBox.startY),
             pointerEvents: 'none',
-            zIndex: 50
+            zIndex: 45,
           }}
         />
       )}
 
-      {/* 桌面图标 */}
-      <div className="absolute top-0 left-0 w-full h-[calc(100vh-40px)] p-0 m-0" style={{ zIndex: 10 }}>
-        {INITIAL_ICONS.map(item => (
-          <DesktopIcon
-            key={item.id}
-            icon={item.icon}
-            name={item.name}
-            isShortcut={item.isShortcut}
-            selected={selectedIcons.includes(item.id)}
-            style={{ 
-              left: iconPositions[item.id]?.x || 0, 
-              top: iconPositions[item.id]?.y || 0,
-              zIndex: draggingIcon === item.id ? 1000 : 1
-            }}
-            onPointerDown={(e) => {
-              if (e.button !== 0) return; // Left click only for dragging
-              e.stopPropagation();
-              setSelectedIcons([item.id]);
-              setDraggingIcon(item.id);
-              setDragOffset({
-                x: e.clientX - (iconPositions[item.id]?.x || 0),
-                y: e.clientY - (iconPositions[item.id]?.y || 0)
-              });
-            }}
-            onClick={(e) => {
-              setSelectedIcons([item.id]);
-              setDesktopContextMenu({ x: 0, y: 0, type: null });
-            }}
-            onDoubleClick={() => {
-              if (item.id === 'chrome' || item.id === 'ie') setIsClosed(false);
-              if (item.id === 'qq') {
-                if ((window as any).openQQApplet) {
-                  (window as any).openQQApplet();
-                }
-              }
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setSelectedIcons([item.id]);
-              const menuWidth = 192;
-              const menuHeight = 250;
-              const x = Math.min(e.clientX, window.innerWidth - menuWidth);
-              const y = Math.min(e.clientY, window.innerHeight - menuHeight);
-              setDesktopContextMenu({ x, y, type: 'icon' });
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Windows 7 Aero 窗口主体 */}
-      {!isClosed && (
-        <div 
-          className={`window glass active ${isDraggingState ? '' : 'transition-all duration-200'}`}
-          onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
-          onPointerDown={() => setDesktopContextMenu({ x: 0, y: 0, type: null })}
-          style={{ 
-            width: isMaximized ? '100vw' : '1280px', 
-            height: isMaximized ? '100vh' : '720px',
-            position: isMaximized ? 'fixed' : 'absolute',
-            top: isMaximized ? 0 : 'auto',
-            left: isMaximized ? 0 : 'auto',
-            transform: !isMaximized ? `translate(${position.x}px, ${position.y}px)` : 'none',
-            display: isMinimized ? 'none' : 'flex',
-            flexDirection: 'column',
-            zIndex: 100,
-            borderRadius: isMaximized ? '0' : '8px'
-          }}
+      {/* Desktop Icons Layer */}
+      {settings.showDesktopIcons && (
+        <div
+          key={desktopRefreshTick}
+          className={`fixed top-0 left-0 right-0 bottom-[40px] z-[10] ${desktopRefreshTick > 0 ? 'win7-refresh-flash' : ''}`}
         >
-          {/* Win7 标题栏 */}
-          <div 
-            className="title-bar" 
-            style={{ backgroundAttachment: 'local', cursor: isMaximized ? 'default' : 'move' }}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-          >
-            <div className="title-bar-text flex items-center gap-2">
-              <img src="https://i.postimg.cc/3yb7Ws9M/Google-Chrome-icon-(September-2014)-svg.png" alt="谷歌浏览器" className="w-4 h-4" />
-              谷歌浏览器
-            </div>
-            
-            <div className="title-bar-controls">
-              <button aria-label="Minimize" onClick={() => setIsMinimized(true)}></button>
-              <button 
-                aria-label={isMaximized ? "Restore" : "Maximize"} 
-                onClick={() => setIsMaximized(!isMaximized)}
-              ></button>
-              <button aria-label="Close" onClick={() => setIsClosed(true)}></button>
-            </div>
-          </div>
+          {desktopNodes.map(node => {
+            const pos = iconPositions[node.id] || { x: 10, y: 10 };
+            const isSel = selectedIds.includes(node.id);
+            const isRen = renamingId === node.id;
+            return (
+              <div
+                key={node.id}
+                className={`win7-desktop-icon ${isSel ? 'selected' : ''}`}
+                style={{
+                  left: pos.x,
+                  top: pos.y,
+                  width: cellDims.w,
+                  zIndex: draggingId === node.id ? 60 : 1,
+                }}
+                onPointerDown={e => {
+                  if (e.button !== 0 || isRen) return;
+                  e.stopPropagation();
+                  setSelectedIds([node.id]);
+                  setDraggingId(node.id);
+                  setDragOffset({ x: e.clientX - pos.x, y: e.clientY - pos.y });
+                }}
+                onClick={e => {
+                  e.stopPropagation();
+                  setSelectedIds([node.id]);
+                  closeContextMenu();
+                }}
+                onDoubleClick={e => {
+                  e.stopPropagation();
+                  openVfsNode(node);
+                }}
+                onContextMenu={e => handleIconContextMenu(e, node)}
+              >
+                <div
+                  className="relative flex items-center justify-center pointer-events-none mb-0.5"
+                  style={{ width: cellDims.box, height: cellDims.box }}
+                >
+                  <img
+                    src={node.icon}
+                    alt={node.name}
+                    style={{ width: cellDims.img, height: cellDims.img }}
+                    className="object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.55)]"
+                    draggable={false}
+                  />
+                  {node.isShortcut && (
+                    <img
+                      src={WIN7_ICONS.shortcutArrow}
+                      alt=""
+                      className="absolute bottom-0 left-0 w-[16px] h-[16px]"
+                      draggable={false}
+                    />
+                  )}
+                </div>
 
-          <div className="window-body" style={{ margin: 0, padding: 0, flexGrow: 1, display: 'flex', overflow: 'hidden' }}>
-            <ShadowWrapper>
-              <FakeChromeBrowser 
-                onMinimize={() => setIsMinimized(true)}
-                onMaximize={() => setIsMaximized(!isMaximized)}
-                onClose={() => setIsClosed(true)}
-              />
-            </ShadowWrapper>
+                {isRen ? (
+                  <input
+                    type="text"
+                    value={renameText}
+                    autoFocus
+                    onChange={e => setRenameText(e.target.value)}
+                    onBlur={() => {
+                      if (renameText.trim()) renameNode(node.id, renameText.trim());
+                      setRenamingId(null);
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        if (renameText.trim()) renameNode(node.id, renameText.trim());
+                        setRenamingId(null);
+                      } else if (e.key === 'Escape') {
+                        setRenamingId(null);
+                      }
+                    }}
+                    className="w-full text-[11px] text-center !p-0.5 !bg-white !text-black"
+                    onClick={e => e.stopPropagation()}
+                  />
+                ) : (
+                  <span
+                    className="win7-desktop-icon-label pointer-events-none"
+                    style={{
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {node.name}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Windows 7 Desktop Sidebar Gadgets */}
+      <Win7Gadgets />
+
+      {/* Aero Snap Ghost Preview */}
+      {snapPreview && (
+        <div
+          className="win7-aero-snap-preview"
+          style={
+            snapPreview.mode === 'max'
+              ? { left: 6, top: 6, right: 6, bottom: 46 }
+              : snapPreview.mode === 'left'
+              ? { left: 6, top: 6, width: 'calc(50vw - 10px)', bottom: 46 }
+              : { right: 6, top: 6, width: 'calc(50vw - 10px)', bottom: 46 }
+          }
+        />
+      )}
+
+      {/* All Managed Windows 7 Application Windows */}
+      <Win7AppHost />
+
+      {/* QQ 2016 Suite */}
+      <QQ2016Controller
+        onLoggedStateChange={loggedIn => setIsQQLoggedIn(loggedIn)}
+        onChatStateChange={isOpen => setIsQQChatOpen(isOpen)}
+      />
+
+      {/* Windows 7 Tray Balloon Toast Notification */}
+      {activeToast && (
+        <div
+          role="tooltip"
+          className="is-top is-right fixed bottom-[54px] right-[18px] z-[9500] max-w-[300px] cursor-pointer shadow-lg"
+          onClick={dismissToast}
+        >
+          <div className="flex items-start gap-2.5">
+            {activeToast.icon && (
+              <img src={activeToast.icon} alt="" className="w-5 h-5 object-contain flex-shrink-0 mt-0.5" />
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-[#003399] text-[12px]">{activeToast.title}</div>
+              <div className="text-[11.5px] text-[#222] mt-0.5 leading-snug">{activeToast.message}</div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Desktop Context Menu */}
-      {desktopContextMenu.type === 'desktop' && (
-        <ul 
-          role="menu"
-          className="can-hover"
-          style={{ position: 'absolute', top: desktopContextMenu.y, left: desktopContextMenu.x, zIndex: 10000, margin: 0 }}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <li role="menuitem" tabIndex={0} aria-haspopup="true">查看</li>
-          <li role="menuitem" tabIndex={0} aria-haspopup="true">
-            排序方式
-            <ul role="menu" style={{ width: '120px' }}>
-              <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>名称</a></li>
-              <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>大小</a></li>
-              <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>项目类型</a></li>
-              <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>修改日期</a></li>
-            </ul>
-          </li>
-          <li role="menuitem"><a href="#menu" onClick={(e) => { e.preventDefault(); setDesktopContextMenu({x:0, y:0, type:null}); }}>刷新</a></li>
-          
-          <li role="menuitem" className="has-divider"><a href="#menu" onClick={(e) => e.preventDefault()}>粘贴</a></li>
-          <li role="menuitem" aria-disabled="true"><a href="#menu" onClick={(e) => e.preventDefault()}>粘贴快捷方式</a></li>
-          
-          <li role="menuitem" className="has-divider">
-            <img src="https://img.icons8.com/color/18/000000/monitor--v1.png" alt="" />
-            <a href="#menu" onClick={(e) => e.preventDefault()}>屏幕分辨率</a>
-          </li>
-          <li role="menuitem">
-            <img src="https://img.icons8.com/color/18/000000/virtual-machine2.png" alt="" />
-            <a href="#menu" onClick={(e) => e.preventDefault()}>小工具</a>
-          </li>
-          <li role="menuitem">
-            <img src="https://img.icons8.com/color/18/000000/remote-desktop.png" alt="" />
-            <a href="#menu" onClick={(e) => e.preventDefault()}>个性化</a>
-          </li>
-        </ul>
+      {/* Windows 7 Superbar Taskbar + Start Menu + Tray Flyouts */}
+      <Win7Superbar />
+
+      {/* Global Windows 7 7.css Right-Click Context Menu Portal */}
+      <Win7ContextMenu />
+
+      {/* Alt+Tab Switcher */}
+      <Win7AltTab />
+
+      {/* Screen Brightness Overlay (controlled from Battery/Power Flyout) */}
+      {settings.brightness < 100 && (
+        <div
+          className="fixed inset-0 bg-black pointer-events-none z-[40000]"
+          style={{ opacity: Math.max(0, (100 - settings.brightness) / 145) }}
+        />
       )}
 
-      {/* Icon Context Menu */}
-      {desktopContextMenu.type === 'icon' && (
-        <ul 
-          role="menu"
-          className="can-hover"
-          style={{ position: 'absolute', width: '200px', top: desktopContextMenu.y, left: desktopContextMenu.x, zIndex: 10000, margin: 0 }}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <li role="menuitem">
-            <a href="#menu" onClick={(e) => { 
-                e.preventDefault(); 
-                if (selectedIcons.includes('chrome') || selectedIcons.includes('ie')) setIsClosed(false); 
-                if (selectedIcons.includes('qq')) {
-                  if ((window as any).openQQApplet) (window as any).openQQApplet();
-                }
-                setDesktopContextMenu({x:0,y:0,type:null}); 
-              }} 
-              style={{ fontWeight: 'bold' }}
-            >
-              打开
-            </a>
-          </li>
-          <li role="menuitem">
-            <a href="#menu" onClick={(e) => e.preventDefault()}>打开文件所在的位置</a>
-          </li>
-          
-          <li role="menuitem" aria-disabled="true" className="has-divider">
-            <a href="#menu" onClick={(e) => e.preventDefault()}>从任务栏取消固定</a>
-          </li>
-          
-          <li role="menuitem" className="has-divider"><a href="#menu" onClick={(e) => e.preventDefault()}>剪切</a></li>
-          <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>复制</a></li>
-          
-          <li role="menuitem" className="has-divider"><a href="#menu" onClick={(e) => e.preventDefault()}>创建快捷方式</a></li>
-          <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>删除</a></li>
-          <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>重命名</a></li>
-          
-          <li role="menuitem" aria-disabled="true" className="has-divider"><a href="#menu" onClick={(e) => e.preventDefault()}>属性</a></li>
-        </ul>
-      )}
-
-      {/* Taskbar Context Menu */}
-      {desktopContextMenu.type === 'taskbar' && (
-        <ul 
-          role="menu"
-          className="can-hover"
-          style={{ position: 'absolute', width: '220px', top: desktopContextMenu.y, left: desktopContextMenu.x, zIndex: 10000, margin: 0 }}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>工具栏</a></li>
-          <li role="menuitem" className="has-divider"><a href="#menu" onClick={(e) => e.preventDefault()}>层叠窗口</a></li>
-          <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>堆叠显示窗口</a></li>
-          <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>并排显示窗口</a></li>
-          <li role="menuitem" className="has-divider">
-            <a href="#menu" onClick={(e) => { e.preventDefault(); if (!isClosed) setIsMinimized(true); setDesktopContextMenu({x:0,y:0,type:null}); }}>显示桌面</a>
-          </li>
-          <li role="menuitem" className="has-divider"><a href="#menu" onClick={(e) => e.preventDefault()}>启动任务管理器</a></li>
-          <li role="menuitem"><a href="#menu" onClick={(e) => e.preventDefault()}>属性</a></li>
-        </ul>
-      )}
-
-      {/* 底部任务栏模拟 */}
-      <Win7Taskbar 
-        isWindowOpen={!isClosed} 
-        isMinimized={isMinimized} 
-        isQQLoggedIn={isQQLoggedIn}
-        isQQChatOpen={isQQChatOpen}
-        onWindowToggle={() => {
-          if (isMinimized) {
-            setIsMinimized(false);
-          } else {
-            setIsMinimized(true);
-          }
-        }} 
-        onShowDesktop={() => setIsMinimized(true)}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          const menuWidth = 220;
-          const menuHeight = 180;
-          const x = Math.min(e.clientX, window.innerWidth - menuWidth);
-          // Always pop up above the taskbar if possible
-          const y = e.clientY - menuHeight < 0 ? e.clientY : e.clientY - menuHeight;
-          setDesktopContextMenu({ x, y, type: 'taskbar' });
-        }}
-      />
-
-      {/* QQ 2016 Retro 复刻解谜应用总控制中心 */}
-      <QQ2016Controller 
-        onLoggedStateChange={(loggedIn) => setIsQQLoggedIn(loggedIn)}
-        onChatStateChange={(isOpen) => setIsQQChatOpen(isOpen)}
-      />
+      {/* Authentic Windows 7 LogonUI Lock/Restart/Shutdown/Sleep Screen */}
+      <Win7LogonScreen />
     </div>
+  );
+};
+
+export default function App() {
+  return (
+    <OSProvider>
+      <DesktopShell />
+    </OSProvider>
   );
 }
