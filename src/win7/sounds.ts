@@ -1,6 +1,21 @@
 import { WIN7_SOUNDS, Win7SoundKey } from './assets';
 
 class Win7SoundManager {
+  // Keep one reusable player per cue. The accelerator can release idle buffers.
+  private players = new Map<Win7SoundKey, HTMLAudioElement>();
+
+  freeIdlePlayers() {
+    let count = 0;
+    for (const [key, player] of this.players) {
+      if (!player.paused && !player.ended) continue;
+      player.removeAttribute('src');
+      player.load();
+      this.players.delete(key);
+      count++;
+    }
+    return count;
+  }
+
   private volume = 0.5;
   private muted = false;
   private enabled = true;
@@ -20,7 +35,10 @@ class Win7SoundManager {
   play(key: Win7SoundKey) {
     if (!this.enabled || this.muted || this.volume <= 0) return;
     try {
-      const audio = new Audio(WIN7_SOUNDS[key]);
+      const stored = this.players.get(key);
+      const audio = stored?.paused ? stored : new Audio(WIN7_SOUNDS[key]);
+      if (!stored) this.players.set(key, audio);
+      if (audio.ended) audio.currentTime = 0;
       audio.volume = this.volume * 0.45;
       audio.play().catch(() => {
         // Ignore browser autoplay policy errors before user gesture

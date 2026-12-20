@@ -270,6 +270,18 @@ export const INITIAL_VFS: VfsNode[] = [
     targetApp: 'chrome',
   },
   {
+    id: 'desk_guard0',
+    parentId: 'folder_desktop',
+    name: '360安全卫士',
+    type: 'shortcut',
+    icon: '/guard/guard.png',
+    isShortcut: true,
+    sizeBytes: 1024,
+    modifiedAt: '2016/10/26 11:02',
+    targetApp: 'guard',
+    targetPayload: { mode: 0 },
+  },
+  {
     id: 'desk_ie',
     parentId: 'folder_desktop',
     name: 'Internet Explorer',

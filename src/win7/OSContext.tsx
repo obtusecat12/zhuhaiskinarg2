@@ -138,6 +138,7 @@ export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
     canMaximize: true,
     singleton: true,
   },
+  guard: { title: '360安全卫士', icon: '/guard/guard.png', width: 920, height: 580, minWidth: 460, minHeight: 290, resizable: false, canMaximize: false, singleton: true },
   snipping: {
     title: '截图工具',
     icon: WIN7_ICONS.snipping,
@@ -611,8 +612,9 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
       const vw = window.innerWidth;
       const vh = window.innerHeight - 40;
-      const w = Math.min(cfg.width, vw - 24);
-      const h = Math.min(cfg.height, vh - 24);
+      const scale = appId === 'guard' ? Math.min(1, (vw - 24) / cfg.width, (vh - 24) / cfg.height) : 1;
+      const w = Math.min(Math.round(cfg.width * scale), vw - 24);
+      const h = Math.min(Math.round(cfg.height * scale), vh - 24);
       const x = Math.max(12, Math.min(vw - w - 12, Math.round((vw - w) / 2) + offset - 60));
       const y = Math.max(12, Math.min(vh - h - 12, Math.round((vh - h) / 2) + offset - 40));
 

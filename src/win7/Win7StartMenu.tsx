@@ -126,6 +126,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
       { id: 'ie', name: 'Internet Explorer', icon: WIN7_ICONS.ie, appId: 'ie' },
       { id: 'chrome', name: 'Google Chrome', icon: WIN7_ICONS.chrome, appId: 'chrome' },
       { id: 'mail', name: 'Windows Live Mail', icon: WIN7_ICONS.mail, appId: 'mail' },
+      { id: 'guard', name: '360安全卫士', icon: '/guard/guard.png', appId: 'guard' },
       { id: 'wmp', name: 'Windows Media Player', icon: WIN7_ICONS.wmp, appId: 'wmp' },
       { id: 'photoviewer', name: 'Windows 照片查看器', icon: WIN7_ICONS.photoViewer, appId: 'photoviewer' },
       { id: 'gadgets', name: '桌面小工具库', icon: WIN7_ICONS.themes, appId: 'gadgets' },
