@@ -1,4 +1,4 @@
-import { WIN7_ICONS as icon } from "../../assets";
+import { sprites } from "./sprites";
 import React, { useEffect, useRef, useState } from "react";
 import { Win7Window } from "../../Win7Window";
 import { useOS } from "../../OSContext";
@@ -51,21 +51,35 @@ const tabs = [
   "系统修复",
   "优化加速",
   "功能大全",
-  "小金库",
   "软件管家",
+  "游戏管家",
 ];
 export function GuardBall() {
   const { openApp, openContextMenu, powerMode, notify, windows } = useOS();
   const mem = useMemory();
+  const [rate, setRate] = useState("0");
+  useEffect(() => {
+    let last = performance.now();
+    const tick = setInterval(() => {
+      const now = performance.now();
+      const bytes = performance.getEntriesByType("resource").reduce((n, r) => {
+        const res = r as PerformanceResourceTiming;
+        return n + (res.responseEnd > last ? res.transferSize : 0);
+      }, 0);
+      setRate(String(Math.round((bytes * 1000) / 1024 / (now - last))));
+      last = now;
+    }, 1500);
+    return () => clearInterval(tick);
+  }, []);
   const [visible, show] = useState(true),
     [expanded, expand] = useState(false),
     [flying, fly] = useState(false);
-  const [pos, move] = useState({ x: innerWidth - 91, y: innerHeight - 207 });
+  const [pos, move] = useState({ x: innerWidth - 129, y: innerHeight - 207 });
   const drag = useRef<number[] | null>(null),
     timer = useRef<number>(0);
   const place = (x: number, y: number) =>
     move({
-      x: Math.max(0, Math.min(innerWidth - 54, x)),
+      x: Math.max(0, Math.min(innerWidth - 108, x)),
       y: Math.max(0, Math.min(innerHeight - 97, y)),
     });
   const boost = () => {
@@ -86,7 +100,7 @@ export function GuardBall() {
     };
     const resize = () => {
       move((p) => ({
-        x: Math.max(0, Math.min(innerWidth - 54, p.x)),
+        x: Math.max(0, Math.min(innerWidth - 108, p.x)),
         y: Math.max(0, Math.min(innerHeight - 97, p.y)),
       }));
     };
@@ -124,15 +138,26 @@ export function GuardBall() {
       {expanded && (
         <aside
           style={{
-            left: Math.min(innerWidth - 249 - pos.x, Math.max(-pos.x, -180)),
-            ...(pos.y > 300 ? { bottom: 62 } : { top: 60 }),
+            left: Math.min(innerWidth - 296 - pos.x, Math.max(-pos.x, -192)),
+            top: Math.max(
+              -pos.y,
+              Math.min(innerHeight - 508 - pos.y, pos.y >= 480 ? -480 : 56),
+            ),
           }}
         >
           <header>
-            <button onClick={() => expand(false)}>×</button>360加速球
-            <br />
-            <b>{mem.pct}%</b>
-            <button onClick={boost}>一键加速</button>
+            <Picture caption id="ballTitle" label="360加速球" />
+            <Picture
+              caption
+              id="ballClose"
+              label="关闭加速球面板"
+              onClick={() => expand(false)}
+            />
+            <Picture caption id="ballBoost" label="一键加速" onClick={boost} />
+            <b>
+              {mem.pct}
+              <small>%</small>
+            </b>
             <div>{mem.text}</div>
           </header>
           <p>正在运行的程序　{windows.length}</p>
@@ -145,10 +170,32 @@ export function GuardBall() {
             ))}
             {!windows.length && "当前没有打开的窗口"}
           </section>
-          <button onClick={() => openApp("taskmgr")}>任务管理器</button>
-          <button onClick={() => openApp("guard")}>安全卫士</button>
+          <footer>
+            <Picture caption id="ballLaunch" label="加速" onClick={boost} />
+            <Picture
+              caption
+              id="ballSpeed"
+              label="网速"
+              title="当前网页资源下载速率"
+              onClick={() => notify("网页下载速率", rate + " K/s", logo)}
+            />
+            <Picture
+              caption
+              id="ballClean"
+              label="清理"
+              onClick={() => notify("360安全卫士 · 网页清理", clean(), logo)}
+            />
+          </footer>
         </aside>
       )}
+      <button
+        className="g-rate"
+        title="网页资源下载估算，上传不可用"
+        onClick={() => expand(!expanded)}
+      >
+        <span>-- K/s</span>
+        <span>{rate} K/s</span>
+      </button>
       <button
         className={
           "g-orb " + (flying ? "launch " : "") + (+mem.pct >= 75 ? "busy" : "")
@@ -186,12 +233,206 @@ export function GuardBall() {
     </div>
   );
 }
+// Coordinates in the skin use the top left of the native window as the origin.
+function tile(id: string, offset = 26): React.CSSProperties {
+  const [x, y, width, height, left, top] = sprites[id];
+  return {
+    left,
+    top: top - offset,
+    width,
+    height,
+    backgroundPosition: -x + "px " + -y + "px",
+  };
+}
+type PictureProps = {
+  key?: string | number;
+  id: string;
+  label: string;
+  title?: string;
+  caption?: boolean;
+  active?: boolean;
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
+};
+function Picture({ id, label, title, caption, active, onClick }: PictureProps) {
+  const style = tile(id, caption ? 0 : 26);
+  return onClick ? (
+    <button
+      type="button"
+      className="g-piece win7-no-drag"
+      aria-label={label}
+      aria-pressed={active}
+      title={title ?? label}
+      style={style}
+      onClick={onClick}
+    >
+      <span className="sr-only">{label}</span>
+    </button>
+  ) : (
+    <span
+      role="img"
+      className="g-piece"
+      style={style}
+      aria-label={label}
+      title={title}
+    />
+  );
+}
+const links = [
+  [
+    "防护中心",
+    "网购先赔",
+    "反勒索服务",
+    "挖矿木马防护",
+    "新功能尝鲜",
+    "手机助手",
+    "桌面助手",
+    "人工服务",
+    "更多",
+  ],
+  ["信任区", "恢复区", "上报区", "系统急救箱", "手机急救箱", "WinPE版"],
+  [
+    "自动清理",
+    "恢复区",
+    "维修模式",
+    "经典版清理",
+    "微信清理",
+    "系统盘瘦身",
+    "查找大文件",
+  ],
+  [
+    "信任区",
+    "恢复区",
+    "漏洞管理",
+    "驱动管理",
+    "驱动大师",
+    "主页防护",
+    "主页修复",
+  ],
+  ["启动项", "忽略项", "开机时间", "优化记录", "健康精灵"],
+];
+const features = [
+  [],
+  [],
+  ["清理垃圾", "清理痕迹", "清理注册表", "清理插件", "清理软件", "清理Cookies"],
+  ["常规修复", "漏洞修复", "软件修复", "驱动修复"],
+  ["开机加速", "系统加速", "网络加速", "硬盘加速"],
+];
+const actions = ["立即体检", "快速查杀", "一键扫描", "立即扫描", "立即扫描"];
+const headings = [
+  "已很久没有体检，建议立即体检！",
+  "查杀木马病毒 保持电脑安全",
+  "已选择6项清理类型",
+  "修复异常，让您的电脑随时保持健康",
+  "一键优化，让电脑快如闪电！",
+];
+const subheads = [
+  "系统可能已经存在高危风险，安全度和性能都在极速下降",
+  "上次扫描在5小时前，未发现危险项",
+  "经常清理，让电脑保持最轻松的状态",
+  "修复电脑异常，及时更新补丁和驱动，确保电脑安全。",
+  "全面提升电脑开机速度、系统速度、上网速度、硬盘速度",
+];
+const toolNames = [
+  "软件管家",
+  "人工服务",
+  "手机助手",
+  "主页防护",
+  "主页修复",
+  "断网急救箱",
+  "免费WiFi",
+  "宽带测速器",
+  "流量防火墙",
+  "默认软件",
+  "系统急救箱",
+  "游戏优化器",
+  "360问答",
+  "安全浏览器",
+];
+const categories = [
+  "电脑安全",
+  "网络优化",
+  "系统工具",
+  "游戏优化",
+  "实用工具",
+  "我的工具",
+];
+const groups = [
+  [3, 4, 8, 10, 13],
+  [5, 6, 7, 8],
+  [0, 4, 9, 10],
+  [11],
+  [1, 2, 12, 13],
+  toolNames.map((_, i) => i),
+];
+function Toolbox({ open }: { open: (s: string) => void }) {
+  const [group, choose] = useState(5),
+    [query, setQuery] = useState("");
+  const items = (query ? groups[5] : groups[group]).filter((i) =>
+    toolNames[i].toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  return (
+    <section className="g-tools">
+      <Picture
+        id="all"
+        label="全部工具"
+        onClick={() => {
+          choose(5);
+          setQuery("");
+        }}
+      />
+      {categories.map((s, i) => (
+        <Picture
+          key={s}
+          label={s}
+          id={i === 5 ? "my" : "group" + i}
+          active={!query && group === i}
+          onClick={() => {
+            choose(i);
+            setQuery("");
+          }}
+        />
+      ))}
+      <Picture id="hot" label="热点问题" onClick={() => open("人工服务")} />
+      <input
+        type="search"
+        placeholder="搜索工具"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <Picture id="magnify" label="搜索" />
+      {group === 5 && !query ? (
+        <Picture id="head" label="我的工具" />
+      ) : (
+        <strong>{query ? "搜索结果" : categories[group]}</strong>
+      )}
+      <div className="g-tool-grid">
+        {items.map((i) => (
+          <Picture
+            id={"tool" + i}
+            key={i}
+            label={toolNames[i]}
+            onClick={() => open(toolNames[i])}
+          />
+        ))}
+        {!items.length && "未找到相关工具"}
+      </div>
+      <Picture id="edit" label="编辑" onClick={() => open("编辑")} />
+      <Picture id="quick" label="主界面快捷入口" />
+      {["软件管家", "人工服务", "手机助手", "主页修复", "拖拽到此"].map(
+        (s, i) => (
+          <Picture id={"slot" + i} key={s} label={s} onClick={() => open(s)} />
+        ),
+      )}
+    </section>
+  );
+}
 export const Guard: React.FC<{ win: WinWindow }> = ({ win }) => {
   const { windows, vfs, openApp, notify, openContextMenu, settings } = useOS();
-  const [tab, set] = useState(0),
+  const [tab, select] = useState(0),
     [progress, run] = useState(-1),
-    [query, find] = useState(""),
-    [blue, theme] = useState(false);
+    [blue, theme] = useState(false),
+    [strong, setStrong] = useState(false);
+  const [excluded, toggle] = useState<string[]>([]);
   const mem = useMemory();
   const scanning = progress >= 0 && progress < 100;
   useEffect(() => {
@@ -207,217 +448,240 @@ export const Guard: React.FC<{ win: WinWindow }> = ({ win }) => {
     ["网络连接", settings.wifiConnected ? "已连接" : "未连接"],
     ["文件检查", vfs.length + " 个虚拟文件及目录"],
   ];
-  const tools: [string, () => void][] = [
-    ["任务管理器", () => openApp("taskmgr")],
-    ["控制面板", () => openApp("controlpanel")],
-    ["网络连接", () => openApp("networkcenter")],
-    ["系统信息", () => openApp("system")],
-    [
-      "回收站",
-      () => openApp("explorer", { folderId: "root_recycle", title: "回收站" }),
-    ],
-    ["显示设置", () => openApp("display")],
-    ["个性化", () => openApp("personalize")],
-    ["开关加速球", () => window.dispatchEvent(new Event("guard:toggle"))],
-  ];
+  const demo = "复刻界面，仅演示虚拟桌面，不代表本机安全状态。";
+  const open = (s: string) => {
+    if (s === "更多" || s === "新功能尝鲜") {
+      select(5);
+      run(-1);
+    } else if (["断网急救箱", "免费WiFi", "宽带测速器"].includes(s))
+      openApp("networkcenter");
+    else if (s === "默认软件") openApp("controlpanel");
+    else if (s === "启动项" || s === "流量防火墙") openApp("taskmgr");
+    else if (s === "桌面助手") window.dispatchEvent(new Event("guard:toggle"));
+    else notify("360安全卫士 · " + s, demo, logo);
+  };
+  const disabled =
+    features[tab]?.filter((s) => excluded.includes(s)).length ?? 0;
+  const zoom = Math.min(1, win.width / 920, win.height / 580);
+  const start = () => {
+    if (features[tab].length && disabled === features[tab].length)
+      notify(tabs[tab], "请先选择扫描项目", logo);
+    else run(0);
+  };
   const cleanup = () => notify("360安全卫士 · 网页清理", clean(), logo);
-  const names = [
-    "安全卫士建议您进行一次全面体检",
-    "木马查杀",
-    "清理网页缓存记录",
-    "系统修复",
-    "优化加速",
-    "功能大全",
-    "360小金库",
-    "软件管家",
-  ];
-  const panel = tab === 0 && progress === 100;
   return (
     <Win7Window
       win={win}
-      titleBarClassName={"g-title " + (blue ? "g-blue" : "")}
+      titleBarClassName={"g-title" + (blue ? " g-blue" : "")}
       customTitleBarContent={
-        <>
-          <span>
-            <img src={logo} />
-            360安全卫士 11
-          </span>
-          <div className="win7-no-drag">
-            <button title="换肤" onClick={() => theme(!blue)}>
-              ♧
-            </button>
-            <button
-              title="主菜单"
-              onClick={(e) =>
-                openContextMenu(e.clientX, e.clientY, [
-                  { label: "显示/隐藏加速球", onClick: tools[7][1] },
-                  {
-                    label: "关于360安全卫士",
-                    onClick: () =>
-                      notify(
-                        "360安全卫士 11",
-                        "网页桌面模拟版，仅检查当前页面和虚拟桌面。",
-                        logo,
-                      ),
-                  },
-                ])
-              }
-            >
-              ☰
-            </button>
-          </div>
-        </>
+        <div className="g-caption" style={{ zoom }}>
+          <Picture id="brand" caption label="360安全卫士11" title={demo} />
+          <Picture
+            id="skin"
+            caption
+            label="换肤"
+            onClick={() => theme(!blue)}
+          />
+          <Picture
+            id="menu"
+            caption
+            label="主菜单"
+            onClick={(e) =>
+              openContextMenu(e.clientX, e.clientY, [
+                {
+                  label: "显示/隐藏加速球",
+                  onClick: () =>
+                    window.dispatchEvent(new Event("guard:toggle")),
+                },
+                {
+                  label: "关于360安全卫士",
+                  onClick: () => open("关于360安全卫士 11"),
+                },
+              ])
+            }
+          />
+          <Picture id="min" caption label="最小化" />
+          <Picture id="close" caption label="关闭" />
+        </div>
       }
     >
-      <main className={"g-main " + (blue ? "g-blue" : "")}>
+      <main
+        data-tab={tab}
+        style={{ zoom }}
+        className={"g-main" + (blue ? " g-blue" : "")}
+      >
         <nav>
           {tabs.map((s, i) => (
-            <button
-              className={i === tab ? "on" : ""}
+            <Picture
               key={s}
+              id={(tab === i && i < 2 ? "active" : "tab") + i}
+              label={s}
+              active={tab === i}
               onClick={() => {
-                set(i);
+                if (i > 5) return open(s);
+                select(i);
                 run(-1);
-                find("");
               }}
-            >
-              <i style={{ backgroundPositionX: -16 - 62 * i }} />
-              {s}
-            </button>
+            />
           ))}
-          <strong>360 ⊕</strong>
-        </nav>
-        <div className="g-search">
-          <input
-            placeholder="找工具"
-            value={query}
-            onChange={(e) => find(e.target.value)}
+          <Picture
+            id="login"
+            label="登录帐号"
+            onClick={() => open("登录帐号")}
           />
-        </div>
-        {query || tab === 5 || tab === 7 ? (
-          <div className="g-tools">
-            {tools
-              .filter(([s]) => s.includes(query))
-              .map(([s, fn], i) => (
-                <button key={s} onClick={fn}>
-                  <img
-                    width="30"
-                    src={
-                      [
-                        icon.performance,
-                        icon.controlPanel,
-                        icon.network,
-                        icon.systemProps,
-                        icon.recycleFull,
-                        icon.display,
-                        icon.themes,
-                        logo,
-                      ][i]
+        </nav>
+        {tab === 5 ? (
+          <Toolbox open={open} />
+        ) : (
+          <>
+            {progress < 0 ? (
+              <section className={tab >= 2 ? "g-options" : ""}>
+                <Picture
+                  id={"dial" + tab}
+                  label={tab === 0 ? "84分 · 示例分数" : tabs[tab]}
+                  title={demo}
+                />
+                {tab === 2 && disabled > 0 ? (
+                  <h2>已选择{6 - disabled}项清理类型</h2>
+                ) : (
+                  <Picture
+                    id={"headline" + tab}
+                    label={headings[tab]}
+                    title={demo}
+                  />
+                )}
+                <Picture
+                  id={"summary" + tab}
+                  label={subheads[tab]}
+                  title={demo}
+                />
+                <Picture
+                  id={"go" + tab}
+                  label={actions[tab]}
+                  onClick={start}
+                  title="检查当前网页和虚拟桌面"
+                />
+                {features[tab].map((s, i) => (
+                  <Picture
+                    key={s}
+                    label={s}
+                    id={"item" + tab + "_" + i}
+                    active={!excluded.includes(s)}
+                    onClick={() =>
+                      toggle((a) =>
+                        a.includes(s) ? a.filter((x) => x !== s) : [...a, s],
+                      )
                     }
                   />
-                  {s}
-                </button>
-              ))}
-            {!tools.some(([s]) => s.includes(query)) && "未找到相关工具"}
-          </div>
-        ) : panel ? (
-          <div className="g-results">
-            <h2>体检完成　已检查 6 项</h2>
-            {checks.map(([s, x]) => (
-              <p key={s}>
-                <b>✓</b>
-                {s}
-                <span>{x}</span>
-              </p>
-            ))}
-            <button className="g-action" onClick={cleanup}>
-              一键清理
-            </button>
-            <button onClick={() => run(-1)}>重新体检</button>
-          </div>
-        ) : (
-          <section>
-            <div className={"g-radar " + (scanning ? "scan" : "")}>
-              <div>
-                {scanning ? (
-                  progress + "%"
-                ) : tab === 4 ? (
-                  mem.pct + "%"
-                ) : (
-                  <svg viewBox="0 0 170 80">
-                    <path
-                      d="M0 44H38L48 24L61 59L76 10L95 68L110 31L120 44H170"
-                      fill="none"
-                      stroke="white"
-                      strokeWidth="2"
+                ))}
+                {tab === 1 && (
+                  <>
+                    <Picture id="full" label="全盘查杀" onClick={start} />
+                    <Picture
+                      id="custom"
+                      label="按位置查杀"
+                      onClick={() => open("按位置查杀")}
                     />
-                  </svg>
+                    <Picture
+                      id="strong"
+                      label="开启强力模式"
+                      active={strong}
+                      onClick={() => setStrong(!strong)}
+                    />
+                    {[
+                      "云查杀",
+                      "系统修复",
+                      "脚本查杀",
+                      "本地引擎",
+                      "备用引擎",
+                    ].map((s, i) => (
+                      <Picture
+                        key={s}
+                        id={"engine" + i}
+                        label={s}
+                        onClick={() => open(s)}
+                      />
+                    ))}
+                  </>
                 )}
-              </div>
-            </div>
-            <article>
-              <h2>{scanning ? "正在进行电脑体检…" : names[tab]}</h2>
-              <p>
-                {scanning
-                  ? "正在检查　" + checks[Math.floor((progress * 6) / 100)][0]
-                  : [
-                      "检查当前网页和虚拟桌面运行状况",
-                      "网页无法扫描本机病毒。可以查看虚拟桌面的运行程序。",
-                      "仅清理资源计时记录和闲置音频，不删除文档。",
-                      "在虚拟控制面板中查看或更改设置。",
-                      mem.text,
-                      "",
-                      "网页演示版不提供金融和账户功能。",
-                    ][tab]}
-              </p>
-              {tab !== 6 && (
-                <button
-                  className="g-action"
-                  onClick={() => {
-                    if (tab === 0) run(scanning ? -1 : 0);
-                    else if (tab === 1) openApp("taskmgr");
-                    else if (tab === 3) openApp("controlpanel");
-                    else if (tab === 4)
-                      window.dispatchEvent(new Event("guard:boost"));
-                    else cleanup();
-                  }}
-                >
-                  {scanning
-                    ? "停止体检"
-                    : [
-                        "立即体检",
-                        "查看进程",
-                        "一键清理",
-                        "控制面板",
-                        "一键加速",
-                      ][tab]}
-                </button>
-              )}
-            </article>
-          </section>
+              </section>
+            ) : (
+              <section className="g-results">
+                {scanning ? (
+                  <>
+                    <div className="g-radar">{progress}%</div>
+                    <article>
+                      <h2>正在进行{tabs[tab]}…</h2>
+                      <p>
+                        正在检查　
+                        {
+                          checks[
+                            Math.floor((progress * checks.length) / 100)
+                          ][0]
+                        }
+                      </p>
+                      <button className="g-action" onClick={() => run(-1)}>
+                        停止体检
+                      </button>
+                    </article>
+                  </>
+                ) : (
+                  <article>
+                    <h2>{tabs[tab]}完成　已检查虚拟桌面 6 项</h2>
+                    {checks.map(([s, x]) => (
+                      <p key={s}>
+                        <b>✓</b>
+                        {s}
+                        <span>{x}</span>
+                      </p>
+                    ))}
+                    {tab === 1 ? (
+                      <button
+                        className="g-action"
+                        onClick={() => openApp("taskmgr")}
+                      >
+                        查看进程
+                      </button>
+                    ) : tab === 3 ? (
+                      <button
+                        className="g-action"
+                        onClick={() => openApp("controlpanel")}
+                      >
+                        控制面板
+                      </button>
+                    ) : tab === 4 ? (
+                      <button
+                        className="g-action"
+                        onClick={() =>
+                          window.dispatchEvent(new Event("guard:boost"))
+                        }
+                      >
+                        一键加速
+                      </button>
+                    ) : (
+                      <button className="g-action" onClick={cleanup}>
+                        一键清理
+                      </button>
+                    )}
+                    <button onClick={() => run(-1)}>
+                      {tab === 0 ? "重新体检" : "返回"}
+                    </button>
+                  </article>
+                )}
+              </section>
+            )}
+            <footer>
+              {links[tab].map((s, i) => (
+                <Picture
+                  id={"link" + tab + "_" + i}
+                  key={s}
+                  label={s}
+                  onClick={() => open(s)}
+                />
+              ))}
+            </footer>
+          </>
         )}
-        <footer>
-          {tools.map(([s, fn], i) => (
-            <button key={s} onClick={fn}>
-              <img
-                width="30"
-                src={
-                  [
-                    icon.performance,
-                    icon.controlPanel,
-                    icon.network,
-                    icon.systemProps,
-                    icon.recycleFull,
-                    icon.display,
-                    icon.themes,
-                    logo,
-                  ][i]
-                }
-              />
-              {s}
-            </button>
-          ))}
-        </footer>
       </main>
     </Win7Window>
   );
