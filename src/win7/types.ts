@@ -18,6 +18,7 @@ export type AppId =
   | 'networkcenter'
   | 'soundsettings'
   | 'datetime'
+  | 'wps'
   | 'taskmgr'
   | 'run'
   | 'winver'

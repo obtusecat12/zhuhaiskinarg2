@@ -128,6 +128,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
       { id: 'wmp', name: 'Windows Media Player', icon: WIN7_ICONS.wmp, appId: 'wmp' },
       { id: 'photoviewer', name: 'Windows 照片查看器', icon: WIN7_ICONS.photoViewer, appId: 'photoviewer' },
       { id: 'gadgets', name: '桌面小工具库', icon: WIN7_ICONS.themes, appId: 'gadgets' },
+      { id: 'wps', name: 'WPS Office 2016', icon: '/office/wps.png', appId: 'wps' },
       { id: 'winver', name: '关于 Windows', icon: WIN7_ICONS.win7Flag, appId: 'winver' },
     ],
     []
