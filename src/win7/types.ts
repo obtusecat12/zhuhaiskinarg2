@@ -1,4 +1,4 @@
-export type AppId =
+export type AppId = import('./admin/model').ConsoleID
   | 'winrar'
   | 'chrome'
   | 'ie'
@@ -79,6 +79,9 @@ export interface VfsNode {
   driveTotalGb?: number;
   driveUsedGb?: number;
   driveLetter?: string;
+  gapMb?: number;
+  volumeLabel?: string;
+  userVolume?: boolean;
 }
 
 export interface ContextMenuItem {

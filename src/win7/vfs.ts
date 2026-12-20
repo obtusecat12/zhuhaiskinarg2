@@ -577,9 +577,7 @@ export function getNodePathString(nodes: VfsNode[], nodeId: string): string {
   if (nodeId === 'root_recycle') return '回收站';
   const chain = getNodePath(nodes, nodeId);
   const parts = chain.map(n => {
-    if (n.id === 'drive_c') return 'C:';
-    if (n.id === 'drive_d') return 'D:';
-    if (n.id === 'drive_e') return 'E:';
+    if(n.driveLetter)return n.driveLetter;
     if (n.id === 'root_computer') return '';
     return n.name;
   }).filter(Boolean);

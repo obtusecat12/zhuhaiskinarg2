@@ -1,3 +1,4 @@
+import {Admin} from './admin/Admin'
 import React from 'react';
 import { useOS } from './OSContext';
 import { Win7Window } from './Win7Window';
@@ -75,6 +76,8 @@ export const Win7AppHost: React.FC = () => {
         switch (win.appId) {
           case 'notepad': content = <NotepadApp win={win} />; break;
           case 'winrar': content = <WinRAR win={win} />; break;
+          case 'devmgmt': case 'eventvwr': case 'regedit': case 'diskmgmt': case 'services': case 'compmgmt':
+            content = <Admin app={win.appId} win={win}/>; break;
           case 'calc': content = <CalculatorApp win={win} />; break;
           case 'cmd': content = <CmdApp win={win} />; break;
           case 'photoviewer': content = <PhotoViewerApp win={win} />; break;

@@ -52,7 +52,9 @@ const DesktopShell: React.FC = () => {
       ? { w: 74, h: 74, img: 32, box: 34 }
       : { w: 80, h: 90, img: 46, box: 48 };
 
-  const [iconPositions, setIconPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const {positions:iconPositions,setPositions:setIconPositions,save}=useOS()
+  const restored=React.useRef(Object.keys(iconPositions).length>0)
+
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -104,6 +106,7 @@ const DesktopShell: React.FC = () => {
 
   // Re-layout cleanly on sort or icon size change
   useEffect(() => {
+    if(restored.current && !settings.autoArrange){restored.current=false;return}
     arrangeNodes(desktopNodes, sortKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.iconSize, sortKey]);
@@ -281,6 +284,7 @@ const DesktopShell: React.FC = () => {
 
     openContextMenu(e.clientX, e.clientY, [
       { label: '打开(O)', bold: true, onClick: () => openVfsNode(node) },
+      ...(isComputer ? [{label:'管理(G)',icon:WIN7_ICONS.securityUac,onClick:()=>openApp('compmgmt')}] : []),
       ...(node.type === 'image' ? [{ label: '编辑(E)', onClick: () => openApp('paint', { imageUrl: node.mediaUrl, fileName: node.name }) }] : []),
       ...(node.mediaUrl || node.type === 'text' ? [{ label: '另存到本机…', onClick: () => exportFile(node), dividerAfter: true }] : []),
       ...(isRecycle
@@ -533,6 +537,7 @@ const DesktopShell: React.FC = () => {
       )}
 
       {/* Authentic Windows 7 LogonUI Lock/Restart/Shutdown/Sleep Screen */}
+      {save.error&&<div role="alert" style={{position:'fixed',bottom:52,right:8,zIndex:49000,background:'#ffffdd',padding:8,border:'1px solid #777'}}>无法保存到此浏览器。请检查网站存储空间和权限。</div>}
       <Win7LogonScreen />
     </div>
   );

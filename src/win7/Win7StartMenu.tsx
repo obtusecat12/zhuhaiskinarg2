@@ -1,3 +1,4 @@
+import {adminApps} from './admin/model'
 import React, { useState, useMemo } from 'react';
 import { useOS } from './OSContext';
 import { WIN7_ICONS } from './assets';
@@ -131,6 +132,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
       { id: 'photoviewer', name: 'Windows 照片查看器', icon: WIN7_ICONS.photoViewer, appId: 'photoviewer' },
       { id: 'gadgets', name: '桌面小工具库', icon: WIN7_ICONS.themes, appId: 'gadgets' },
       { id: 'wps', name: 'WPS Office 2016', icon: '/office/wps.png', appId: 'wps' },
+      ...adminApps,
       { id: 'winver', name: '关于 Windows', icon: WIN7_ICONS.win7Flag, appId: 'winver' },
     ],
     []
@@ -174,7 +176,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
       { id: 'display', name: '屏幕分辨率', icon: WIN7_ICONS.display, action: () => openApp('display') },
       { id: 'taskmgr', name: '任务管理器', icon: WIN7_ICONS.performance, action: () => openApp('taskmgr') },
       { id: 'run', name: '运行 (Run)', icon: WIN7_ICONS.runDialog, action: () => openApp('run') },
-    ].filter((a, i, arr) => arr.findIndex(x => x.id === a.id) === i && a.name.toLowerCase().includes(q));
+    ].filter((a, i, arr) => arr.findIndex(x => x.id === a.id) === i && (a.name.toLowerCase().includes(q)||adminApps.some(app=>app.id===a.id&&app.command.includes(q))));
 
     const matchedFiles = vfs
       .filter(n => n.parentId !== 'root_recycle' && n.name.toLowerCase().includes(q))

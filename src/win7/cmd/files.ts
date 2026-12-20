@@ -114,7 +114,7 @@ export class Disk {
     const arg = raw.replace(/\//g, "\\"),
       drive = arg.match(/^([a-z]):/i);
     let cur = this.byId(this.cwd);
-    if (drive) cur = this.byId("drive_" + drive[1].toLowerCase());
+    if(drive)cur=this.nodes.find(n=>n.driveLetter===drive[1].toUpperCase()+":");
     else if (arg.startsWith("\\"))
       cur = getNodePath(this.nodes, this.cwd).find((n) => n.type === "drive");
     for (const part of arg

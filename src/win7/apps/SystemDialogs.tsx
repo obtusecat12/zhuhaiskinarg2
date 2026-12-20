@@ -1,3 +1,4 @@
+import {commands} from '../admin/model'
 import { Disk } from '../cmd/files';
 import React, { useState } from 'react';
 import { useOS } from '../OSContext';
@@ -41,6 +42,7 @@ export const RunDialogApp: React.FC<{ win: WinWindow }> = ({ win }) => {
       soundrecorder: () => openApp('soundrecorder'),
       qq: () => (window as any).openQQApplet?.(),
     };
+    if(Object.hasOwn(commands,v)){openApp(commands[v]);closeWindow(win.id);return}
     if (Object.hasOwn(map, v)) {
       map[v]();
       closeWindow(win.id);

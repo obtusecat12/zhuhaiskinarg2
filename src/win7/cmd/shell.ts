@@ -1,3 +1,4 @@
+import {commands} from '../admin/model'
 import type { AppId, WinWindow } from "../types";
 import type { useOS } from "../OSContext";
 import { Disk, isDir, promptPath, stamp, glob, descendants } from "./files";
@@ -5,6 +6,7 @@ import { exeName, SYSTEM_PROCESSES, criticalProcess } from "../processes";
 
 type OS = ReturnType<typeof useOS>;
 export const programs: Record<string, AppId> = {
+  ...commands,
   cmd: "cmd",
   explorer: "explorer",
   calc: "calc",
@@ -77,6 +79,7 @@ const help = [
   "控制  ECHO  SET  PATH  TITLE  COLOR  CLS  DOSKEY /HISTORY  EXIT",
   "系统  VER  WINVER  WHOAMI  HOSTNAME  SYSTEMINFO  DATE  TIME  VOL  CHCP",
   "应用  START  TASKLIST  TASKKILL  EXPLORER  NOTEPAD  CALC  CONTROL  TASKMGR",
+  "管理  DEVMGMT.MSC  REGEDIT  EVENTVWR.MSC  DISKMGMT.MSC  SERVICES.MSC  COMPMGMT.MSC",
   "网络  IPCONFIG  PING  NETSTAT  GETMAC  WIFI  （虚拟网络）",
   "桌面  WALLPAPER  VOLUME  LOCK  SHUTDOWN  BSOD",
   "操作符   >  >>  |  &  &&  ||     ↑↓ 历史记录，Tab 补全，Ctrl+C 取消。",

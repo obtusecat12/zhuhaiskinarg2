@@ -8,24 +8,8 @@ type SortKey = 'name' | 'user' | 'cpu' | 'mem';
 
 import { SYSTEM_PROCESSES, exeName, criticalProcess } from '../processes';
 
-const WIN7_SERVICES = [
-  { name: 'AudioSrv', pid: '948', desc: 'Windows Audio', status: '正在运行', group: 'LocalServiceNetworkRestricted' },
-  { name: 'BFE', pid: '832', desc: 'Base Filtering Engine', status: '正在运行', group: 'LocalServiceNoNetwork' },
-  { name: 'Dhcp', pid: '948', desc: 'DHCP Client', status: '正在运行', group: 'LocalServiceNetworkRestricted' },
-  { name: 'Dnscache', pid: '832', desc: 'DNS Client', status: '正在运行', group: 'NetworkService' },
-  { name: 'EventLog', pid: '948', desc: 'Windows Event Log', status: '正在运行', group: 'LocalServiceNetworkRestricted' },
-  { name: 'LanmanServer', pid: '1120', desc: 'Server', status: '正在运行', group: 'netsvcs' },
-  { name: 'MpsSvc', pid: '832', desc: 'Windows Firewall', status: '正在运行', group: 'LocalServiceNoNetwork' },
-  { name: 'Spooler', pid: '1288', desc: 'Print Spooler', status: '正在运行', group: '' },
-  { name: 'Themes', pid: '1120', desc: 'Themes (Aero 视觉样式)', status: '正在运行', group: 'netsvcs' },
-  { name: 'UxSms', pid: '948', desc: 'Desktop Window Manager Session Manager', status: '正在运行', group: 'LocalSystemNetworkRestricted' },
-  { name: 'WinDefend', pid: '', desc: 'Windows Defender', status: '已停止', group: 'secsvcs' },
-  { name: 'WSearch', pid: '1840', desc: 'Windows Search', status: '正在运行', group: '' },
-  { name: 'wuauserv', pid: '1120', desc: 'Windows Update', status: '正在运行', group: 'netsvcs' },
-];
-
 export const TaskManagerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
-  const { windows, closeWindow, focusWindow, openApp, isQQLoggedIn, notify, openContextMenu, setPowerMode } = useOS();
+  const { system, windows, closeWindow, focusWindow, openApp, isQQLoggedIn, notify, openContextMenu, setPowerMode } = useOS();
   const [tab, setTab] = useState<TabId>('perf');
   const [selectedWinId, setSelectedWinId] = useState<string | null>(null);
   const [selectedProcKey, setSelectedProcKey] = useState<string | null>(null);
@@ -435,10 +419,10 @@ export const TaskManagerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {WIN7_SERVICES.map(s => (
+                    {system.services.map(s => (
                       <tr key={s.name}>
                         <td>{s.name}</td>
-                        <td className="text-right font-mono">{s.pid}</td>
+                        <td className="text-right font-mono">{s.status==='已停止'?'':s.pid}</td>
                         <td className="truncate max-w-[155px]">{s.desc}</td>
                         <td>{s.status}</td>
                         <td className="truncate max-w-[95px] text-[#444]">{s.group}</td>
@@ -448,7 +432,7 @@ export const TaskManagerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                 </table>
               </div>
               <div className="flex justify-end mt-2">
-                <button type="button" onClick={() => openApp('controlpanel')}>服务(S)...</button>
+                <button type="button" onClick={() => openApp('services')}>服务(S)...</button>
               </div>
             </>
           )}
