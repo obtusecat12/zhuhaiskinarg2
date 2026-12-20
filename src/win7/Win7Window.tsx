@@ -40,12 +40,16 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
 
   const isActive = activeWindowId === win.id;
   const [isInteracting, setIsInteracting] = useState(false);
+  const windowRef = useRef<HTMLDivElement>(null);
+  const resizeRafRef = useRef<number | null>(null);
 
   const dragState = useRef<{
     startX: number;
     startY: number;
     origX: number;
     origY: number;
+    curDx: number;
+    curDy: number;
     wasMaximized: boolean;
     snapTarget: 'left' | 'right' | 'max' | null;
   } | null>(null);
@@ -72,6 +76,8 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
       startY: e.clientY,
       origX: win.x,
       origY: win.y,
+      curDx: 0,
+      curDy: 0,
       wasMaximized: win.isMaximized,
       snapTarget: null,
     };
@@ -84,38 +90,38 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
     const dx = e.clientX - st.startX;
     const dy = e.clientY - st.startY;
 
-    let nextX = st.origX + dx;
-    let nextY = st.origY + dy;
     if (st.wasMaximized && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
       const restW = win.prevBounds?.width || 880;
       const restH = win.prevBounds?.height || 560;
       const ratio = e.clientX / window.innerWidth;
-      nextX = Math.round(e.clientX - restW * ratio);
-      nextY = Math.max(0, e.clientY - 14);
+      const nextX = Math.round(e.clientX - restW * ratio);
+      const nextY = Math.max(0, e.clientY - 14);
       st.wasMaximized = false;
       st.origX = nextX;
       st.origY = nextY;
       st.startX = e.clientX;
       st.startY = e.clientY;
+      st.curDx = 0;
+      st.curDy = 0;
       updateWindowBounds(win.id, { x: nextX, y: nextY, width: restW, height: restH });
     } else if (!st.wasMaximized) {
-      nextY = Math.max(-4, Math.min(window.innerHeight - 72, nextY));
-      updateWindowBounds(win.id, { x: nextX, y: nextY });
+      const clampedY = Math.max(-4, Math.min(window.innerHeight - 72, st.origY + dy));
+      st.curDx = dx;
+      st.curDy = clampedY - st.origY;
+      // Direct GPU transform — zero React context re-renders during drag!
+      if (windowRef.current) {
+        windowRef.current.style.transform = `translate3d(${st.curDx}px, ${st.curDy}px, 0)`;
+      }
     }
 
     if (win.canMaximize) {
-      if (e.clientY <= 6) {
-        st.snapTarget = 'max';
-        setSnapPreview({ mode: 'max' });
-      } else if (e.clientX <= 10) {
-        st.snapTarget = 'left';
-        setSnapPreview({ mode: 'left' });
-      } else if (e.clientX >= window.innerWidth - 10) {
-        st.snapTarget = 'right';
-        setSnapPreview({ mode: 'right' });
-      } else {
-        st.snapTarget = null;
-        setSnapPreview(null);
+      let nextSnap: 'left' | 'right' | 'max' | null = null;
+      if (e.clientY <= 6) nextSnap = 'max';
+      else if (e.clientX <= 10) nextSnap = 'left';
+      else if (e.clientX >= window.innerWidth - 10) nextSnap = 'right';
+      if (nextSnap !== st.snapTarget) {
+        st.snapTarget = nextSnap;
+        setSnapPreview(nextSnap ? { mode: nextSnap } : null);
       }
     }
   };
@@ -123,8 +129,16 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
   const handleTitlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const st = dragState.current;
     if (!st) return;
+    if (windowRef.current) {
+      windowRef.current.style.transform = '';
+    }
     if (st.snapTarget) {
       snapWindow(win.id, st.snapTarget);
+    } else if (!st.wasMaximized && (st.curDx !== 0 || st.curDy !== 0)) {
+      updateWindowBounds(win.id, {
+        x: Math.round(st.origX + st.curDx),
+        y: Math.round(st.origY + st.curDy),
+      });
     }
     dragState.current = null;
     setSnapPreview(null);
@@ -179,11 +193,19 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
       height = nh;
     }
 
-    updateWindowBounds(win.id, { x, y, width, height });
+    if (resizeRafRef.current !== null) cancelAnimationFrame(resizeRafRef.current);
+    resizeRafRef.current = requestAnimationFrame(() => {
+      updateWindowBounds(win.id, { x, y, width, height });
+      resizeRafRef.current = null;
+    });
   };
 
   const handleResizeUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!resizeState.current) return;
+    if (resizeRafRef.current !== null) {
+      cancelAnimationFrame(resizeRafRef.current);
+      resizeRafRef.current = null;
+    }
     resizeState.current = null;
     setIsInteracting(false);
     try {
@@ -223,6 +245,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
 
   return (
     <div
+      ref={windowRef}
       className={`win7-aero-window win7-managed-window ${isActive ? 'active' : ''} ${win.isMinimized ? 'win7-minimized' : ''} ${win.isMaximized ? 'win7-maximized' : ''} ${isInteracting ? 'win7-no-transition' : ''} ${!settings.glassTransparency ? 'win7-no-glass' : ''} ${win.customTitleBar ? 'win7-chrome-window' : ''}`}
       style={{
         left: win.isMaximized ? 0 : win.x,
@@ -230,6 +253,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
         width: win.isMaximized ? '100vw' : win.width,
         height: win.isMaximized ? 'calc(100vh - 40px)' : win.height,
         zIndex: win.zIndex,
+        willChange: isInteracting ? 'transform' : 'auto',
       }}
       onPointerDown={() => {
         if (!isActive) focusWindow(win.id);

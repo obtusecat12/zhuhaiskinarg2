@@ -143,7 +143,18 @@ export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
     let raf = 0;
     let frame = 0;
 
-    const render = () => {
+    let lastDraw = 0;
+    const render = (ts = 0) => {
+      if (win.isMinimized) {
+        raf = requestAnimationFrame(render);
+        return;
+      }
+      if (frame > 0 && !playing) return;
+      if (ts - lastDraw < 42 && frame > 0) {
+        raf = requestAnimationFrame(render);
+        return;
+      }
+      lastDraw = ts;
       frame++;
       const w = c.width;
       const h = c.height;
@@ -781,19 +792,26 @@ export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                     'linear-gradient(122deg, #ffffff 0%, #f5f9fe 36%, #e9f2fb 50%, #f7fafe 66%, #ffffff 100%)',
                 }}
               >
-                {/* Column Header */}
-                <div className="h-[22px] border-b border-[#d6e0ec] bg-gradient-to-b from-[#ffffff] to-[#f1f5fa] grid grid-cols-12 items-center px-3 text-[11px] text-[#4c607a]">
-                  <span className="col-span-5 border-r border-[#dde5ef] pr-2">标题</span>
-                  <span className="col-span-2 border-r border-[#dde5ef] px-2">长度</span>
-                  <span className="col-span-2 border-r border-[#dde5ef] px-2">分级</span>
-                  <span className="col-span-3 pl-2">大小</span>
+                {/* Column Header — shared exact pixel column tracks with rows below */}
+                <div
+                  className="h-[22px] border-b border-[#d6e0ec] bg-gradient-to-b from-[#ffffff] to-[#f1f5fa] grid items-center px-3 text-[11px] text-[#4c607a] flex-shrink-0"
+                  style={{ gridTemplateColumns: '98px minmax(110px, 1fr) 56px 76px 66px' }}
+                >
+                  <span className="border-r border-[#dde5ef] pr-2 truncate">专辑</span>
+                  <span className="border-r border-[#dde5ef] px-2 truncate">标题</span>
+                  <span className="border-r border-[#dde5ef] px-2 truncate">长度</span>
+                  <span className="border-r border-[#dde5ef] px-2 truncate">分级</span>
+                  <span className="pl-2 truncate">大小</span>
                 </div>
 
                 {/* Album/Group Header + Track Rows */}
-                <div className="flex-1 overflow-y-auto has-scrollbar p-3">
-                  <div className="flex gap-3.5">
-                    {/* Group Cover Art */}
-                    <div className="w-[82px] flex-shrink-0 flex flex-col items-center">
+                <div className="flex-1 overflow-y-auto has-scrollbar px-3 py-2.5">
+                  <div
+                    className="grid items-start"
+                    style={{ gridTemplateColumns: '98px minmax(110px, 1fr) 56px 76px 66px' }}
+                  >
+                    {/* Column 1 (exact 98px): Group Cover Art */}
+                    <div className="pr-3 flex flex-col items-center">
                       <img
                         src={libCat === 'videos' ? '/win7/wmp/aurora_bg.png' : '/win7/wmp/noart.png'}
                         alt=""
@@ -806,9 +824,9 @@ export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                       <span className="text-[10px] text-[#667a90]">2014 - 2016</span>
                     </div>
 
-                    {/* Track Table */}
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[12px] font-semibold text-[#1e4a84] border-b border-[#d4e1f0] pb-1 mb-1">
+                    {/* Columns 2..5: Group Header + Pixel-Aligned Track Table */}
+                    <div className="col-span-4 min-w-0">
+                      <div className="text-[12px] font-semibold text-[#1e4a84] border-b border-[#d4e1f0] pb-1 mb-1 px-2">
                         {libCatLabels[libCat]} ({filteredLibTracks.length} 项)
                       </div>
                       {filteredLibTracks.length === 0 ? (
@@ -826,22 +844,23 @@ export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                                 setPlaying(true);
                                 setMode('nowplaying');
                               }}
-                              className={`grid grid-cols-12 items-center px-2 h-[23px] rounded-[2px] cursor-pointer text-[11.5px] ${
+                              className={`grid items-center h-[23px] rounded-[2px] cursor-pointer text-[11.5px] ${
                                 isCur
                                   ? 'bg-[#d5e8fa] text-[#004c99] font-semibold'
                                   : 'hover:bg-[#eaf4fd] text-[#222]'
                               }`}
+                              style={{ gridTemplateColumns: 'minmax(110px, 1fr) 56px 76px 66px' }}
                             >
-                              <div className="col-span-5 flex items-center gap-1.5 truncate pr-2">
-                                <span className="text-[9px] text-[#0066cc] w-2">{isCur ? '▶' : ''}</span>
+                              <div className="flex items-center gap-1.5 truncate px-2">
+                                <span className="text-[9px] text-[#0066cc] w-2 flex-shrink-0">{isCur ? '▶' : ''}</span>
                                 <span className="truncate">{t.title}</span>
                               </div>
-                              <div className="col-span-2 px-2 font-mono text-[11px] text-[#556]">{fmt(t.durationSec)}</div>
-                              <div className="col-span-2 px-2 text-[#f0a800] text-[10.5px] tracking-tighter">
+                              <div className="px-2 font-mono text-[11px] text-[#556] truncate">{fmt(t.durationSec)}</div>
+                              <div className="px-2 text-[#f0a800] text-[10.5px] tracking-tighter whitespace-nowrap">
                                 {'★'.repeat(t.rating)}
                                 <span className="text-[#ccd6e2]">{'★'.repeat(5 - t.rating)}</span>
                               </div>
-                              <div className="col-span-3 pl-2 text-[11px] text-[#556]">{t.size}</div>
+                              <div className="pl-2 text-[11px] text-[#556] truncate">{t.size}</div>
                             </div>
                           );
                         })

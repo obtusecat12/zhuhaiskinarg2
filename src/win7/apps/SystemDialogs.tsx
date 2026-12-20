@@ -28,6 +28,11 @@ export const RunDialogApp: React.FC<{ win: WinWindow }> = ({ win }) => {
       wmplayer: () => openApp('wmp'),
       snippingtool: () => openApp('snipping'),
       winmine: () => openApp('minesweeper'),
+      solitaire: () => openApp('solitaire'),
+      sol: () => openApp('solitaire'),
+      wordpad: () => openApp('wordpad'),
+      write: () => openApp('wordpad'),
+      soundrecorder: () => openApp('soundrecorder'),
       qq: () => (window as any).openQQApplet?.(),
     };
     if (map[v]) {
