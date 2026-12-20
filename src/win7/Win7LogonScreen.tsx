@@ -1,3 +1,4 @@
+import { BlueScreen } from "./BlueScreen";
 import React, { useEffect, useState } from 'react';
 import { useOS } from './OSContext';
 import { WIN7_ICONS } from './assets';
@@ -30,6 +31,7 @@ export const Win7LogonScreen: React.FC = () => {
   }, [powerMode, setPowerMode]);
 
   if (powerMode === 'desktop') return null;
+  if (powerMode === 'bsod') return <BlueScreen />;
 
   const busyImg = `/win7/cursors/busy_${String(spinFrame).padStart(2, '0')}.png`;
 

@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useOS } from '../OSContext';
@@ -409,7 +410,22 @@ export const PaintApp: React.FC<{ win: WinWindow }> = ({ win }) => {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, c.width, c.height);
     pushHistory();
-  }, [pushHistory]);
+    if (!win.payload?.imageUrl) return;
+    const image = new Image();
+    image.onload = () => {
+      // Changing width/height clears a canvas. Commit the React update first.
+      flushSync(() => {
+        setCanvasW(image.naturalWidth);
+        setCanvasH(image.naturalHeight);
+      });
+      historyRef.current = [];
+      historyIdxRef.current = -1;
+      ctx.drawImage(image, 0, 0);
+      pushHistory();
+    };
+    image.src = win.payload.imageUrl;
+    return () => { image.onload = null; };
+  }, [pushHistory, win.payload?.imageUrl]);
 
   const closeAllPopups = () => {
     setFileMenuOpen(false);

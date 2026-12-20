@@ -1,3 +1,4 @@
+import { openBundledFile } from '../../keepsakes';
 import React, { useRef, useState, useEffect } from "react";
 import type { Entry } from "./archive.worker";
 import { useOS } from "../../OSContext";
@@ -160,6 +161,9 @@ export function WinRAR({ win }: { win: WinWindow }) {
       setRows(result);
     });
   };
+  useEffect(() => {
+    if (win.payload?.resource) return openBundledFile(win.payload.resource, win.payload.fileName, file => load(file), () => notify('无法载入压缩文件。'));
+  }, [win.payload?.resource]);
   const add = async (fs: File[]) => {
     if (!fs.length) return;
     if (

@@ -17,7 +17,7 @@ export const PhotoViewerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
     openContextMenu,
   } = useOS();
 
-  const images = vfs.filter(n => n.type === 'image' && n.mediaUrl && n.parentId !== 'root_recycle');
+  const images = vfs.filter(n => n.type === 'image' && n.mediaUrl && n.parentId !== 'root_recycle' && (!win.payload?.folderId || n.parentId === win.payload.folderId));
   const startIdx = Math.max(
     0,
     images.findIndex(i => i.id === win.payload?.fileId)
@@ -32,6 +32,15 @@ export const PhotoViewerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
   const [slideshow, setSlideshow] = useState(false);
   const [slideshowPaused, setSlideshowPaused] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    setIdx(startIdx);
+    setZoom(100);
+    setRotate(0);
+    setPan({x:0,y:0});
+    setActualSize(false);
+    setSlideshow(false);
+  }, [win.payload?.fileId]);
 
   const dragRef = useRef<{ sx: number; sy: number; ox: number; oy: number } | null>(null);
   const safeIdx = images.length > 0 ? Math.min(idx, images.length - 1) : 0;
@@ -77,16 +86,7 @@ export const PhotoViewerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
 
   const applyWallpaper = () => {
     if (!cur?.mediaUrl) return;
-    const wpId = cur.mediaUrl.includes('nature_1')
-      ? 'nature_1'
-      : cur.mediaUrl.includes('landscape_1')
-      ? 'landscape_1'
-      : cur.mediaUrl.includes('scenes_1')
-      ? 'scenes_1'
-      : cur.mediaUrl.includes('china_1')
-      ? 'east_1'
-      : 'harmony';
-    updateSettings({ wallpaperId: wpId });
+    updateSettings({ wallpaperId: cur.mediaUrl });
     notify('Windows 照片查看器', `已将“${cur.name}”设置为桌面背景。`, WIN7_ICONS.photoViewer);
   };
 
@@ -201,7 +201,7 @@ export const PhotoViewerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
       {
         label: '画图',
         icon: WIN7_ICONS.paint,
-        onClick: () => openApp('paint'),
+        onClick: () => openApp('paint', { imageUrl: cur?.mediaUrl, fileName: cur?.name }),
       },
       {
         label: 'Windows 资源管理器（打开图片位置）',
@@ -292,7 +292,7 @@ export const PhotoViewerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
             { label: '顺时针旋转(C)', onClick: () => setRotate(r => (r + 90) % 360) },
             { label: '逆时针旋转(T)', dividerAfter: true, onClick: () => setRotate(r => (r + 270) % 360) },
             { label: '设为桌面背景(B)', onClick: applyWallpaper },
-            { label: '在“画图”中打开', onClick: () => openApp('paint') },
+            { label: '在“画图”中打开', onClick: () => openApp('paint', { imageUrl: cur?.mediaUrl, fileName: cur?.name }) },
             { label: '属性(R)', onClick: () => cur && openApp('properties', { nodeId: cur.id }) },
           ]);
         }}
