@@ -5,18 +5,18 @@
   box-shadow: 0 4px 17px #0005;
 }
 .win7-aero-window > .o-title {
-  height: 27px !important;
+  height: 30px !important;
   color: #353942;
   padding: 0 !important;
   align-items: center;
 }
-.o-title.o0,
-.o-main.o0 > nav {
-  background: #464b55;
-  color: #fff;
+.win7-aero-window > .o-title,
+.o-main > nav {
+  background: #e3e3e5;
+  color: #222;
 }
 .o-title > span,
-.o-qat span {
+.o-qat .o-doc {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -27,20 +27,11 @@
   white-space: nowrap;
   overflow: hidden;
 }
-.o-title img,
-.o-qat img {
-  width: 16px;
-  height: 16px;
-}
-.o-title > button {
-  height: 100%;
-  padding: 0 13px;
-}
-.o-title .o-brand {
-  background: var(--office);
-  color: white;
-  margin: 2px 0 0 2px;
-  height: 24px;
+
+.o-utils {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
 }
 .o-title .win7-caption-host .title-bar-controls {
   background: none !important;
@@ -64,9 +55,7 @@
   box-shadow: none !important;
   color: #555 !important;
 }
-.o-title.o0 .win7-caption-host .title-bar-controls button:before {
-  color: white !important;
-}
+
 .o-title
   .win7-caption-host
   .title-bar-controls
@@ -120,7 +109,6 @@
 .o-main header,
 .o-main footer,
 .o-qat,
-.o-group > div,
 .o-styles,
 .o-formula {
   display: flex;
@@ -143,40 +131,31 @@
   opacity: 0.57;
 }
 .o-main > nav {
-  height: 25px;
+  height: 27px;
   flex-shrink: 0;
-  overflow: hidden;
-  padding: 0 3px;
+  overflow: auto hidden;
+  padding: 2px 0 0;
+  scrollbar-width: none;
 }
 .o-main > nav button {
   height: 100%;
   padding: 0 17px;
 }
-.o-main > nav .active {
+.o-main > nav .active:not(.o-classic) {
   background: #f9fafb;
   color: var(--office);
   font-weight: bold;
   border-radius: 2px 2px 0 0;
 }
-.o-main.o0 > nav .active {
-  background: none;
-  color: white;
-  border-bottom: 3px solid #69adff;
-}
+
 .o-main > header {
   height: 67px;
-  flex-shrink: 0;
-  overflow: auto;
-  background: linear-gradient(#fbfcfd, #f4f4f6);
-  border-top: 1px solid #fff;
-  border-bottom: 1px solid #d0d1d5;
-  gap: 3px;
-  padding: 0 7px;
+  flex: none;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  background: #fafafa;
 }
-.o-main.o0 > header {
-  background: linear-gradient(#f7f8fa, #e3e5eb);
-}
-.o-main button i {
+.o-main button i:not(.o-classic) {
   width: 16px;
   height: 16px;
   display: block;
@@ -193,66 +172,91 @@
   height: 24px;
   background-size: 720px 24px;
 }
-.o-group {
-  border-right: 1px solid #ccc;
-  box-shadow: 1px 0 white;
-  padding: 0 7px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+
+.o-main button.o-classic,
+.o-title button.o-classic,
+.o-classic {
+  display: inline-block;
+  flex: none;
+  background: url(/office/classic.png) no-repeat;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  opacity: 1;
 }
-.o-group button {
-  padding: 2px 4px;
-  height: 24px;
+.o-main button.o-classic:hover:not(:disabled),
+.o-title button.o-classic:hover:not(:disabled) {
+  background-image: url(/office/classic.png);
+  box-shadow:
+    inset 0 0 0 1px #91b4e8,
+    inset 0 0 0 100px #569aff28;
 }
-.o-group select {
-  height: 22px;
+.o-main button.o-classic:focus-visible,
+.o-title button:focus-visible {
+  outline: 1px dotted #39557d;
+  outline-offset: -2px;
+}
+.o-formats {
+  position: relative;
+  width: 679px;
+  height: 67px;
+  flex: none;
+}
+.o-select select {
+  margin: 5px 4px;
+  height: 23px;
+  width: calc(100% - 6px);
+  opacity: 0;
+  cursor: pointer;
+}
+.o-select:focus-within select,
+.o-select.edited select {
+  opacity: 1;
+  border: 1px solid #ccc;
   background: white;
-  border: 1px solid #aeb3bf;
-  min-width: 56px;
-}
-.o-group select:first-child {
-  width: 125px;
 }
 .o-styles {
-  height: 49px;
-  gap: 3px;
-  margin: 0 6px;
+  margin: 0 5px;
+  gap: 2px;
 }
-.o-styles button {
+.o-styles button:not(.o-classic) {
+  height: 51px;
+  min-width: 64px;
+  flex-direction: column;
+  border: 1px solid #ddd;
   background: white;
-  min-width: 66px;
-  height: 44px;
-  border: 1px solid #bbc4d4;
   font: 14px SimSun;
+  color: #324462;
 }
-.o-styles button + button {
-  font-size: 18px;
-  color: #385789;
-  font-weight: 600;
+.o-styles button small {
+  font: bold 12px Arial;
 }
 .o-qat {
-  height: 28px;
-  flex-shrink: 0;
-  background: #e3e4e8;
-  border-bottom: 1px solid #bbb;
-}
-.o-qat > button {
-  padding: 2px;
-}
-.o-qat span {
-  margin-left: 8px;
-  max-width: 230px;
-  min-width: 165px;
+  height: 26px;
+  flex: none;
   background: #fafafa;
-  height: 27px;
-  border-left: 1px solid #c0c4cb;
-  border-right: 1px solid #c0c4cb;
-  border-bottom: 2px solid var(--office);
-  padding: 0 4px 0 8px;
   overflow: hidden;
 }
-.o-qat span button {
+.o-qat .o-doc {
+  max-width: 280px;
+  min-width: 200px;
+  background: #dae4f1;
+  height: 25px;
+  border-bottom: 2px solid #93b4e6;
+  padding: 0 3px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.o1 .o-qat .o-doc {
+  background: #e3edd9;
+  border-color: #83b568;
+}
+.o2 .o-qat .o-doc {
+  background: #f3e5d9;
+  border-color: #da7839;
+}
+.o-qat .o-doc button {
   margin-left: auto;
 }
 .o-paperbox {
@@ -261,11 +265,12 @@
   min-height: 0;
   overflow: auto;
   align-items: flex-start;
-  background: #e8e9ed;
+  background: #bec0cb;
+  scrollbar-color: #d4d5db #a8aab3;
   box-shadow: inset 0 2px 4px #0001;
 }
 .o-paper {
-  margin: 21px auto 42px;
+  margin: 24px auto 42px;
   min-height: 1122px;
   flex-shrink: 0;
   width: 794px;
@@ -321,28 +326,10 @@
   width: 185px;
   border: 1px solid #222;
 }
-.o-paperbox aside {
-  position: sticky;
-  right: 0;
-  top: 0;
-  background: #f6f7fa;
-  border-left: 1px solid #c6cad3;
-  min-height: 100%;
-}
-.o-paperbox aside button {
-  flex-direction: column;
-  color: #646975;
-  padding: 12px 6px;
-}
-.o-paperbox aside button:before {
-  content: "▤";
-  color: #4485bf;
-  font-size: 18px;
-}
 .o-main footer {
   height: 25px;
   flex-shrink: 0;
-  background: #f7f8f9;
+  background: #e3e3e5;
   border-top: 1px solid #c2c6ce;
   white-space: nowrap;
   gap: 4px;
@@ -600,4 +587,17 @@
 }
 .o-lists button:hover {
   outline: 2px solid #4895e0;
+}
+.o-cell-formats {
+  width: 508px;
+  height: 65px;
+}
+.o-cell-formats .o-select.edited select {
+  margin-top: 3px;
+}
+.o1 header[data-tab="开始"] {
+  height: 65px;
+}
+.o2 header[data-tab="插入"] {
+  height: 66px;
 }

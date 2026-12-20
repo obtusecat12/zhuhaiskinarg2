@@ -15,12 +15,22 @@ import {
 } from "./formats";
 import { calculate } from "./formula";
 import "./office.css";
+import { classic } from "./classic";
+function face(name: string, placed = false): React.CSSProperties {
+  const [x, y, width, height, left, top] = classic[name];
+  return {
+    width,
+    height,
+    backgroundPosition: -x + "px " + -y + "px",
+    ...(placed ? { position: "absolute", left, top } : {}),
+  };
+}
 
 const programs = ["WPS 文字", "WPS 表格", "WPS 演示"];
 const firstNames = ["文档1", "工作簿1", "演示文稿1"];
 const icons = ["wps", "et", "wpp"].map((k) => "/office/" + k + ".png");
 const tabs = [
-  "开始 插入 页面布局 引用 审阅 视图 章节 开发工具",
+  "开始 插入 页面布局 引用 审阅 视图 章节 开发工具 特色功能",
   "开始 插入 页面布局 公式 数据 审阅 视图 开发工具 云服务",
   "开始 插入 设计 动画 幻灯片放映 审阅 视图 开发工具 特色功能",
 ];
@@ -345,135 +355,142 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
   }
   const theme = { "--office": color[mode] } as React.CSSProperties;
   const command = (n: number) => tool(n, true, tools[n]);
-  const formatting = (
-    <>
-      <div className="o-group">
-        <div>
-          <select
-            aria-label="字体"
-            value={font}
-            onChange={(e) => {
-              setFont(e.target.value);
-              format("fontName", e.target.value);
-            }}
-          >
-            {[
-              "宋体",
-              "微软雅黑",
-              "黑体",
-              "楷体",
-              "仿宋",
-              "Arial",
-              "Times New Roman",
-            ].map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
-          <select
-            aria-label="字号"
-            value={size}
-            onChange={(e) => {
-              setSize(e.target.value);
-              format(
-                "fontSize",
-                e.target.value === "五号" ? "3" : e.target.value,
-              );
-            }}
-          >
-            {["五号", "1", "2", "3", "4", "5", "6", "7"].map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
-          {tool(14)}
-          {tool(15)}
-        </div>
-        <div>
-          {[11, 12, 13].map((n) => tool(n))}
-          <button
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => format("foreColor", "#cf2424")}
-            title="红色字体"
-          >
-            <b style={{ borderBottom: "3px solid #d11" }}>A</b> ▾
-          </button>
-          <button
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => format("foreColor", "#191919")}
-          >
-            A ▾
-          </button>
-          {word && (
-            <button
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => format("removeFormat")}
-            >
-              清除格式
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="o-group">
-        <div>
-          {tool(16)}
-          {tool(17)}
-          <button
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => format("justifyRight")}
-          >
-            右对齐
-          </button>
-        </div>
-        <div>
-          {word ? (
-            <>
-              <button
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => format("insertUnorderedList")}
-              >
-                • 列表
-              </button>
-              <button
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => format("insertOrderedList")}
-              >
-                1. 编号
-              </button>
-              <button
-                title="项目符号和编号"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => popup("编号")}
-              >
-                ▾
-              </button>
-            </>
-          ) : et ? (
-            <button onClick={() => put("")}>清除内容</button>
-          ) : (
-            <button onClick={() => addSlide(true)}>复制幻灯片</button>
-          )}
-        </div>
-      </div>
-    </>
+  // Keep each original control keyboard-addressable. Only the artwork is raster.
+  function control(
+    name: string,
+    fn?: () => void,
+    placed = false,
+    label = name,
+  ) {
+    return (
+      <button
+        type="button"
+        className="o-classic"
+        key={name}
+        title={fn ? label : label + "（界面演示）"}
+        aria-label={label}
+        style={face(name, placed)}
+        onMouseDown={(e) => e.preventDefault()}
+        disabled={!fn}
+        onClick={fn}
+      >
+        <span className="sr-only">{label}</span>
+      </button>
+    );
+  }
+  function selectFace(
+    name: string,
+    options: string[],
+    value: string,
+    onChange: (s: string) => void,
+  ) {
+    const standard = value === options[0] && !(et && name === "字号");
+    return (
+      <label
+        className={"o-classic o-select" + (standard ? "" : " edited")}
+        style={face(et ? "et" + name : name, true)}
+        title={name}
+      >
+        <select
+          aria-label={name}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          {options.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+  const formatCommands: Record<string, string> = {
+    删除线: "strikeThrough",
+    上标: "superscript",
+    下标: "subscript",
+    清除格式: "removeFormat",
+    编号: "insertOrderedList",
+    减少缩进: "outdent",
+    增加缩进: "indent",
+    两端对齐: "justifyFull",
+  };
+  const controls: Record<string, () => void> = {
+    右对齐: () => format("justifyRight"),
+    红色字体: () => format("foreColor", "#cf2424"),
+
+    ...(word
+      ? {
+          突出显示: () => format("hiliteColor", "#ffff00"),
+          项目符号和编号: () => popup("编号"),
+        }
+      : {}),
+  };
+  if (word)
+    for (const [name, cmd] of Object.entries(formatCommands))
+      controls[name] = () => format(cmd);
+  for (const i of [7, 8, 9, 11, 12, 13, 14, 15, 16, 17])
+    controls[tools[i]] = () => act(i);
+  const formatBar = (
+    <div className={et ? "o-formats o-cell-formats" : "o-formats"}>
+      {selectFace(
+        "字体",
+        [
+          "宋体",
+          "微软雅黑",
+          "黑体",
+          "楷体",
+          "仿宋",
+          "Arial",
+          "Times New Roman",
+        ],
+        font,
+        (s) => {
+          setFont(s);
+          format("fontName", s);
+        },
+      )}
+      {selectFace(
+        "字号",
+        ["五号", "1", "2", "3", "4", "5", "6", "7"],
+        size,
+        (s) => {
+          setSize(s);
+          format("fontSize", s === "五号" ? "3" : s);
+        },
+      )}
+      {(et
+        ? "粘贴 剪切 复制 格式刷 增大字号 减小字号 上对齐 垂直居中 下对齐 减少缩进 增加缩进 加粗 倾斜 下划线 边框 绘图边框 填充 红色字体 清除格式 左对齐 居中 右对齐 两端对齐 分散对齐"
+        : "粘贴 剪切 复制 格式刷 加粗 倾斜 下划线 删除线 上标 下标 文本效果 突出显示 红色字体 字符底纹 左对齐 居中 右对齐 两端对齐 分散对齐 行距 底纹 边框 增大字号 减小字号 清除格式 拼音指南 项目符号和编号 编号 减少缩进 增加缩进 分散 排序 显示标记 表格边框"
+      )
+        .split(" ")
+        .map((name) =>
+          control(et ? "et" + name : name, controls[name], true, name),
+        )}
+    </div>
   );
+  const insertDate = () =>
+    word
+      ? format("insertText", new Date().toLocaleDateString())
+      : editSlide({ body: current.body + new Date().toLocaleDateString() });
   const ribbon = () => {
     if (tab === "开始")
       return (
         <>
-          {ppt && command(22)}
-          {command(7)}
-          <div className="o-group">
-            {tool(9, false, "剪切")}
-            {tool(8, false, "复制")}
-          </div>
-          {formatting}
+          {ppt && control("新建幻灯片", () => act(22))}
+          {formatBar}
+          {et &&
+            ["合并居中", "自动换行", "数值格式", "条件格式", "表格样式"].map(
+              (n) => control(n),
+            )}
           {word ? (
             <div className="o-styles">
-              {["正文", "标题 1", "标题 2"].map((s, i) => (
+              {control("正文", () => format("formatBlock", "p"))}
+              {["标题 1", "标题 2", "标题 3"].map((s, i) => (
                 <button
                   key={s}
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => format("formatBlock", ["p", "h1", "h2"][i])}
+                  onClick={() => format("formatBlock", "h" + (i + 1))}
                 >
+                  <small>AaBbCcDd</small>
                   {s}
                 </button>
               ))}
@@ -485,37 +502,66 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
               {filter && (
                 <button onClick={() => setFilter("")}>清除筛选</button>
               )}
+              <button onClick={() => put("")}>清除内容</button>
             </>
           ) : (
             <>
               {tool(23, true, "删除", book.slides.length === 1)}
               {command(28)}
+              <button onClick={() => addSlide(true)}>复制幻灯片</button>
             </>
           )}
           {command(25)}
+
+          {
+            <button
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => format("foreColor", "#191919")}
+            >
+              自动颜色
+            </button>
+          }
         </>
       );
     if (tab === "插入")
       return (
         <>
-          {ppt && command(22)}
-          {word && command(18)}
-          {!et && (
-            <button
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() =>
-                word
-                  ? format("insertText", new Date().toLocaleDateString())
-                  : editSlide({
-                      body: current.body + new Date().toLocaleDateString(),
-                    })
-              }
-            >
-              日期和时间
-            </button>
+          {ppt ? (
+            "新建幻灯片 图片 在线图片 截屏 形状 图表 表格 文本框 艺术字 符号 公式 页眉和页脚 日期和时间 附件 声音 背景音乐 影片"
+              .split(" ")
+              .map((n) =>
+                control(
+                  n,
+                  n === "新建幻灯片"
+                    ? () => act(22)
+                    : n === "日期和时间"
+                      ? insertDate
+                      : undefined,
+                ),
+              )
+          ) : (
+            <>
+              {et && command(20)}
+              {"分页 空白页 插入表格 本地图片 屏幕截图 绘图 SmartArt 页眉 页码 水印 批注"
+                .split(" ")
+                .map((n) =>
+                  control(
+                    n,
+                    word && n === "插入表格" ? () => act(18) : undefined,
+                    false,
+                    n === "插入表格" ? "表格" : n,
+                  ),
+                )}
+              {word && (
+                <button
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={insertDate}
+                >
+                  日期和时间
+                </button>
+              )}
+            </>
           )}
-          {et && command(20)}
-          {[21, 27, 26].map((n) => tool(n, true, tools[n], true))}
           {"★※→√●◆".split("").map((c) => (
             <button
               key={c}
@@ -677,19 +723,27 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
       customTitleBarContent={
         <>
           <button
-            className="win7-no-drag o-brand"
-            style={theme}
+            className="win7-no-drag o-brand o-classic"
+            style={face("brand" + mode)}
             onClick={() => popup(menu ? "" : "文件")}
+            aria-label={programs[mode]}
+            title="文件"
           >
-            {programs[mode]}　▾
+            <span className="sr-only">{programs[mode]}</span>
           </button>
           <span>
-            <img src={icons[mode]} />
+            <i className="o-classic" style={face("doc" + mode)} />
             {title}
           </span>
-          <button className="win7-no-drag" onClick={() => hide(!hidden)}>
-            {hidden ? "﹀" : "︿"}
-          </button>
+          <div className="win7-no-drag o-utils">
+            {["未登录", "换肤", "反馈", "帮助"].map((s) => control(s))}
+            {control(
+              "收起",
+              () => hide(!hidden),
+              false,
+              hidden ? "展开功能区" : "收起功能区",
+            )}
+          </div>
         </>
       }
     >
@@ -731,32 +785,45 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
                 "特色功能",
               ].includes(s)}
               key={s}
-              className={tab === s ? "active" : ""}
+              style={word && tab === "开始" ? face(s) : undefined}
+              className={
+                (tab === s ? "active " : "") +
+                (word && tab === "开始" ? "o-classic" : "")
+              }
               onClick={() => {
                 choose(s);
                 hide(false);
               }}
               onDoubleClick={() => hide(true)}
             >
-              {s}
+              {word && tab === "开始" ? (
+                <span className="sr-only">{s}</span>
+              ) : (
+                s
+              )}
             </button>
           ))}
         </nav>
-        {!hidden && <header>{ribbon()}</header>}
+        {!hidden && <header data-tab={tab}>{ribbon()}</header>}
         <div className="o-qat">
-          {[0, 1, 2, 4, 5, 6].map((n) => tool(n))}
-          <button onClick={() => popup("文件")}>▾</button>
-          <span>
-            <img src={icons[mode]} />
+          {control("打开", () => act(1))}
+          {control("保存", () => act(2))}
+          {control("输出PDF")}
+          {control("打印", () => act(4))}
+          {[4, 5, 6].map((n) => control(tools[n], () => act(n)))}
+          {control("自定义", () => popup("文件"))}
+          <span className="o-doc">
+            <i className="o-classic" style={face("doc" + mode)} />
             {filename}
             {dirty ? " *" : ""}
             <button title="关闭文档" onClick={() => closeWindow(win.id)}>
               ×
             </button>
           </span>
-          <button title="新建文档" onClick={newFile}>
-            ＋
-          </button>
+          {control("新建", newFile, false, "新建文档")}
+          <div className="o-utils">
+            {["稻壳", "历史记录", "窗口管理"].map((n) => control(n))}
+          </div>
         </div>
         {word && (
           <div className="o-paperbox">
@@ -776,18 +843,6 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
                 mark(true);
               }}
             />
-            <aside>
-              {["新建", "样式", "查找", "预览"].map((s, i) => (
-                <button
-                  key={s}
-                  onClick={() =>
-                    i === 1 ? choose("开始") : act([0, 0, 25, 4][i])
-                  }
-                >
-                  {s}
-                </button>
-              ))}
-            </aside>
           </div>
         )}
         {et && (
