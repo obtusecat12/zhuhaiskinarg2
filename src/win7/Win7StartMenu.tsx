@@ -122,9 +122,11 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
 
   const allProgramApps: { id: string; name: string; icon: string; appId?: AppId; onClick?: () => void }[] = useMemo(
     () => [
+      { id: 'winrar', name: 'WinRAR', icon: '/winrar/rar.png', appId: 'winrar' },
       { id: 'ie', name: 'Internet Explorer', icon: WIN7_ICONS.ie, appId: 'ie' },
       { id: 'chrome', name: 'Google Chrome', icon: WIN7_ICONS.chrome, appId: 'chrome' },
       { id: 'mail', name: 'Windows Live Mail', icon: WIN7_ICONS.mail, appId: 'mail' },
+      { id: 'guard', name: '360安全卫士', icon: '/guard/guard.png', appId: 'guard' },
       { id: 'wmp', name: 'Windows Media Player', icon: WIN7_ICONS.wmp, appId: 'wmp' },
       { id: 'photoviewer', name: 'Windows 照片查看器', icon: WIN7_ICONS.photoViewer, appId: 'photoviewer' },
       { id: 'gadgets', name: '桌面小工具库', icon: WIN7_ICONS.themes, appId: 'gadgets' },
@@ -136,15 +138,20 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
 
   const accessoryItems = [
     { name: '记事本', icon: WIN7_ICONS.notepad, action: () => openApp('notepad') },
+    { name: '写字板', icon: WIN7_ICONS.wordpad, action: () => openApp('wordpad') },
     { name: '计算器', icon: WIN7_ICONS.calc, action: () => openApp('calc') },
     { name: '画图', icon: WIN7_ICONS.paint, action: () => openApp('paint') },
-    { name: '命令提示符', icon: WIN7_ICONS.cmd, action: () => openApp('cmd') },
     { name: '截图工具', icon: WIN7_ICONS.snipping, action: () => openApp('snipping') },
+    { name: '录音机', icon: WIN7_ICONS.soundRecorder, action: () => openApp('soundrecorder') },
+    { name: '命令提示符', icon: WIN7_ICONS.cmd, action: () => openApp('cmd') },
     { name: '运行', icon: WIN7_ICONS.runDialog, action: () => openApp('run') },
     { name: 'Windows 任务管理器', icon: WIN7_ICONS.performance, action: () => openApp('taskmgr') },
   ];
 
-  const gameItems = [{ name: '扫雷 (Minesweeper)', icon: WIN7_ICONS.games, action: () => openApp('minesweeper') }];
+  const gameItems = [
+    { name: '纸牌 (Solitaire)', icon: WIN7_ICONS.solitaire, action: () => openApp('solitaire') },
+    { name: '扫雷 (Minesweeper)', icon: WIN7_ICONS.games, action: () => openApp('minesweeper') },
+  ];
 
   // Search results combining apps + VFS files
   const searchResults = useMemo(() => {
@@ -158,6 +165,9 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
         icon: a.icon,
         action: () => (a.appId ? openApp(a.appId) : a.onClick?.()),
       })),
+      { id: 'solitaire', name: '纸牌 (Solitaire)', icon: WIN7_ICONS.solitaire, action: () => openApp('solitaire') },
+      { id: 'wordpad', name: '写字板 (WordPad)', icon: WIN7_ICONS.wordpad, action: () => openApp('wordpad') },
+      { id: 'soundrecorder', name: '录音机 (Sound Recorder)', icon: WIN7_ICONS.soundRecorder, action: () => openApp('soundrecorder') },
       { id: 'minesweeper', name: '扫雷', icon: WIN7_ICONS.games, action: () => openApp('minesweeper') },
       { id: 'controlpanel', name: '控制面板', icon: WIN7_ICONS.controlPanel, action: () => openApp('controlpanel') },
       { id: 'personalize', name: '个性化 / 主题', icon: WIN7_ICONS.personalize, action: () => openApp('personalize') },

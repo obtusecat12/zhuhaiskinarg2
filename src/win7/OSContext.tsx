@@ -26,6 +26,7 @@ export interface AppDefaultConfig {
 }
 
 export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
+  winrar: { title: 'WinRAR', icon: '/winrar/rar.png', width: 750, height: 521, minWidth: 540, minHeight: 375, singleton: false },
   chrome: {
     title: 'Google Chrome',
     icon: WIN7_ICONS.chrome,
@@ -107,7 +108,7 @@ export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
   paint: {
     title: '无标题 - 画图',
     icon: WIN7_ICONS.paint,
-    width: 980,
+    width: 1040,
     height: 620,
     minWidth: 640,
     minHeight: 420,
@@ -137,6 +138,7 @@ export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
     canMaximize: true,
     singleton: true,
   },
+  guard: { title: '360安全卫士', icon: '/guard/guard.png', width: 920, height: 580, minWidth: 460, minHeight: 290, resizable: false, canMaximize: false, singleton: true },
   snipping: {
     title: '截图工具',
     icon: WIN7_ICONS.snipping,
@@ -155,6 +157,39 @@ export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
     height: 430,
     minWidth: 340,
     minHeight: 390,
+    resizable: false,
+    canMaximize: false,
+    singleton: true,
+  },
+  solitaire: {
+    title: '纸牌',
+    icon: WIN7_ICONS.solitaire,
+    width: 720,
+    height: 560,
+    minWidth: 640,
+    minHeight: 480,
+    resizable: true,
+    canMaximize: true,
+    singleton: true,
+  },
+  wordpad: {
+    title: '文档 - 写字板',
+    icon: WIN7_ICONS.wordpad,
+    width: 900,
+    height: 600,
+    minWidth: 620,
+    minHeight: 420,
+    resizable: true,
+    canMaximize: true,
+    singleton: true,
+  },
+  soundrecorder: {
+    title: '录音机',
+    icon: WIN7_ICONS.soundRecorder,
+    width: 382,
+    height: 118,
+    minWidth: 360,
+    minHeight: 110,
     resizable: false,
     canMaximize: false,
     singleton: true,
@@ -578,8 +613,9 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
       const vw = window.innerWidth;
       const vh = window.innerHeight - 40;
-      const w = Math.min(cfg.width, vw - 24);
-      const h = Math.min(cfg.height, vh - 24);
+      const scale = appId === 'guard' ? Math.min(1, (vw - 24) / cfg.width, (vh - 24) / cfg.height) : 1;
+      const w = Math.min(Math.round(cfg.width * scale), vw - 24);
+      const h = Math.min(Math.round(cfg.height * scale), vh - 24);
       const x = Math.max(12, Math.min(vw - w - 12, Math.round((vw - w) / 2) + offset - 60));
       const y = Math.max(12, Math.min(vh - h - 12, Math.round((vh - h) / 2) + offset - 40));
 

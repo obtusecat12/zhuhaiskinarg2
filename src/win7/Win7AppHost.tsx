@@ -1,6 +1,7 @@
 import React from 'react';
 import { useOS } from './OSContext';
 import { Win7Window } from './Win7Window';
+import { WinRAR } from './apps/rar';
 import { ChromeWindowApp } from './apps/ChromeWindowApp';
 import { IE11App } from './apps/IE11App';
 import { MailApp } from './apps/MailApp';
@@ -8,10 +9,14 @@ import { ExplorerApp } from './apps/ExplorerApp';
 import { NotepadApp } from './apps/NotepadApp';
 import { CalculatorApp } from './apps/CalculatorApp';
 import { CmdApp } from './apps/CmdApp';
+import { Guard, GuardBall } from './apps/safe';
 import { PaintApp } from './apps/PaintApp';
 import { MediaPlayerApp } from './apps/MediaPlayerApp';
 import { PhotoViewerApp } from './apps/PhotoViewerApp';
 import { SnippingToolApp, MinesweeperApp } from './apps/SnippingAndGames';
+import { WordPadApp } from './apps/WordPadApp';
+import { SoundRecorderApp } from './apps/SoundRecorderApp';
+import { SolitaireApp } from './apps/SolitaireApp';
 import {
   ControlPanelApp,
   PersonalizeApp,
@@ -40,10 +45,12 @@ export const Win7AppHost: React.FC = () => {
 
   return (
     <>
+      <GuardBall />
       {windows.map(win => {
         if (win.appId === 'chrome') {
           return <ChromeWindowApp key={win.id} win={win} />;
         }
+        if (win.appId === 'guard') return <Guard key={win.id} win={win} />;
         if (win.appId === 'explorer') {
           return <ExplorerApp key={win.id} win={win} />;
         }
@@ -60,15 +67,21 @@ export const Win7AppHost: React.FC = () => {
         if (win.appId === 'paint') {
           return <PaintApp key={win.id} win={win} />;
         }
+        if (win.appId === 'wordpad') {
+          return <WordPadApp key={win.id} win={win} />;
+        }
 
         let content: React.ReactNode = null;
         switch (win.appId) {
           case 'notepad': content = <NotepadApp win={win} />; break;
+          case 'winrar': content = <WinRAR win={win} />; break;
           case 'calc': content = <CalculatorApp win={win} />; break;
           case 'cmd': content = <CmdApp win={win} />; break;
           case 'photoviewer': content = <PhotoViewerApp win={win} />; break;
           case 'snipping': content = <SnippingToolApp win={win} />; break;
           case 'minesweeper': content = <MinesweeperApp />; break;
+          case 'solitaire': content = <SolitaireApp win={win} />; break;
+          case 'soundrecorder': content = <SoundRecorderApp />; break;
           case 'controlpanel': content = <ControlPanelApp win={win} />; break;
           case 'personalize': content = <PersonalizeApp />; break;
           case 'display': content = <DisplayApp win={win} />; break;

@@ -381,6 +381,19 @@ export const Win7Superbar: React.FC = () => {
             </svg>
           </div>
 
+          <button className="win7-tray-btn w-[22px]" title="360安全卫士" onClick={() => openApp('guard')}
+            onContextMenu={e => {
+              e.preventDefault();
+              e.stopPropagation();
+              openContextMenu(e.clientX, e.clientY, [
+                { label: '打开360安全卫士', bold: true, onClick: () => openApp('guard') },
+                { label: '显示/隐藏加速球', onClick: () => window.dispatchEvent(new Event('guard:toggle')) },
+                { label: '一键加速', onClick: () => window.dispatchEvent(new Event('guard:boost')) },
+              ]);
+            }}>
+            <img src="/guard/tray.png" width="16" height="16" alt="" />
+          </button>
+
           {/* QQ Tray Icon when logged in */}
           {isQQLoggedIn && (
             <div
@@ -604,11 +617,12 @@ export const Win7Superbar: React.FC = () => {
               }`}
               onClick={() => {
                 updateSettings({ imeMode: 'CH' });
+                window.dispatchEvent(new Event('sogou:show'));
                 setPopup(null);
               }}
             >
               <span className="font-bold text-[#1c5998] w-5">CH</span>
-              <span>中文(简体) - 微软拼音</span>
+              <span>中文(简体) - 搜狗拼音</span>
             </div>
             <div
               className={`px-2.5 py-1.5 rounded cursor-pointer flex items-center gap-2 ${

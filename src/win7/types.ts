@@ -1,4 +1,5 @@
 export type AppId =
+  | 'winrar'
   | 'chrome'
   | 'ie'
   | 'mail'
@@ -9,8 +10,12 @@ export type AppId =
   | 'paint'
   | 'wmp'
   | 'photoviewer'
+  | 'guard'
   | 'snipping'
   | 'minesweeper'
+  | 'solitaire'
+  | 'wordpad'
+  | 'soundrecorder'
   | 'controlpanel'
   | 'personalize'
   | 'display'

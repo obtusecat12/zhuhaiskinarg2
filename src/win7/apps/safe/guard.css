@@ -1,0 +1,435 @@
+.win7-aero-window:has(> .g-title) {
+  background: white !important;
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 4px 18px #0005;
+  overflow: hidden;
+  backdrop-filter: none;
+}
+.win7-aero-window > .g-title {
+  padding: 0 !important;
+  height: auto !important;
+  background: #22cb64;
+}
+.g-caption,
+.g-main {
+  position: relative;
+  width: 920px;
+  flex: none;
+  background: url(/guard/bar.png) repeat-x;
+}
+.g-caption {
+  height: 26px;
+}
+.g-title .win7-caption-host {
+  position: absolute !important;
+  inset: 1px 4px auto auto;
+  width: 62px;
+  height: 26px;
+  opacity: 0;
+  zoom: inherit;
+}
+.g-title .win7-caption-host .title-bar-controls button {
+  min-width: 0 !important;
+  width: 29px !important;
+  height: 26px !important;
+}
+.g-caption:has(+ .win7-caption-host button[aria-label="Close"]:hover)
+  .g-piece:last-child {
+  background-color: #d34;
+  background-blend-mode: luminosity;
+}
+.g-caption:has(+ .win7-caption-host button[aria-label="Minimize"]:hover)
+  .g-piece:nth-last-child(2) {
+  filter: brightness(0.85);
+}
+.g-title + .win7-aero-body {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: hidden;
+}
+.g-main {
+  height: 554px;
+  background-position: 0 -26px;
+  background-color: white;
+  font:
+    13px "Microsoft YaHei",
+    sans-serif;
+  color: #555;
+}
+.g-blue.g-title,
+.g-blue nav {
+  filter: hue-rotate(66deg);
+}
+.g-blue nav {
+  background: url(/guard/bar.png) 0 -26px repeat-x;
+  height: 92px;
+}
+.g-piece {
+  display: block;
+  position: absolute;
+  background-image: url(/guard/ui11.png);
+  background-repeat: no-repeat;
+  padding: 0;
+  border: 0;
+}
+button.g-piece:hover {
+  filter: brightness(1.06);
+  box-shadow: inset 0 0 0 100px #49dd7412;
+}
+button.g-piece:active {
+  filter: brightness(0.94);
+}
+button.g-piece:focus-visible {
+  outline: 1px dashed #035;
+}
+.g-main nav button[aria-pressed="true"]:nth-child(n + 3) {
+  box-shadow: inset 0 -42px 38px -12px #0076334a;
+}
+.g-main section.g-options::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 90px;
+  height: 127px;
+  background: #f1f8f1;
+  border-bottom: 1px solid #ebf5eb;
+}
+.g-options button[aria-pressed="false"] {
+  opacity: 0.48;
+  filter: grayscale(1);
+}
+.g-options h2 {
+  position: absolute;
+  left: 150px;
+  top: 121px;
+  font-size: 24px;
+  font-weight: 300;
+}
+.g-main section:not(.g-options, .g-tools) button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  left: 7px;
+  top: 2px;
+  color: #13bf54;
+  font-size: 15px;
+}
+.g-tools::before {
+  content: "";
+  position: absolute;
+  top: 90px;
+  bottom: 0;
+  left: 0;
+  width: 148px;
+  background: linear-gradient(#f3f3f3 281px, white 281px 340px, #f3f3f3 340px);
+}
+.g-tools::after {
+  content: "";
+  position: absolute;
+  left: 170px;
+  right: 44px;
+  top: 474px;
+  border-top: 1px solid #dadada;
+}
+.g-tools strong::after,
+.g-tools::before {
+  pointer-events: none;
+}
+.g-tools button[aria-pressed="true"]:not([aria-label="我的工具"]) {
+  box-shadow: inset 3px 0 #14c766;
+}
+.g-main[data-tab="4"] .g-options::before {
+  background: #f0f9f1;
+  border: 0;
+}
+.g-main[data-tab="3"] .g-options::before {
+  border-color: #ebf3ec;
+}
+.g-main[data-tab="2"] .g-options::before {
+  border-color: #ecf3ec;
+}
+.g-main[data-tab="5"] nav {
+  height: 90px;
+}
+.g-main[data-tab="5"] .g-tools {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 90px, white 90px);
+  pointer-events: none;
+}
+.g-tools > *,
+.g-tools .g-piece {
+  pointer-events: auto;
+}
+.g-tools input {
+  position: absolute;
+  left: 665px;
+  top: 102px;
+  width: 220px;
+  height: 28px;
+  padding: 0 14px 0 34px;
+  border-radius: 16px;
+  border: 1px solid #dedede;
+}
+.g-tools span.g-piece {
+  pointer-events: none;
+}
+.g-tools strong {
+  position: absolute;
+  left: 189px;
+  top: 159px;
+  font-size: 14px;
+  color: #05b557;
+}
+.g-tool-grid {
+  position: absolute;
+  left: 166px;
+  top: 198px;
+  display: grid;
+  grid-template-columns: repeat(8, 90px);
+  grid-auto-rows: 95px;
+  align-items: start;
+}
+.g-tool-grid button.g-piece {
+  position: static;
+}
+.g-results {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 70px;
+  position: absolute;
+  inset: 92px 0 87px;
+}
+.g-results article {
+  min-width: 435px;
+}
+.g-results h2 {
+  font: 300 26px "Microsoft YaHei";
+  margin-bottom: 8px;
+}
+.g-results p {
+  display: flex;
+  gap: 9px;
+  border-bottom: 1px solid #eee;
+  padding: 7px 0;
+  color: #777;
+}
+.g-results b {
+  color: #1ccc61;
+}
+.g-results span {
+  margin-left: auto;
+}
+.g-action {
+  background: linear-gradient(#22db64, #00c957);
+  color: white;
+  border-radius: 32px;
+  min-width: 154px;
+  padding: 9px 20px;
+  font-size: 18px;
+  box-shadow: 0 4px 14px #00c65d40;
+  margin: 16px 16px 0 0;
+}
+.g-action:hover {
+  filter: brightness(1.08);
+}
+.g-radar {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: white;
+  font: 300 46px "Segoe UI";
+  box-shadow: 0 10px 30px #3dff6633;
+  background: linear-gradient(#5de89e, #0cd163 54%, #70ef77);
+}
+.g-radar::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid #2add6c;
+  border-left-color: transparent;
+  animation: g-turn 1.5s linear infinite;
+}
+@keyframes g-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.g-ball {
+  position: fixed;
+  z-index: 6600;
+  font:
+    12px "Microsoft YaHei",
+    sans-serif;
+  color: #444;
+  touch-action: none;
+}
+.g-orb {
+  width: 48px;
+  height: 48px;
+  border: 2px solid #ffffffd4;
+  border-radius: 50%;
+  position: relative;
+  color: white;
+  overflow: hidden;
+  background: linear-gradient(#005238cf, #2cb580b0);
+  box-shadow:
+    0 1px 4px #0009,
+    inset 0 0 5px #0006,
+    0 0 10px #58ffb067;
+  cursor: move;
+  display: grid;
+  place-items: center;
+}
+.g-orb i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(#48ca66, #56ce73e8);
+  border-top: 1px solid #fff8;
+  transition: height 0.5s;
+}
+.g-orb.busy {
+  background: #8c3804cb;
+}
+.g-orb.busy i {
+  background: linear-gradient(#ff8c31, #ff9c50ed);
+}
+.g-orb:after {
+  content: "";
+  position: absolute;
+  inset: 1px 4px 51%;
+  border-radius: 50%;
+  background: linear-gradient(#ffffffe0, #fff0);
+}
+.g-orb span {
+  position: relative;
+  font: 13px Arial;
+  text-shadow: 0 1px 2px #16482c;
+}
+.g-ball > svg {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  width: 36px;
+  animation: g-lift 1.05s ease-in both;
+  pointer-events: none;
+}
+.g-orb.launch {
+  opacity: 0.5;
+}
+@keyframes g-lift {
+  0% {
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-660px);
+    opacity: 0;
+  }
+}
+
+.g-ball aside {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: #f8f8f8;
+  box-shadow: 0 3px 14px #0006;
+  width: 296px;
+  height: min(466px, calc(100vh - 48px));
+  z-index: 1;
+  overflow: auto;
+}
+.g-ball header {
+  position: relative;
+  background: #21ae79;
+  color: white;
+  min-height: 157px;
+  padding: 37px 20px 0;
+}
+.g-ball header b {
+  font: bold 60px Arial;
+}
+.g-ball header small {
+  font-size: 20px;
+  vertical-align: super;
+}
+.g-ball header div {
+  font-size: 12px;
+  margin-top: 6px;
+}
+.g-ball aside p {
+  padding: 6px 10px;
+  font-weight: bold;
+  background: #fff;
+}
+.g-ball section {
+  padding: 6px 15px;
+  flex: 1;
+  overflow: auto;
+}
+.g-ball section div {
+  display: flex;
+  white-space: nowrap;
+  overflow: hidden;
+  gap: 7px;
+  align-items: center;
+  height: 26px;
+}
+.g-ball section img {
+  width: 16px;
+  height: 16px;
+}
+.g-ball footer {
+  position: relative;
+  height: 40px;
+  background: #e9ecef;
+  border-top: 1px solid #d3d4d4;
+  flex: none;
+}
+.g-rate {
+  position: absolute;
+  left: 28px;
+  top: 8px;
+  background: linear-gradient(#fff, #dcdcdc);
+  height: 32px;
+  width: 76px;
+  border-radius: 16px;
+  box-shadow: 1px 1px 4px #0005;
+  font: 10px/14px Arial;
+  color: #222;
+  text-align: right;
+  padding-right: 7px;
+}
+.g-rate span {
+  display: block;
+}
+.g-rate span::before {
+  content: "↑";
+  position: absolute;
+  left: 23px;
+  color: #b64f13;
+  font-weight: bold;
+}
+.g-rate span + span::before {
+  content: "↓";
+  color: #169255;
+}
+.g-title {
+  container-type: inline-size;
+}
+.g-title .win7-caption-host {
+  transform-origin: top right;
+  transform: scale(calc(100cqw / 920px));
+}
