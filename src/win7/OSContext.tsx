@@ -137,6 +137,7 @@ export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
     canMaximize: true,
     singleton: true,
   },
+  guard: { title: '360安全卫士', icon: '/guard/guard.png', width: 954, height: 614, minWidth: 540, minHeight: 375, singleton: true },
   snipping: {
     title: '截图工具',
     icon: WIN7_ICONS.snipping,

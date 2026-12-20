@@ -9,6 +9,7 @@ export type AppId =
   | 'paint'
   | 'wmp'
   | 'photoviewer'
+  | 'guard'
   | 'snipping'
   | 'minesweeper'
   | 'controlpanel'

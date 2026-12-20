@@ -1,0 +1,414 @@
+.win7-aero-window:has(> .g-title) {
+  background: white !important;
+  border-radius: 2px;
+  border: 1px solid #3d8a63;
+  box-shadow: 0 3px 20px #0005;
+}
+.win7-aero-window > .g-title,
+.g-main nav {
+  background: #19c85e;
+  color: white;
+}
+.win7-aero-window > .g-title {
+  height: 26px !important;
+  padding: 0 5px 0 9px !important;
+  align-items: center;
+}
+.g-title span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+}
+.g-title img {
+  width: 16px;
+}
+.g-title .win7-no-drag button {
+  width: 27px;
+  font-size: 16px;
+}
+.g-title .win7-caption-host button {
+  background: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  width: 27px !important;
+  height: 22px !important;
+  filter: brightness(3);
+}
+.g-title .win7-caption-host button:hover,
+.g-title .win7-no-drag button:hover {
+  background: #0002 !important;
+}
+.g-title + .win7-aero-body {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.g-main {
+  background: white;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  font:
+    13px "Microsoft YaHei",
+    sans-serif;
+  color: #555;
+  overflow: auto;
+}
+.g-title.g-blue,
+.g-main.g-blue nav {
+  background: #119cce;
+}
+.g-main nav,
+.g-main footer,
+.g-tools {
+  display: flex;
+  text-align: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+.g-main nav {
+  height: 90px;
+  padding: 0 12px;
+}
+.g-main nav button {
+  height: 100%;
+  flex: 1;
+  min-width: 55px;
+  white-space: nowrap;
+}
+.g-main nav button.on,
+.g-main nav button:hover {
+  background: linear-gradient(transparent, #00832e45);
+}
+.g-main i {
+  display: block;
+  margin: 3px auto 14px;
+  width: 30px;
+  height: 30px;
+  background: url(/guard/strip.png);
+  border-radius: 50%;
+  transform: scale(1.39);
+}
+.g-main nav strong {
+  font:
+    32px "Segoe UI Light",
+    sans-serif;
+  width: 15%;
+}
+.g-main .g-search {
+  text-align: right;
+  height: 34px;
+  padding: 9px 9px 0;
+}
+.g-search input {
+  border: 1px solid #ddd;
+  border-radius: 15px;
+  width: 89px;
+  padding: 1px 9px;
+  font-size: 12px;
+}
+.g-main section {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8%;
+  min-height: 218px;
+  padding-bottom: 28px;
+}
+.g-radar {
+  position: relative;
+  flex-shrink: 0;
+  width: 184px;
+  height: 184px;
+  border-radius: 50%;
+  border: 1px solid #49e299;
+  padding: 6px;
+  box-shadow: 0 15px 55px #44df8033;
+}
+.g-radar:after,
+.g-radar:before {
+  position: absolute;
+  content: "";
+  inset: -7px;
+  border: 3px solid transparent;
+  border-left-color: #51d985;
+  border-right-color: #51d985;
+  border-radius: 50%;
+  transform: rotate(30deg);
+}
+.g-radar:before {
+  inset: -16px;
+  border: 3px dotted #7deeb256;
+}
+.g-radar.scan:after {
+  animation: g-turn 2.4s linear infinite;
+}
+@keyframes g-turn {
+  to {
+    transform: rotate(390deg);
+  }
+}
+.g-radar > div {
+  border-radius: 50%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: white;
+  font: 40px "Segoe UI";
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, #fff2 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(#ffffff26 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #47e99b, #03cd65 54%, #75ef6a);
+  box-shadow: inset 0 1px 9px #fff7;
+}
+.g-radar svg {
+  width: 100%;
+  filter: drop-shadow(0 0 4px white);
+}
+.g-main article {
+  width: 48%;
+}
+.g-main h2 {
+  font:
+    300 clamp(20px, 2vw, 30px)/1.4 "Microsoft YaHei",
+    sans-serif;
+  color: #555;
+}
+.g-main article p {
+  color: #999;
+  margin: 6px 0 28px;
+}
+.g-action {
+  background: linear-gradient(#22db64, #00c957);
+  color: white;
+  border-radius: 32px;
+  min-width: 200px;
+  padding: 11px 24px;
+  font-size: 23px;
+  box-shadow: 0 4px 14px #00c65d40;
+  margin-right: 10px;
+}
+.g-action:hover {
+  filter: brightness(1.08);
+}
+.g-action:active {
+  filter: brightness(0.94);
+}
+.g-main footer {
+  min-height: 98px;
+  border-top: 1px solid #f1f1f1;
+  justify-content: space-evenly;
+  font-size: 12px;
+  color: #777;
+}
+.g-main footer button:nth-child(4) {
+  margin-right: 8%;
+}
+.g-main footer button:hover,
+.g-tools button:hover {
+  color: #14b94e;
+  background: #f0fff5;
+}
+.g-main footer img,
+.g-tools img {
+  margin: 0 auto 5px;
+}
+.g-tools {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.g-tools button {
+  padding: 22px;
+}
+.g-results {
+  flex: 1;
+  overflow: auto;
+  padding: 0 9% 8px;
+}
+.g-results p {
+  display: flex;
+  gap: 9px;
+  border-bottom: 1px solid #eee;
+  padding: 7px 0;
+}
+.g-results b {
+  color: #1ccc61;
+}
+.g-results span {
+  margin-left: auto;
+}
+.g-results .g-action {
+  font-size: 16px;
+  margin-top: 12px;
+  min-width: 134px;
+}
+.g-ball {
+  position: fixed;
+  z-index: 6600;
+  font:
+    12px "Microsoft YaHei",
+    sans-serif;
+  color: #444;
+  touch-action: none;
+}
+.g-orb {
+  width: 52px;
+  height: 52px;
+  border: 2px solid #ffffffd4;
+  border-radius: 50%;
+  position: relative;
+  color: white;
+  overflow: hidden;
+  background: linear-gradient(#005238cf, #2cb580b0);
+  box-shadow:
+    0 1px 4px #0009,
+    inset 0 0 5px #0006,
+    0 0 10px #58ffb067;
+  cursor: move;
+  display: grid;
+  place-items: center;
+}
+.g-orb i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(#12c169, #64e863d9);
+  border-top: 1px solid #fff8;
+  transition: height 0.5s;
+}
+.g-orb.busy {
+  background: #8c3804cb;
+}
+.g-orb.busy i {
+  background: linear-gradient(#ff7b14, #ff9a3ded);
+}
+.g-orb:after {
+  content: "";
+  position: absolute;
+  inset: 1px 4px 51%;
+  border-radius: 50%;
+  background: linear-gradient(#ffffffe0, #fff0);
+}
+.g-orb span {
+  position: relative;
+  font: 16px Arial;
+  text-shadow: 0 1px 2px #16482c;
+}
+.g-ball > svg {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  width: 36px;
+  animation: g-lift 1.05s ease-in both;
+  pointer-events: none;
+}
+.g-orb.launch {
+  opacity: 0.5;
+}
+@keyframes g-lift {
+  0% {
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-660px);
+    opacity: 0;
+  }
+}
+.g-ball aside {
+  position: absolute;
+  background: white;
+  box-shadow: 0 3px 14px #0006;
+  width: 246px;
+}
+.g-ball header {
+  padding: 8px 12px;
+  background: linear-gradient(135deg, #10ba95, #05ae71);
+  color: white;
+}
+.g-ball header button {
+  float: right;
+}
+.g-ball header button:nth-of-type(2) {
+  background: white;
+  color: #05a97b;
+  border-radius: 3px;
+  padding: 4px 12px;
+  margin-top: 9px;
+}
+.g-ball header b {
+  font: 36px Arial;
+}
+.g-ball header div {
+  font-size: 11px;
+}
+.g-ball aside p,
+.g-ball section {
+  padding: 6px 10px;
+}
+.g-ball section {
+  max-height: 96px;
+  overflow: auto;
+}
+.g-ball section div {
+  display: flex;
+  white-space: nowrap;
+  overflow: hidden;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.g-ball section img {
+  width: 16px;
+  height: 16px;
+}
+.g-ball aside > button {
+  width: 50%;
+  padding: 7px;
+  background: #f0f2f2;
+  color: #049675;
+}
+.g-title .win7-caption-host .title-bar-controls {
+  border: none !important;
+  box-shadow: none !important;
+  background: none !important;
+}
+.g-title .win7-caption-host .title-bar-controls button::before {
+  position: static !important;
+  display: block !important;
+  color: white !important;
+  font: 16px/20px Arial !important;
+  opacity: 1 !important;
+  background: none !important;
+  box-shadow: none !important;
+  content: "−" !important;
+}
+.g-title
+  .win7-caption-host
+  .title-bar-controls
+  button[aria-label="Maximize"]::before {
+  content: "□" !important;
+}
+.g-title
+  .win7-caption-host
+  .title-bar-controls
+  button[aria-label="Restore"]::before {
+  content: "❐" !important;
+}
+.g-title
+  .win7-caption-host
+  .title-bar-controls
+  button[aria-label="Close"]::before {
+  content: "×" !important;
+}
+.g-title .win7-caption-host .title-bar-controls button::after {
+  display: none !important;
+}

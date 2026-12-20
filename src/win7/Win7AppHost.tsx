@@ -8,6 +8,7 @@ import { ExplorerApp } from './apps/ExplorerApp';
 import { NotepadApp } from './apps/NotepadApp';
 import { CalculatorApp } from './apps/CalculatorApp';
 import { CmdApp } from './apps/CmdApp';
+import { Guard, GuardBall } from './apps/safe';
 import { PaintApp } from './apps/PaintApp';
 import { MediaPlayerApp } from './apps/MediaPlayerApp';
 import { PhotoViewerApp } from './apps/PhotoViewerApp';
@@ -39,10 +40,12 @@ export const Win7AppHost: React.FC = () => {
 
   return (
     <>
+      <GuardBall />
       {windows.map(win => {
         if (win.appId === 'chrome') {
           return <ChromeWindowApp key={win.id} win={win} />;
         }
+        if (win.appId === 'guard') return <Guard key={win.id} win={win} />;
         if (win.appId === 'explorer') {
           return <ExplorerApp key={win.id} win={win} />;
         }
