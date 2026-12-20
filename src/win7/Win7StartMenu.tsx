@@ -144,7 +144,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
   const pinnedApps=pinnedList.filter(a=>!removed.includes(a.id))
   const allProgramApps=fullList.filter(a=>!removed.includes(a.id))
   const accessoryItems = [
-    {name:'屏幕键盘',icon:'/edition/233.png',action:()=>openApp('osk')},
+    {name:'屏幕键盘',icon:'/edition/shell/osk.png',action:()=>openApp('osk')},
     { name: '记事本', icon: WIN7_ICONS.notepad, action: () => openApp('notepad') },
     { name: '写字板', icon: WIN7_ICONS.wordpad, action: () => openApp('wordpad') },
     { name: '计算器', icon: WIN7_ICONS.calc, action: () => openApp('calc') },

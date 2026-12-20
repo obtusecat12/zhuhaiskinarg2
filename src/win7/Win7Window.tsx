@@ -246,7 +246,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
   return (
     <div
       ref={windowRef}
-      className={`win7-aero-window win7-managed-window ${isActive ? 'active' : ''} ${win.isMinimized ? 'win7-minimized' : ''} ${win.isMaximized ? 'win7-maximized' : ''} ${isInteracting ? 'win7-no-transition' : ''} ${!settings.glassTransparency ? 'win7-no-glass' : ''} ${win.customTitleBar ? 'win7-chrome-window' : ''}`}
+      data-program={win.appId} className={`win7-aero-window win7-managed-window ${isActive ? 'active' : ''} ${win.isMinimized ? 'win7-minimized' : ''} ${win.isMaximized ? 'win7-maximized' : ''} ${isInteracting ? 'win7-no-transition' : ''} ${!settings.glassTransparency ? 'win7-no-glass' : ''} ${win.customTitleBar ? 'win7-chrome-window' : ''}`}
       style={{
         left: win.isMaximized ? 0 : win.x,
         top: win.isMaximized ? 0 : win.y,
@@ -295,6 +295,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
                   minimizeWindow(win.id);
                 }}
               />
+              {win.appId === "osk" && !win.canMaximize && <button aria-label="Maximize" disabled />}
               {win.canMaximize && (
                 <button
                   type="button"

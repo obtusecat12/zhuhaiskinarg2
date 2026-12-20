@@ -1,6 +1,7 @@
+import {ExtractDialog} from "../FileDialogs";
 import { Destination } from "../Destination";
 import { Disk, freeName } from "../../cmd/files";
-import { extract, writeFile } from "../../storage";
+import { writeFile } from "../../storage";
 import { openBundledFile } from "../../keepsakes";
 import React, { useRef, useState, useEffect } from "react";
 import type { Entry } from "./archive.worker";
@@ -489,7 +490,8 @@ export function WinRAR({ win }: { win: WinWindow }) {
               " 字节"}
         </footer>
       )}
-      {dialog && (
+      {dialog==="解压到"&&<ExtractDialog id={folderId} change={dest} sub={sub} entries={chosen} close={()=>setDialog("")} done={()=>reset()}/>}
+      {dialog && dialog!=="解压到" && (
         <div className="rar-cover">
           <div className="rar-box">
             <strong>
@@ -584,42 +586,6 @@ export function WinRAR({ win }: { win: WinWindow }) {
                     是
                   </button>
                 </>
-              ) : dialog === "解压到" ? (
-                <div style={{ width: 324, maxWidth: "100%" }}>
-                  <Destination id={folderId} change={dest} />
-                  子文件夹{" "}
-                  <input
-                    aria-label="子文件夹"
-                    value={sub}
-                    onChange={(e) => setSub(e.target.value)}
-                  />
-                  <p>
-                    共 {chosen.length}{" "}
-                    个文件。同名时自动重命名。留空直接解压到目标位置。
-                  </p>
-                  <button
-                    onClick={() => {
-                      try {
-                        const { nodes, base } = extract(
-                          vfs,
-                          folderId,
-                          sub,
-                          chosen,
-                        );
-                        commitFiles(nodes);
-                        reset();
-                        openApp("explorer", {
-                          folderId: base.id,
-                          title: base.name,
-                        });
-                      } catch (e) {
-                        notify(String(e));
-                      }
-                    }}
-                  >
-                    确定
-                  </button>
-                </div>
               ) : dialog === "信息" ? (
                 <p>
                   {archive || current?.name}　{visible.length} 项，

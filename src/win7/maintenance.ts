@@ -1,10 +1,10 @@
 import type { VfsNode } from "./types";
 import type { SystemData } from "./admin/model";
 export const tools = [
-  ["update", "Windows Update", "062", "wuapp", 805, 565],
+  ["update", "Windows Update", "shell/icon", "wuapp", 800, 600],
   ["firewall", "Windows 防火墙", "068", "firewall.cpl", 825, 604],
-  ["programs", "程序和功能", "079", "appwiz.cpl", 920, 566],
-  ["osk", "屏幕键盘", "233", "osk", 810, 267],
+  ["programs", "程序和功能", "079", "appwiz.cpl", 984, 612],
+  ["osk", "屏幕键盘", "shell/osk", "osk", 828, 236],
 ] as const;
 export type ToolID = (typeof tools)[number][0];
 export const utilities = tools.map(
@@ -22,7 +22,10 @@ export function initialMaintenance() {
   return {
     removed: [] as string[],
     shortcuts: [] as VfsNode[],
+    extractPrefs: undefined as import("./storage").Extraction | undefined,
     checked: false,
+    checkedAt: "",
+    silent: [] as string[],
     updates: [] as string[],
     history: [] as string[],
     pending: false,

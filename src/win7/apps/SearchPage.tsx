@@ -33,6 +33,7 @@ export function SearchPage({
   const [term, set] = useState(p?.q ?? ""),
     [suggest, focus] = useState(false),
     [preview, view] = useState<(typeof pages)[number]>();
+  const [menu, show] = useState("");
   const denied = blocked(system, browser);
   if (!p || !settings.wifiConnected || denied)
     return (
@@ -115,37 +116,61 @@ export function SearchPage({
     >
       {front && (
         <nav>
-          {(bd
-            ? ["新闻", "视频", "图片", "地图", "文库", "贴吧"]
-            : ["Gmail", "图片"]
-          ).map((t) => (
-            <a
-              key={t}
-              onClick={() =>
-                search(
-                  (
-                    {
-                      新闻: "2016",
-                      视频: "游戏",
-                      地图: "风景",
-                      文库: "WPS",
-                      贴吧: "猫",
-                      Gmail: "QQ",
-                    } as Record<string, string>
-                  )[t] || "",
-                  t === "图片",
-                )
-              }
-            >
-              {t}
-            </a>
-          ))}
+          {bd ? (
+            Object.entries({
+              新闻: "2016",
+              hao123: "软件下载",
+              地图: "风景",
+              视频: "游戏",
+              贴吧: "猫",
+              学术: "WPS",
+            }).map(([t, key]) => (
+              <a key={t} onClick={() => search(key, false)}>
+                {t}
+              </a>
+            ))
+          ) : (
+            <>
+              <a onClick={() => search("QQ", false)}>Gmail</a>
+              <a onClick={() => search("", true)}>图片</a>
+              <a
+                title="Google 应用"
+                className="retro-apps"
+                onClick={() => show(menu ? "" : "应用")}
+              />
+            </>
+          )}
           <a
-            className="retro-more"
-            onClick={() => go(home(bd ? "google" : "baidu"))}
+            className={bd ? "light" : "retro-more"}
+            onClick={() =>
+              notify(bd ? "百度" : "Google", "当前无法连接到登录服务器。")
+            }
           >
-            {bd ? "Google" : "百度"}
+            登录
           </a>
+          {bd && (
+            <>
+              <a className="light" onClick={() => show(menu ? "" : "设置")}>
+                设置
+              </a>
+              <a
+                className="retro-more"
+                onClick={() => show(menu ? "" : "产品")}
+              >
+                更多产品
+              </a>
+            </>
+          )}
+          {menu && (
+            <div className="retro-products">
+              <a onClick={() => search("", true)}>图片</a>
+              <a onClick={() => search("风景")}>地图</a>
+              <a onClick={() => search("天气")}>天气</a>
+              <a onClick={() => go(home(bd ? "google" : "baidu"))}>
+                {bd ? "Google" : "百度"}
+              </a>
+            </div>
+          )}
         </nav>
       )}
       <header>
@@ -171,6 +196,15 @@ export function SearchPage({
                 if (e.key === "Escape") focus(false);
               }}
             />
+            <img
+              className="retro-voice"
+              src={"/edition/shell/" + (bd ? "camera" : "mic") + ".png"}
+              alt=""
+              title={bd ? "按图片搜索" : "按语音搜索"}
+              onClick={() =>
+                bd ? search(term, true) : notify("Google", "未检测到麦克风。")
+              }
+            />
             {suggest && tips.length > 0 && (
               <div className="retro-tips">
                 {tips.map((t) => (
@@ -188,7 +222,13 @@ export function SearchPage({
             )}
           </div>
           <button type="submit">
-            {bd ? "百度一下" : front ? "Google 搜索" : "搜索"}
+            {bd ? (
+              "百度一下"
+            ) : front ? (
+              "Google 搜索"
+            ) : (
+              <span className="retro-lens" aria-label="搜索" />
+            )}
           </button>
           {!bd && front && (
             <button
@@ -207,9 +247,28 @@ export function SearchPage({
       </header>
       {front ? (
         <footer>
-          {bd
-            ? "把百度设为主页　　 关于百度　　 About Baidu　　 ©2016 Baidu"
-            : "广告　　 商务　　 Google 大全　　　　　　　　　　 隐私权　　 条款　　 设置"}
+          {bd ? (
+            <>
+              <img src="/edition/shell/qr.png" alt="手机百度" />
+              <b>手机百度</b>
+              <div>
+                <u>把百度设为主页</u>　　<u>关于百度</u>　　<u>About Baidu</u>
+                　　<u>百度推广</u>
+              </div>
+              <div>
+                ©2016 Baidu　<u>使用百度前必读</u>　<u>意见反馈</u>
+                　京ICP证030173号　　京公网安备11000002000001号
+              </div>
+            </>
+          ) : (
+            <>
+              <span>广告　　 商务　　 Google 大全</span>
+              <span>
+                隐私权　　 条款　　{" "}
+                <a onClick={() => show(menu ? "" : "应用")}>设置</a>
+              </span>
+            </>
+          )}
         </footer>
       ) : (
         <>
@@ -227,6 +286,24 @@ export function SearchPage({
             <a onClick={() => search("壁纸", false)}>更多 ▾</a>
             <span>搜索工具</span>
           </div>
+          {!images && !detail && found.length > 0 && (
+            <aside className="retro-related">
+              <strong>{bd ? "相关图片" : q + "的图片搜索结果"}</strong>
+              <div>
+                {found.slice(0, 4).map((x) => (
+                  <img key={x.id} src={x.src} onClick={() => view(x)} />
+                ))}
+              </div>
+              <a onClick={() => search(q, true)}>更多{q}图片 ›</a>
+              <strong>{bd ? "搜索热点" : "相关搜索"}</strong>
+              {hot.slice(0, 6).map((v, i) => (
+                <p key={i}>
+                  <i>{i + 1}</i>
+                  <a onClick={() => search(v, false)}>{v}</a>
+                </p>
+              ))}
+            </aside>
+          )}
           <article className={images ? "photo-results" : ""}>
             {detail ? (
               <>
@@ -272,7 +349,17 @@ export function SearchPage({
                           <div className="retro-domain">{x.domain}/　▾</div>
                         )}
                         <div>
-                          2016年12月{(Number(x.id) % 12) + 1}日 - {x.body}
+                          <span className="retro-date">
+                            2016年12月{(Number(x.id) % 12) + 1}日 -{" "}
+                          </span>
+                          {q
+                            ? x.body.split(q).map((part, i) => (
+                                <React.Fragment key={i}>
+                                  {i > 0 && <em>{q}</em>}
+                                  {part}
+                                </React.Fragment>
+                              ))
+                            : x.body}
                         </div>
                         {bd && (
                           <div className="retro-domain">

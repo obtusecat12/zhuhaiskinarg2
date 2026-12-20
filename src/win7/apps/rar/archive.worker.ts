@@ -6,6 +6,7 @@ export interface Entry {
   data: Uint8Array;
   crc?: string;
   packed?: number;
+  modified?: string;
 }
 const MAX = 48 * 1024 * 1024;
 function crc(data: Uint8Array) {
@@ -45,6 +46,7 @@ async function run({ file, entries, level, password }) {
           name: f.fileHeader.name,
           data: f.extraction,
           packed: f.fileHeader.packSize,
+          modified: f.fileHeader.time?.slice(0, 16).replaceAll("-", "/"),
         });
   } else {
     const headers = new Map<string, number>();
@@ -61,6 +63,7 @@ async function run({ file, entries, level, password }) {
     while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
     if (end < 0) throw Error("压缩文件已损坏");
     let offset = view.getUint32(end + 16, true);
+    const dates = new Map<string, string>();
     const checks = new Map<string, number>();
     for (let i = 0; i < count; i++) {
       if (view.getUint32(offset, true) !== 0x02014b50)
@@ -69,6 +72,20 @@ async function run({ file, entries, level, password }) {
       const name = new TextDecoder().decode(
         new Uint8Array(data, offset + 46, len),
       );
+      const date = view.getUint16(offset + 14, true),
+        time = view.getUint16(offset + 12, true);
+      const pair = (v: number) => String(v).padStart(2, "0");
+      if (date)
+        dates.set(
+          name,
+          [1980 + (date >> 9), pair((date >> 5) & 15), pair(date & 31)].join(
+            "/",
+          ) +
+            " " +
+            pair(time >> 11) +
+            ":" +
+            pair((time >> 5) & 63),
+        );
       checks.set(name, view.getUint32(offset + 16, true));
       offset +=
         46 +
@@ -84,6 +101,7 @@ async function run({ file, entries, level, password }) {
         name,
         data: bytes,
         packed: headers.get(name),
+        modified: dates.get(name),
         crc: n.toString(16).padStart(8, "0").toUpperCase(),
       });
     }

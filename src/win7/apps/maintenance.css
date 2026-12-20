@@ -1,109 +1,343 @@
-.m7 {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  background: white;
-  color: #172331;
-  font:
-    12px/1.6 "Microsoft YaHei",
-    sans-serif;
-  position: relative;
+:is(
+    [data-program="firewall"],
+    [data-program="update"],
+    [data-program="programs"]
+  )
+  .win7-aero-title-text {
+  visibility: hidden;
 }
-.m7 aside {
+.m7-address {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 2px 0 0 2px;
+  font:
+    12px "Microsoft YaHei",
+    sans-serif;
+}
+.m7-address small {
+  font: 8px Arial;
+  padding: 0 3px 0 0;
+}
+.m7-address .win7-breadcrumb-bar {
+  gap: 4px;
+  padding: 0 0 0 2px;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+.m7-address .win7-breadcrumb-bar button {
+  padding: 2px 4px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.m7-address .win7-breadcrumb-bar img:last-child {
+  margin-left: auto;
+}
+.m7-address input {
+  min-width: 0;
+  flex: 1;
+  outline: 0;
+}
+.m7-address input::placeholder {
+  color: #717171;
+  font-style: italic;
+}
+.m7-root {
+  background: white;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  flex: 0 0 184px;
-  padding: 17px 14px 22px 25px;
-  background: linear-gradient(105deg, #edf3fc, #f8faff 89%, #e8eff9);
-  border-right: 1px solid #d2dfed;
-  overflow: auto;
+  height: 100%;
+  color: #000;
+  font:
+    12px/17px "Microsoft YaHei",
+    "Segoe UI",
+    sans-serif;
+}
+.m7-menubar {
+  height: 21px;
+  flex-shrink: 0;
+  padding-left: 4px;
+  background: linear-gradient(#fff, #e6eaf5 48%, #d4d9ed 52%, #e6eaf3);
+  border-bottom: 1px solid #b4bdcf;
+  line-height: 20px;
+}
+.m7-menuitem {
+  display: inline-block;
+  padding: 0 7px;
+  position: relative;
+  cursor: default;
+}
+.m7-menuitem:hover,
+.m7-address .win7-breadcrumb-bar button:hover,
+.m7-tools a:hover {
+  background: #dbedff;
+  box-shadow: inset 0 0 0 1px #99bde3;
+  border-radius: 2px;
+}
+.m7-popup {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 100%;
+  background: linear-gradient(
+    to right,
+    #f3f3f3 25px,
+    #ddd 25px,
+    #fff 26px,
+    #f3f3f3 27px
+  );
+  padding: 3px;
+  width: 165px;
+  border: 1px solid #aaa;
+  box-shadow: 2px 3px 5px #0005;
+}
+.m7-root .m7-popup a {
+  display: block;
+  color: black;
+  padding-left: 30px;
+  line-height: 23px;
+}
+.m7-popup a:hover {
+  background: #bcdfff77;
+}
+.m7 {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
 }
 .m7 a {
-  color: #0066be;
+  color: #0066bf;
   cursor: pointer;
-}
-.m7 aside a {
-  display: block;
 }
 .m7 a:hover {
   text-decoration: underline;
-  color: #2693ff;
+  color: #368bde;
+}
+.m7 aside {
+  flex: 0 0 200px;
+  padding: 15px 9px 19px 28px;
+  background: #e7f0fb url(/edition/shell/sidebar.png) no-repeat;
+  background-size: 100% 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.m7 aside a {
+  display: block;
+  color: #003399;
+}
+.m7-home {
+  margin-bottom: 11px;
+}
+.m7-shield {
+  position: relative;
+}
+.m7-shield img {
+  position: absolute;
+  left: -23px;
+  width: 16px;
+  height: 16px;
+}
+.m7-see {
+  display: grid;
+  gap: 8px;
+  color: #777;
+  margin-top: auto;
+  padding-top: 23px;
 }
 .m7 main {
-  padding: 19px 23px;
   flex: 1;
+  padding: 19px 23px;
   overflow: auto;
   min-width: 0;
+}
+.m7-help {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+}
+.m7-help:hover {
+  filter: brightness(1.25);
 }
 .m7 h2,
 .m7 h3 {
   font:
-    normal 16px/1.6 "Microsoft YaHei",
+    normal 16px/24px "Microsoft YaHei",
     sans-serif;
   color: #003399;
-  margin-bottom: 10px;
-}
-.m7 h3 {
-  font-size: 15px;
+  margin: 0 0 13px;
 }
 .m7 p {
   margin: 10px 0;
 }
-.m7-banner,
-.m7-profile {
-  border: 1px solid #c6d2de;
-  border-left: 7px solid;
-  box-shadow: 0 1px 1px #eee;
-  margin: 18px 0;
-  background: linear-gradient(#fcfdff, #f3f7fd);
+.update .m7 main {
+  padding: 18px 27px 20px 51px;
+}
+.update .m7 h2 {
+  margin-bottom: 28px;
 }
 .m7-banner {
   display: flex;
+  border: 1px solid #ccc;
+  min-height: 103px;
+  box-shadow: inset 0 0 1px #ddd;
+  padding: 11px 13px;
+  gap: 5px;
   align-items: flex-start;
-  gap: 14px;
-  padding: 18px;
+}
+.m7-banner img {
+  width: 48px;
+  height: 50px;
+  object-fit: contain;
 }
 .m7-banner > div {
   flex: 1;
 }
+.m7-banner h3 {
+  margin: 0 0 3px;
+}
 .m7-banner button {
   float: right;
+  margin-top: 4px;
 }
-.m7-profile > div {
+.m7-progress {
+  width: 55%;
+  max-width: 208px;
+  border: 1px solid #aaa;
+  background: linear-gradient(#eee, #eee 45%, #ccc 50%, #dedede);
+  box-shadow: inset 0 1px 3px #0002;
+  height: 14px;
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.m7-progress:after {
+  content: "";
+  display: block;
+  width: 65px;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #22ce4499,
+    #00af20cc,
+    #26c93f77,
+    transparent
+  );
+  animation: m7-check 1.15s linear infinite;
+}
+@keyframes m7-check {
+  from {
+    transform: translateX(-65px);
+  }
+  to {
+    transform: translateX(210px);
+  }
+}
+.m7-info {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 124px 1fr;
+  line-height: 20px;
+}
+.m7-more {
+  margin: 15px 7px 0 0;
+  padding: 11px;
+  border-radius: 6px;
+  border: 1px solid #97ccfe;
+  box-shadow: 3px 2px 7px #c2d6e6;
+}
+.m7-profile {
+  border: 1px solid #b7b9e7;
+  margin-top: 7px;
+}
+.m7-summary {
   display: flex;
-  align-items: center;
   gap: 8px;
-  background: linear-gradient(#fff, #e5eef9);
-  border-bottom: 1px solid #d7dfe8;
-  font-size: 13px;
-  color: #10386e;
-  padding: 5px 13px;
+  align-items: center;
+  padding-right: 6px;
+  min-height: 32px;
+  font-size: 16px;
+  color: #003399;
+  cursor: default;
 }
-.m7-profile p {
-  padding-left: 38px;
-  line-height: 2.1;
+.m7-summary:before {
+  content: "";
+  align-self: stretch;
+  width: 20px;
+  background: linear-gradient(#176d13, #45bb37);
+}
+.m7-summary.off:before {
+  background: linear-gradient(#af0c0c, #ed5044);
+}
+.m7-summary:hover {
+  background: #f1f8ff;
+}
+.m7-summary span {
+  margin-left: auto;
+}
+.m7-network,
+.m7-toggle {
+  padding: 9px;
+  border-top: 1px solid #b7b9e7;
+}
+.m7-facts {
+  border-top: 1px solid #b7b9e7;
+  display: grid;
+  grid-template-columns: 43% 1fr;
+  gap: 9px;
+  padding: 10px 8px;
+}
+.m7-facts img {
+  display: inline-block;
+  height: 20px;
 }
 .m7 table {
   border-collapse: collapse;
   width: 100%;
+  white-space: nowrap;
   font:
-    12px/21px "Segoe UI",
+    12px/20px "Segoe UI",
     "Microsoft YaHei",
     sans-serif;
-  white-space: nowrap;
   text-align: left;
 }
 .m7 th,
 .m7 td {
   padding: 0 6px;
   font-weight: 400;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .m7 th {
-  color: #425a77;
+  line-height: 23px;
+  color: #415a74;
   border-right: 1px solid #d2dce8;
   border-bottom: 1px solid #dae4ed;
   background: linear-gradient(white, #f4f7fb);
+  position: sticky;
+  top: 0;
+}
+.m7 th[aria-sort]:hover {
+  background: #d8eeff;
+}
+.m7 th[aria-sort="descending"]:after,
+.m7 th[aria-sort="ascending"]:after {
+  position: absolute;
+  content: "";
+  border-top: 4px solid #7094b4;
+  border-inline: 4px solid transparent;
+  top: 1px;
+  left: 50%;
+}
+.m7 th[aria-sort="ascending"]:after {
+  transform: rotate(180deg);
 }
 .m7 td img {
   display: inline-block;
@@ -116,29 +350,93 @@
 .m7 tbody tr.picked {
   background: linear-gradient(#e9f5ff, #cfebff);
   outline: 1px solid #85bee9;
+  outline-offset: -1px;
 }
-.m7-tools,
-.m7-details {
-  background: linear-gradient(#f4f9ff, #dae8f8);
-  padding: 5px 10px;
-  color: #18375c;
-  height: 34px;
-  border: 1px solid #c7d7eb;
+.m7 main.m7-programs {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
 }
-.m7-tools input {
-  float: right;
+.programs .m7 aside {
+  flex-basis: 198px;
+}
+.m7-description {
+  padding: 18px 28px 9px;
+}
+.m7-description h2 {
+  margin-bottom: 11px;
+}
+.m7-tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  flex-shrink: 0;
+  background: linear-gradient(#f5faff, #e5effc 48%, #d9e7f8 50%, #e4eefe);
+  border-block: 1px solid #c0cddd;
+  padding-left: 7px;
+  color: #173454;
+}
+.m7-tools a,
+.m7-tools .m7-menuitem {
+  color: #172e49;
+  padding: 3px 10px;
+}
+.m7-tools img {
+  margin-left: auto;
+  margin-right: 8px;
+  cursor: pointer;
+}
+.m7-tools .m7-help {
+  position: static;
+  margin: 0 13px 0 6px;
 }
 .m7-list {
-  margin: 16px -23px 0;
-  min-height: calc(100% - 130px);
+  min-height: 0;
+  flex: 1;
   overflow: auto;
 }
+.m7-list table {
+  table-layout: fixed;
+  min-width: 653px;
+}
+.m7-list th:nth-child(1) {
+  width: 33%;
+}
+.m7-list th:nth-child(2) {
+  width: 24%;
+}
+.m7-list th:nth-child(3) {
+  width: 14%;
+}
+.m7-list th:nth-child(4) {
+  width: 12%;
+}
+.m7-list td:nth-child(4) {
+  text-align: right;
+}
+.m7-list .large td {
+  height: 32px;
+}
+.m7-list .large img {
+  width: 24px;
+  height: 24px;
+}
 .m7-details {
-  margin: 0 -23px -19px;
   display: flex;
-  gap: 12px;
+  gap: 13px;
   align-items: center;
-  height: 65px;
+  background: linear-gradient(#eef2fb, #f3f6ff);
+  border-top: 1px solid #ced7e2;
+  padding: 7px 18px;
+  height: 62px;
+  color: #122d4f;
+  line-height: 21px;
+  flex-shrink: 0;
+}
+.m7-details span {
+  color: #63758a;
 }
 .m7-confirm {
   position: absolute;
@@ -149,45 +447,10 @@
 }
 .m7-confirm .window-body {
   padding: 12px;
+  text-align: right;
 }
-.osk7 {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-  background: linear-gradient(#b3d0ec, #697e95);
-  gap: 2px;
-}
-.osk7 > div {
-  flex: 1;
-  display: flex;
-  gap: 2px;
-  min-height: 0;
-}
-.osk7 button {
-  cursor: default;
-  font:
-    12px "Segoe UI",
-    sans-serif;
-  color: white;
-  border-radius: 4px;
-  box-shadow:
-    inset 0 0 0 1px #ffffff5e,
-    0 1px 2px #112135;
-  border: 1px solid #101920;
-  background: linear-gradient(#63727f, #3c4957 48%, #18242e 52%, #263340);
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  overflow: hidden;
-}
-.osk7 button:hover {
-  background: linear-gradient(#88caea, #1e78a8 50%, #154769 51%, #47c9e5);
-}
-.osk7 button:active,
-.osk7 button[aria-pressed="true"] {
-  background: linear-gradient(#3993bb, #1f6797);
-  box-shadow: inset 0 0 4px #141921;
+.m7-confirm p {
+  text-align: left;
 }
 .win7 .m7 input:is([type="checkbox"], [type="radio"]) {
   display: inline-block !important;
@@ -204,4 +467,104 @@
 }
 .m7 main > table + button {
   margin-top: 18px;
+}
+[data-program="osk"] .win7-aero-body {
+  margin: 3px 9px 9px;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+[data-program="osk"] .win7-aero-title-text {
+  margin-left: 0;
+}
+.osk7 {
+  height: 100%;
+  position: relative;
+  container-type: size;
+}
+.osk7 > button {
+  border: 0;
+  padding: 0;
+  position: absolute;
+  border-radius: 5px;
+  overflow: hidden;
+  background-image: url(/edition/shell/keys.png);
+  background-repeat: no-repeat;
+  color: white;
+  box-shadow: 0 0 0 1px #ffffff80;
+}
+.osk7 > button.substitute {
+  font:
+    clamp(12px, 8.4cqh, 23px) "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  background: linear-gradient(#434343, #292929 54%, #181818 80%, #0b0b0b);
+  border: 1px solid #090909;
+  box-shadow:
+    inset 0 0 0 1px #ffffff55,
+    0 0 0 1px #ffffff99;
+}
+.osk7 > button:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.osk7 > button:hover:after {
+  background: linear-gradient(#66c6f95e, #43b7ff44);
+  box-shadow: inset 0 0 0 2px #b7edff8f;
+}
+.osk7 > button:active:after,
+.osk7 > button[aria-pressed="true"]:after {
+  background: #1f9ad488;
+  box-shadow: inset 0 0 6px #031327;
+}
+.osk-pane {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0002;
+}
+.osk-pane > .window {
+  width: 316px;
+}
+.osk-pane .window-body {
+  padding: 12px;
+  line-height: 24px;
+}
+.update .m7-address .win7-explorer-search,
+[data-program="update"] .m7-address .win7-explorer-search {
+  width: 242px;
+}
+.m7-banner:not(:hover) .m7-cancel:not(:focus) {
+  opacity: 0;
+}
+.m7-banner h3:has(+ .m7-progress) {
+  margin: 1px 0 0;
+}
+.m7-summary::marker {
+  content: "";
+}
+.m7-summary::-webkit-details-marker {
+  display: none;
+}
+.m7-root .m7-profile summary::after {
+  display: none;
+}
+.win7 .m7 details.m7-profile {
+  margin-top: 7px;
+}
+.win7 .m7 details.m7-profile > summary.m7-summary {
+  display: flex;
+}
+.win7 .m7 details.m7-profile > summary.m7-summary::before {
+  display: block;
+  position: static;
+  border: none;
+  transform: none;
+  content: "";
+  margin: 0;
+  height: auto;
+  flex: 0 0 20px;
 }

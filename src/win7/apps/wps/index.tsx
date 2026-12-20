@@ -1,4 +1,5 @@
-import { Destination } from "../Destination";
+import type { VfsNode } from "../../types";
+import {SaveDialog} from "../FileDialogs";
 import { Disk } from "../../cmd/files";
 import { writeFile } from "../../storage";
 import { exportFile } from "../../keepsakes";
@@ -228,11 +229,20 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
         () => speak("无法载入文档。"),
       );
   }, [win.payload]);
+  const [overwrite, askOverwrite] = useState<VfsNode | undefined>();
+  const finishSave = () => {
+    askOverwrite(undefined);
+    popup("");
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body)
+        (editor.current ?? root.current)?.focus({ preventScroll: true });
+    });
+  };
   const showSave = () => {
     setDraft(filename);
     popup("另存为");
   };
-  const download = async (as = false, local = false) => {
+  const download = async (as = false, local = false, accepted?: VfsNode) => {
     if (saving.current) return;
     const origin = vfs.find((n) => n.id === bound);
     if (!as && (!origin || origin.deletedAt)) return showSave();
@@ -243,15 +253,11 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
     const full = stem + "." + extensions[mode];
     if (!stem) return speak("请填写文件名。");
     const old = new Disk(vfs, folderId).child(folderId, full);
-    if (
-      !local &&
-      old &&
-      old.id !== bound &&
-      (!as ||
-        old.type !== "document" ||
-        !window.confirm("是否替换已有文档 " + full + "？"))
-    )
-      return speak("未替换同名文件。");
+    if (!local && old && old.id !== bound) {
+      if (!as || old.type !== "document") return speak("未替换同名文件。");
+      if (accepted !== old) return askOverwrite(old);
+    }
+    askOverwrite(undefined);
     saving.current = true;
     try {
       const data = await save(
@@ -277,7 +283,8 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
       dest(folderId);
       name(stem);
       mark(false);
-      popup("");
+      if (as) finishSave();
+      else popup("");
       status("已保存 " + full);
     } catch (e) {
       speak(String(e));
@@ -822,6 +829,7 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
         className={"o-main o" + mode}
         style={theme}
         ref={root}
+        tabIndex={-1}
         onKeyDown={navigate}
         onPointerDown={() => {
           if (menu === "文件") popup("");
@@ -1107,31 +1115,15 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
             ))}
           </div>
         )}
-        {menu && menu !== "文件" && menu !== "编号" && (
+        {menu==="另存为" && <SaveDialog id={folder} change={dest} close={finishSave}
+          overwrite={overwrite?.name}
+          decision={yes=>yes ? download(true,false,overwrite) : askOverwrite(undefined)}
+          draft={draft} setDraft={setDraft} mode={mode} submit={local=>download(true,local)}/>}
+        {menu && menu !== "另存为" && menu !== "文件" && menu !== "编号" && (
           <div className="o-shade">
             <div className="o-box win7">
               <strong>{menu}</strong>
-              {menu === "另存为" ? (
-                <div style={{ width: 315, maxWidth: "100%" }}>
-                  <Destination id={folder} change={dest} />
-                  文件名{" "}
-                  <input
-                    aria-label="文件名"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") download(true);
-                    }}
-                  />{" "}
-                  .{extensions[mode]}
-                  <div style={{ marginTop: 12 }}>
-                    <button onClick={() => download(true)}>保存</button>
-                    <button onClick={() => download(true, true)}>
-                      另存到本机
-                    </button>
-                  </div>
-                </div>
-              ) : menu === "筛选" ? (
+              {menu === "筛选" ? (
                 <>
                   <label>
                     第 {column} 列包含

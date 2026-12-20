@@ -64,29 +64,68 @@ export function writeFile(
   d.update(n, patch);
   return d.byId(n.id)!;
 }
+export interface Extraction {
+  existing: "rename" | "skip" | "replace" | "ask";
+  update: "all" | "fresh" | "newer";
+  flat: boolean;
+  display: boolean;
+  keepTime: boolean;
+}
 // Work on an immutable snapshot. Only the caller publishes a successful extraction.
 export function extract(
   nodes: VfsNode[],
   folder: string,
   subfolder: string,
-  entries: { name: string; data: Uint8Array }[],
+  entries: { name: string; data: Uint8Array; modified?: string }[],
+  options?: Extraction,
 ) {
   if (!entries.length) throw Error("没有可解压的文件。");
   const d = new Disk(nodes, folder);
   let base = destination(d, folder);
   if (subfolder)
     base = d.add(base, freeName(nodes, folder, subfolder, true), "folder");
-  for (const item of entries) {
+  entriesLoop: for (const item of entries) {
     const parts = item.name.split(/[\\/]/);
     if (parts.length > 64 || !parts.every(validName))
       throw Error("无效的压缩路径：" + item.name);
     const leaf = parts.pop()!;
     let dir = base;
-    for (const part of parts) {
+    for (const part of options?.flat ? [] : parts) {
+      if (options?.update === "fresh" && !d.child(dir.id, part))
+        continue entriesLoop;
       dir = d.child(dir.id, part) ?? d.add(dir, part, "folder");
       if (dir.type !== "folder") throw Error("同名文件占用了文件夹。");
     }
-    writeFile(d, dir.id, freeName(d.nodes, dir.id, leaf), item.data);
+    const old = d.child(dir.id, leaf);
+    if (!old && options?.update === "fresh") continue;
+    if (old && options) {
+      if (options.existing === "skip") continue;
+      if (
+        options.update !== "all" &&
+        (!item.modified || old.modifiedAt >= item.modified)
+      )
+        continue;
+      if (options.existing !== "rename") {
+        if (
+          !["image", "document", "text", "binary", "archive"].includes(old.type)
+        )
+          throw Error("不能覆盖 " + old.name);
+        if (
+          options.existing === "ask" &&
+          !window.confirm("是否替换已有文件 " + leaf + "？")
+        )
+          continue;
+        d.remove(old, false);
+      }
+    }
+    const file = writeFile(
+      d,
+      dir.id,
+      freeName(d.nodes, dir.id, leaf),
+      item.data,
+    );
+    if (options?.keepTime && item.modified)
+      d.update(file, { modifiedAt: item.modified });
   }
   return { nodes: d.nodes, base };
 }

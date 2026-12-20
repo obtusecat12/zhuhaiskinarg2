@@ -126,3 +126,53 @@ test("防火墙按活动网络及服务实时生效", () => {
   s.services.find((x) => x.name === "MpsSvc")!.status = "已停止";
   assert.equal(blocked(s, "ie"), false);
 });
+test("WinRAR 覆盖策略、文件时间与不解压路径", () => {
+  const opts = {
+    flat: true,
+    display: false,
+    keepTime: true,
+    existing: "replace",
+    update: "all",
+  } as const;
+  const file = (name: string, content: string, modified: string) => ({
+    name,
+    data: new TextEncoder().encode(content),
+    modified,
+  });
+  const time = "2016/10/03 10:50";
+  const orig = extract(
+    INITIAL_VFS,
+    root,
+    "素材",
+    [file("目录/模板.txt", "初稿", time)],
+    opts,
+  );
+  const parent = orig.base.id;
+  const replace = file("其他/模板.txt", "二稿", "2016/11/01 10:00");
+  const run = (options: Parameters<typeof extract>[4], entries = [replace]) =>
+    new Disk(extract(orig.nodes, parent, "", entries, options).nodes, parent);
+  assert.equal(run(opts).path("模板.txt").content, "二稿");
+  assert.equal(
+    run({ ...opts, existing: "skip" }).path("模板.txt").content,
+    "初稿",
+  );
+  assert.equal(
+    run({ ...opts, existing: "rename" }).path("模板 (2).txt").content,
+    "二稿",
+  );
+  assert.equal(
+    run({ ...opts, update: "newer" }, [
+      file("模板.txt", "旧版", "2016/01/12 15:00"),
+    ]).path("模板.txt").modifiedAt,
+    time,
+  );
+  const d = run({ ...opts, update: "fresh" }, [
+    replace,
+    file("新文件.txt", "新建", time),
+  ]);
+  assert.equal(d.path("模板.txt").content, "二稿");
+  assert.equal(d.child(parent, "新文件.txt"), undefined);
+  assert.equal(new Disk(orig.nodes, parent).path("模板.txt").content, "初稿");
+  assert.throws(() => run(opts, [replace, file("../错误.txt", "出错", time)]));
+  assert.equal(new Disk(orig.nodes, parent).path("模板.txt").content, "初稿");
+});

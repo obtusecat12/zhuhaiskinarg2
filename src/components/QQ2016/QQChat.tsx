@@ -31,6 +31,7 @@ export default function QQChat({
   onOpenProfile,
 }: QQChatProps) {
   const { vfs,openVfsNode,openApp, openContextMenu, notify } = useOS();
+  const [ctrlSend,setCtrlSend]=useState(false);
   const [sessionSearch, setSessionSearch] = useState("");
   const [inputText, setInputText] = useState("");
   const [isNudging, setIsNudging] = useState(false);
@@ -86,7 +87,7 @@ export default function QQChat({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && ctrlSend===e.ctrlKey) {
       e.preventDefault();
       handleSend();
     }
@@ -295,7 +296,7 @@ export default function QQChat({
 
           <div className="flex-1 overflow-y-auto p-4 bg-[#F5F5F5] block [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
             <div className="text-center mb-6">
-              <span className="text-[11px] text-[#999]">今天 12:00</span>
+              <span className="text-[11px] text-[#999]">{activeContact.messages[0]?.time}</span>
             </div>
             {activeContact.messages.map((msg, idx) => (
               <div
@@ -340,13 +341,13 @@ export default function QQChat({
                         },
                       ]);
                     }}
-                    className={`p-2.5 text-[14px] leading-relaxed break-words shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-text select-text ${
+                    className={`relative px-3 py-2 text-[14px] leading-relaxed break-words shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-text select-text ${
                       msg.sender === "me"
-                        ? "bg-[#12B7F5] text-white rounded-lg rounded-tr-sm"
-                        : "bg-white text-[#333] border border-[#E5E5E5] rounded-lg rounded-tl-sm"
+                        ? "bg-[#a2e7ff] text-[#111] rounded-[5px] after:absolute after:top-3 after:-right-1 after:w-2 after:h-2 after:rotate-45 after:bg-[#a2e7ff]"
+                        : "bg-white text-[#111] rounded-[5px] after:absolute after:top-3 after:-left-1 after:w-2 after:h-2 after:rotate-45 after:bg-white"
                     }`}
                   >
-                    {msg.isImage ? <img src={msg.content} alt="聊天图片" className="max-w-44 max-h-36 cursor-zoom-in" onClick={()=>{const photo=vfs.find(n=>!n.deletedAt&&n.mediaUrl===msg.content);if(photo)openVfsNode(photo)}}/> : msg.content}
+                    {msg.isImage ? <img src={msg.content} alt="聊天图片" className="max-w-52 max-h-40 cursor-zoom-in" onClick={()=>{const photo=vfs.find(n=>!n.deletedAt&&n.mediaUrl===msg.content);if(photo)openVfsNode(photo)}}/> : msg.content}
                   </div>
                 </div>
               </div>
@@ -435,7 +436,9 @@ export default function QQChat({
               className="flex-1 w-full px-4 pt-1 pb-2 font-sans text-[14px] text-[#333] outline-none placeholder:text-[#CCC] resize-none !appearance-none !border-0 !shadow-none bg-transparent"
             />
             <div className="h-[30px] flex items-center justify-end px-4 pb-3">
-              <span className="text-[12px] text-[#CCC]">按 Enter 发送</span>
+              <button onClick={onClose} className="bg-[#12b7f5] hover:bg-[#39c5f9] text-white text-xs rounded-[3px] w-[69px] h-[24px] mr-2">关闭(C)</button>
+              <button onClick={handleSend} title="按 Enter 发送" className="bg-[#12b7f5] hover:bg-[#39c5f9] text-white text-xs rounded-l-[3px] w-[69px] h-[24px]">发送(S)</button>
+              <button onClick={e=>{openContextMenu(e.clientX,e.clientY,[{label:ctrlSend?"按 Enter 发送":"✓ 按 Enter 发送",onClick:()=>setCtrlSend(false)},{label:ctrlSend?"✓ 按 Ctrl+Enter 发送":"按 Ctrl+Enter 发送",onClick:()=>setCtrlSend(true)}])}} className="bg-[#12b7f5] hover:bg-[#39c5f9] border-l border-white/30 text-white text-xs rounded-r-[3px] w-[19px] h-[24px]">▾</button>
             </div>
           </div>
         </div>
