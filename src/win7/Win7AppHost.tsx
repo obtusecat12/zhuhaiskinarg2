@@ -12,6 +12,9 @@ import { PaintApp } from './apps/PaintApp';
 import { MediaPlayerApp } from './apps/MediaPlayerApp';
 import { PhotoViewerApp } from './apps/PhotoViewerApp';
 import { SnippingToolApp, MinesweeperApp } from './apps/SnippingAndGames';
+import { WordPadApp } from './apps/WordPadApp';
+import { SoundRecorderApp } from './apps/SoundRecorderApp';
+import { SolitaireApp } from './apps/SolitaireApp';
 import {
   ControlPanelApp,
   PersonalizeApp,
@@ -58,6 +61,9 @@ export const Win7AppHost: React.FC = () => {
         if (win.appId === 'paint') {
           return <PaintApp key={win.id} win={win} />;
         }
+        if (win.appId === 'wordpad') {
+          return <WordPadApp key={win.id} win={win} />;
+        }
 
         let content: React.ReactNode = null;
         switch (win.appId) {
@@ -67,6 +73,8 @@ export const Win7AppHost: React.FC = () => {
           case 'photoviewer': content = <PhotoViewerApp win={win} />; break;
           case 'snipping': content = <SnippingToolApp win={win} />; break;
           case 'minesweeper': content = <MinesweeperApp />; break;
+          case 'solitaire': content = <SolitaireApp win={win} />; break;
+          case 'soundrecorder': content = <SoundRecorderApp />; break;
           case 'controlpanel': content = <ControlPanelApp win={win} />; break;
           case 'personalize': content = <PersonalizeApp />; break;
           case 'display': content = <DisplayApp win={win} />; break;
