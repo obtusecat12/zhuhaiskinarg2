@@ -10,6 +10,8 @@ import { ExplorerApp } from './apps/ExplorerApp';
 import { NotepadApp } from './apps/NotepadApp';
 import { CalculatorApp } from './apps/CalculatorApp';
 import { CmdApp } from './apps/CmdApp';
+import {Maintenance,Keyboard} from './apps/Maintenance'
+import {utilities} from './maintenance'
 import { Guard, GuardBall } from './apps/safe';
 import { PaintApp } from './apps/PaintApp';
 import { MediaPlayerApp } from './apps/MediaPlayerApp';
@@ -42,11 +44,11 @@ import { WIN7_ICONS } from './assets';
 import { Search } from 'lucide-react';
 
 export const Win7AppHost: React.FC = () => {
-  const { windows, openApp } = useOS();
+  const { windows, openApp, system } = useOS();
 
   return (
     <>
-      <GuardBall />
+      {!system.maintenance.removed.includes('guard')&&<GuardBall />}
       {windows.map(win => {
         if (win.appId === 'chrome') {
           return <ChromeWindowApp key={win.id} win={win} />;
@@ -74,6 +76,8 @@ export const Win7AppHost: React.FC = () => {
 
         let content: React.ReactNode = null;
         switch (win.appId) {
+          case 'osk': content=<Keyboard/>; break;
+          case 'update':case 'firewall':case 'programs':content=<Maintenance view={win.payload?.view} app={win.appId}/>;break;
           case 'notepad': content = <NotepadApp win={win} />; break;
           case 'winrar': content = <WinRAR win={win} />; break;
           case 'devmgmt': case 'eventvwr': case 'regedit': case 'diskmgmt': case 'services': case 'compmgmt':
@@ -103,6 +107,7 @@ export const Win7AppHost: React.FC = () => {
         }
 
         const cpBreadcrumbs: Record<string, { icon: string; crumbs: string[]; backToControlPanel: boolean }> = {
+          ...Object.fromEntries(utilities.filter(a=>a.id!=='osk').map(a=>[a.id,{icon:a.icon,crumbs:['控制面板',a.id==='programs'?'程序':'系统和安全',a.name],backToControlPanel:true}])),
           controlpanel: { icon: WIN7_ICONS.controlPanel, crumbs: ['控制面板'], backToControlPanel: false },
           personalize: { icon: WIN7_ICONS.personalize, crumbs: ['控制面板', '外观和个性化', '个性化'], backToControlPanel: true },
           display: { icon: WIN7_ICONS.display, crumbs: ['控制面板', '外观和个性化', '显示', '屏幕分辨率'], backToControlPanel: true },
@@ -151,6 +156,7 @@ export const Win7AppHost: React.FC = () => {
         ) : undefined;
 
         const usesWin7Controls = new Set([
+          'update','firewall','programs',
           'controlpanel',
           'personalize',
           'display',

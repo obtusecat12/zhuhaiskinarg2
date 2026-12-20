@@ -1,4 +1,7 @@
-import { openBundledFile } from '../../keepsakes';
+import { Destination } from "../Destination";
+import { Disk, freeName } from "../../cmd/files";
+import { extract, writeFile } from "../../storage";
+import { openBundledFile } from "../../keepsakes";
 import React, { useRef, useState, useEffect } from "react";
 import type { Entry } from "./archive.worker";
 import { useOS } from "../../OSContext";
@@ -49,8 +52,23 @@ const bytes = (n: number) => n.toLocaleString("en-US");
 const sum = (rows: Row[]) => rows.reduce((n, r) => n + r.data.length, 0);
 const readable = (r: Row) => new TextDecoder().decode(r.data.slice(0, 60000));
 export function WinRAR({ win }: { win: WinWindow }) {
-  const { vfs, setWindowTitle, closeWindow, openVfsNode } = useOS();
-  const [folder, setFolder] = useState("folder_desktop"),
+  const [folderId, dest] = useState<string>(
+    win.payload?.folderId || "folder_downloads",
+  );
+  const [sub, setSub] = useState("");
+  const {
+    vfs,
+    commitFiles,
+    openApp,
+    setWindowTitle,
+    closeWindow,
+    openVfsNode,
+  } = useOS();
+  const latest = useRef(vfs);
+  latest.current = vfs;
+  const [folder, setFolder] = useState(
+      win.payload?.folderId || "folder_desktop",
+    ),
     [rows, setRows] = useState<Row[] | null>(null),
     [archive, label] = useState("");
   const [selected, select] = useState<number[]>([]),
@@ -162,7 +180,17 @@ export function WinRAR({ win }: { win: WinWindow }) {
     });
   };
   useEffect(() => {
-    if (win.payload?.resource) return openBundledFile(win.payload.resource, win.payload.fileName, file => load(file), () => notify('无法载入压缩文件。'));
+    if (win.payload?.bytes) {
+      load(new File([win.payload.bytes], win.payload.fileName));
+      return;
+    }
+    if (win.payload?.resource)
+      return openBundledFile(
+        win.payload.resource,
+        win.payload.fileName,
+        (file) => load(file),
+        () => notify("无法载入压缩文件。"),
+      );
   }, [win.payload?.resource]);
   const add = async (fs: File[]) => {
     if (!fs.length) return;
@@ -189,12 +217,27 @@ export function WinRAR({ win }: { win: WinWindow }) {
       notify("文件读取失败");
     }
   };
-  const pack = () => {
+  const pack = (local = false) => {
     if (new Set(valid.map((r) => r.name)).size !== valid.length)
       return notify("列表中存在同名文件，请先重命名。");
-    job({ entries: valid, level }, (data) =>
-      download(filename.replace(/\.zip$/i, "") + ".zip", data),
-    );
+    const zipName = filename.replace(/\.zip$/i, "") + ".zip";
+    job({ entries: valid, level }, (data) => {
+      if (local) return download(zipName, data);
+      try {
+        const d = new Disk(latest.current, folderId);
+        const added = writeFile(
+          d,
+          folderId,
+          freeName(d.nodes, folderId, zipName),
+          data,
+        );
+        commitFiles(d.nodes);
+        navigate(folderId);
+        notify("已创建 " + added.name);
+      } catch (e) {
+        notify(String(e));
+      }
+    });
   };
   const act = (s: string, r = first) => {
     drop("");
@@ -221,6 +264,7 @@ export function WinRAR({ win }: { win: WinWindow }) {
           return inputs.current?.click();
         break;
       case "解压到":
+        setSub(archive.replace(/\.[^.]+$/, ""));
         if (!rows) return file.current?.click();
         break;
       case "查看":
@@ -470,6 +514,7 @@ export function WinRAR({ win }: { win: WinWindow }) {
                       onChange={(e) => name(e.target.value)}
                     />
                   </label>
+                  <Destination id={folderId} change={dest} />
                   <fieldset>
                     <legend>压缩文件格式</legend>◯ RAR（只读）　　 ◉ ZIP
                   </fieldset>
@@ -489,12 +534,18 @@ export function WinRAR({ win }: { win: WinWindow }) {
                   <p>
                     将写入 {valid.length} 个文件，{bytes(sum(valid))} 字节
                   </p>
+                  <button
+                    disabled={!valid.length || !filename.trim()}
+                    onClick={() => pack(true)}
+                  >
+                    另存到本机
+                  </button>
                   <button onClick={() => inputs.current?.click()}>
                     选择本地文件…
                   </button>{" "}
                   <button
                     disabled={!valid.length || !filename.trim()}
-                    onClick={pack}
+                    onClick={() => pack()}
                   >
                     确定
                   </button>
@@ -534,16 +585,41 @@ export function WinRAR({ win }: { win: WinWindow }) {
                   </button>
                 </>
               ) : dialog === "解压到" ? (
-                <>
-                  <p>选择文件下载到本机</p>
-                  <div className="rar-out">
-                    {chosen.map((r, i) => (
-                      <button key={i} onClick={() => download(r.name, r.data)}>
-                        {r.name}　{bytes(r.data.length)}
-                      </button>
-                    ))}
-                  </div>
-                </>
+                <div style={{ width: 324, maxWidth: "100%" }}>
+                  <Destination id={folderId} change={dest} />
+                  子文件夹{" "}
+                  <input
+                    aria-label="子文件夹"
+                    value={sub}
+                    onChange={(e) => setSub(e.target.value)}
+                  />
+                  <p>
+                    共 {chosen.length}{" "}
+                    个文件。同名时自动重命名。留空直接解压到目标位置。
+                  </p>
+                  <button
+                    onClick={() => {
+                      try {
+                        const { nodes, base } = extract(
+                          vfs,
+                          folderId,
+                          sub,
+                          chosen,
+                        );
+                        commitFiles(nodes);
+                        reset();
+                        openApp("explorer", {
+                          folderId: base.id,
+                          title: base.name,
+                        });
+                      } catch (e) {
+                        notify(String(e));
+                      }
+                    }}
+                  >
+                    确定
+                  </button>
+                </div>
               ) : dialog === "信息" ? (
                 <p>
                   {archive || current?.name}　{visible.length} 项，

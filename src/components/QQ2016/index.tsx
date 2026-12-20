@@ -58,7 +58,6 @@ export default function QQ2016Controller({
     }
   }, []);
 
-  // Expose triggers on global window for desktop items (ARG requirement: automatic login / direct panel)
   useEffect(() => {
     (window as any).openQQApplet = () => {
       if (window.QQ_LOGGED_IN) {
@@ -69,7 +68,6 @@ export default function QQ2016Controller({
         // First-time open: show Login pane
         setShowLogin(true);
         setShowMain(false);
-        // Automatically start automatic login after 400ms to preserve the puzzle's fluid immersion
         setTimeout(() => {
           const submitBtn = document.getElementById("qq-login-submit-btn");
           if (submitBtn) {
@@ -100,7 +98,7 @@ export default function QQ2016Controller({
     // Add default system online feedback
     setTimeout(() => {
       const audio = new Audio(
-        "https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg",
+        "/win7/sounds/notify.wav",
       ); // Fallback trigger
       audio.volume = 0.05;
       audio.play().catch(() => {}); // Safely bypass gesture restriction
@@ -137,7 +135,6 @@ export default function QQ2016Controller({
       }),
     );
 
-    // Trigger AI custom smart reply for ARG immersion
     triggerBotResponse(contactId, text, timestamp);
   };
 
@@ -146,71 +143,9 @@ export default function QQ2016Controller({
     userText: string,
     defaultTime: string,
   ) => {
-    let reply = "";
-    const lowerText = userText.toLowerCase();
-
-    if (contactId === "xiaozhang") {
-      if (
-        lowerText.includes("面") ||
-        lowerText.includes("吃") ||
-        lowerText.includes("饭") ||
-        lowerText.includes("食堂")
-      ) {
-        reply = "牛逼啊胖哥，那我这就去一食堂点餐了，到时候给你占个座，你直接过来吃板面。";
-      } else if (
-        lowerText.includes("lol") ||
-        lowerText.includes("开黑") ||
-        lowerText.includes("守望")
-      ) {
-        reply = "行啊胖哥，晚上叫上阿杰通宵，把一区钻五那个号也带上，今晚必定开车飞起！";
-      } else {
-        reply = "OKOK，那广学楼班会见，老位置听刘老师念经去。";
-      }
-    } else if (contactId === "xiaoli") {
-      if (
-        lowerText.includes("实验") ||
-        lowerText.includes("大作业") ||
-        lowerText.includes("报告") ||
-        lowerText.includes("系统") ||
-        lowerText.includes("代码")
-      ) {
-        reply = "哇塞！太感谢胖哥东洋啦，你真的是咱们班的救星！那下午两点自习室见，水果捞我一定要请。";
-      } else {
-        reply = "好哒胖哥，那到时候在图书馆四楼碰头，正好我也复习一下离散数学。";
-      }
-    } else if (contactId === "mami") {
-      if (
-        lowerText.includes("冷") ||
-        lowerText.includes("钱") ||
-        lowerText.includes("身体")
-      ) {
-        reply = "好，钱够花就好。你在北方工业大学听老师的话，别整天淘气。有时间给你爸打个电话。";
-      } else {
-        reply = "好孩子，在外面多注意安全，平时多喝水，多吃水果。";
-      }
-    } else if (contactId === "xiaojie") {
-      if (
-        lowerText.includes("lol") ||
-        lowerText.includes("开黑") ||
-        lowerText.includes("钻五") ||
-        lowerText.includes("网吧")
-      ) {
-        reply = "必须的老哥！今晚我要选劫中单了，你亮瞎他们！咱们不见不散！";
-      } else {
-        reply = "确实，听说这学期绩点不达标还要找家长，咱们打游戏得低调点了。";
-      }
-    } else if (contactId === "prof_liu") {
-      if (
-        lowerText.includes("改") ||
-        lowerText.includes("送") ||
-        lowerText.includes("办公室")
-      ) {
-        reply = "好的，李东洋同学。你慢慢改，不用着急，我也在准备下午教案。";
-      } else {
-        reply = "李东洋同学，大学期间要好好打牢专业基础，将来争取保研到更好的学校去。";
-      }
-    }
-
+    const answers:Record<string,string[]>={wei:["你先上，我去倒杯水","等会儿拉你"],sky:["好呀~","我再翻翻相册"],furry:["刚遛完回来","它又饿了。。。"],hoop:["行啊，老地方","球给你留着"],tea:["嗯，晚上也开门","好嘞"],cat:["哈哈哈","刚才又睡着啦"],pc:["把型号拍一下吧"],rain:["回头聊哈"]};
+    const choices=answers[contactId];
+    const reply = /在吗|在不/.test(userText) ? "在的，咋啦" : choices?.[userText.length%choices.length];
     if (!reply) return;
 
     // Send mock response after 900ms delay to feel organic
@@ -376,87 +311,7 @@ function ProfileCard({
     e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
-  // Mock biographical data per character to construct full realism
-  const getBioData = () => {
-    const isMe = contact.id === "me";
-    if (isMe) {
-      return {
-        qq: "482910542",
-        gender: "男",
-        birth: "1996年11月08日",
-        age: 20,
-        zodiac: "天蝎座",
-        loc: "北京 石景山",
-        signature: contact.signature || USER_INFO.signature,
-      };
-    }
-
-    // Map existing contacts
-    switch (contact.id) {
-      case "xiaozhang":
-        return {
-          qq: "432901928",
-          gender: "男",
-          birth: "1996年10月12日",
-          age: 20,
-          zodiac: "天秤座",
-          loc: "天津",
-          signature: contact.signature,
-        };
-      case "xiaoli":
-        return {
-          qq: "785921094",
-          gender: "女",
-          birth: "1997年09月05日",
-          age: 19,
-          zodiac: "处女座",
-          loc: "河北 石家庄",
-          signature: contact.signature,
-        };
-      case "mami":
-        return {
-          qq: "994850123",
-          gender: "女",
-          birth: "1968年05月20日",
-          age: 48,
-          zodiac: "金牛座",
-          loc: "山东 济南",
-          signature: contact.signature,
-        };
-      case "xiaojie":
-        return {
-          qq: "529104592",
-          gender: "男",
-          birth: "1996年04月01日",
-          age: 20,
-          zodiac: "白羊座",
-          loc: "北京 朝阳",
-          signature: contact.signature,
-        };
-      case "prof_liu":
-        return {
-          qq: "203912044",
-          gender: "男",
-          birth: "1964年08月15日",
-          age: 52,
-          zodiac: "狮子座",
-          loc: "北京 海淀",
-          signature: contact.signature,
-        };
-      default:
-        return {
-          qq: "482910542",
-          gender: "男",
-          birth: "1996年11月08日",
-          age: 20,
-          zodiac: "天蝎座",
-          loc: "北京 石景山",
-          signature: contact.signature,
-        };
-    }
-  };
-
-  const bio = getBioData();
+  const bio = {qq:contact.id==="me" ? USER_INFO.qqNumber : "****"+(3102+INITIAL_CONTACTS.findIndex(c=>c.id===contact.id)*121),birth:"保密",age:"保密",zodiac:"保密",loc:"保密",signature:contact.signature};
 
   return (
     <div
@@ -483,7 +338,7 @@ function ProfileCard({
           background: "linear-gradient(to bottom, #5CA9F8 0%, #8CC2FB 100%)"
         }}
       >
-        <div className="absolute inset-0 opacity-[0.9] bg-[url('https://images.unsplash.com/photo-1541887054170-eb502c3ea0e6?w=600&auto=format&fit=crop')] bg-cover bg-center mix-blend-overlay"></div>
+        <div className="absolute inset-0 opacity-[0.9] bg-[url('/edition/2.jpg')] bg-cover bg-center mix-blend-overlay"></div>
         <div className="absolute right-0 top-0 flex items-center z-[100] qq-no-drag">
           <div
             className="w-[30px] h-[28px] flex items-center justify-center hover:bg-black/10 transition-colors cursor-pointer text-white"
@@ -514,7 +369,7 @@ function ProfileCard({
             
             <div className="flex items-center gap-[6px] mt-[4px]">
               <span className="text-white text-[12px] font-sans drop-shadow-sm">QQ: {bio.qq}</span>
-              <img src="https://i.imgur.com/ueoRDCx.png" className="h-[14px] object-contain ml-1 select-none" alt="vip-level" draggable={false} />
+              <img src="/win7/qq/lv.png" className="h-[14px] object-contain ml-1 select-none" alt="vip-level" draggable={false} />
             </div>
           </div>
         </div>
@@ -601,10 +456,7 @@ function ProfileCard({
         {activeSubTab === "album" && (
           <div className="grid grid-cols-3 gap-2">
             {[
-              "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=100",
-              "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=100",
-              "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=100",
-              "https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=100",
+              "/edition/6.jpg","/edition/1.jpg","/edition/2.jpg","/edition/8.jpg",
             ].map((img, idx) => (
               <div
                 key={idx}

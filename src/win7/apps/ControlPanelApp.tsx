@@ -1,3 +1,4 @@
+import {utilities} from "../maintenance"
 import {Dialog} from '../admin/ui'
 import {adminApps} from '../admin/model'
 import React, { useState } from 'react';
@@ -18,6 +19,8 @@ export const ControlPanelApp: React.FC<{ win: WinWindow }> = ({ win: _win }) => 
       icon: WIN7_ICONS.securityOk,
       action: () => openApp('system'),
       links: [
+        {label:"Windows Update",action:()=>openApp("update")},
+        {label:"Windows 防火墙",action:()=>openApp("firewall")},
         { label:'管理工具',action:()=>openApp('compmgmt') },
         { label:'本机存档',action:()=>showProfile(true) },
         { label: '查看计算机的基本信息', action: () => openApp('system') },
@@ -46,8 +49,10 @@ export const ControlPanelApp: React.FC<{ win: WinWindow }> = ({ win: _win }) => 
     {
       title: '程序',
       icon: WIN7_ICONS.programs,
-      action: () => openApp('taskmgr'),
+      action: () => openApp('programs'),
       links: [
+        {label:"卸载程序",action:()=>openApp("programs")},
+        {label:"屏幕键盘",action:()=>openApp("osk")},
         { label: '管理桌面小工具', action: () => openApp('gadgets') },
         { label: '打开命令提示符', action: () => openApp('cmd') },
       ],
@@ -86,6 +91,7 @@ export const ControlPanelApp: React.FC<{ win: WinWindow }> = ({ win: _win }) => 
   ];
 
   const allItems = [
+    ...utilities.map(a=>({...a,action:()=>openApp(a.id)})),
     { name: '个性化', icon: WIN7_ICONS.personalize, action: () => openApp('personalize') },
     { name: '屏幕分辨率', icon: WIN7_ICONS.display, action: () => openApp('display') },
     { name: '系统', icon: WIN7_ICONS.systemProps, action: () => openApp('system') },

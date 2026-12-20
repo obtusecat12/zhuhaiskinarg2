@@ -144,7 +144,7 @@ export function Sogou() {
       }));
     const restore = () => hide(false);
     const outside = (e: Event) => {
-      if (!(e.target as Element)?.closest?.(".sg16")) {
+      if (!(e.target as Element)?.closest?.(".sg16, .osk7")) {
         show("");
         reset();
       }
@@ -165,7 +165,8 @@ export function Sogou() {
   }, [cn, powerMode]);
   useEffect(() => {
     if (powerMode !== "desktop") return;
-    const down = (e: KeyboardEvent) => {
+    const down = (e: KeyboardEvent & {directInput?:boolean}) => {
+      if(e.directInput){reset();return}
       shift.current = e.key === "Shift" && !e.repeat;
       if (e.isComposing || e.key === "Process" || e.keyCode === 229) {
         reset();

@@ -252,7 +252,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
         top: win.isMaximized ? 0 : win.y,
         width: win.isMaximized ? '100vw' : win.width,
         height: win.isMaximized ? 'calc(100vh - 40px)' : win.height,
-        zIndex: win.zIndex,
+        zIndex: win.appId==='osk'?9900:win.zIndex,
         willChange: isInteracting ? 'transform' : 'auto',
       }}
       onPointerDown={() => {

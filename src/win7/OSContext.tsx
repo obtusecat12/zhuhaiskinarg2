@@ -28,7 +28,9 @@ export interface AppDefaultConfig {
   singleton?: boolean;
 }
 
+import {utilities,type ToolID} from './maintenance'
 export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
+  ...Object.fromEntries(utilities.map(({id,name,icon,width,height})=>[id,{title:name,icon,width,height,minWidth:id==='osk'?610:520,minHeight:id==='osk'?224:340,singleton:true,canMaximize:id!=='osk'}])) as Record<ToolID, AppDefaultConfig>,
   ...Object.fromEntries(adminApps.map(({id,name,icon,width,height})=>[id,{title:name,icon,width,height,minWidth:440,minHeight:320,singleton:true}])) as Record<import('./admin/model').ConsoleID, AppDefaultConfig>,
   winrar: { title: 'WinRAR', icon: '/winrar/rar.png', width: 750, height: 521, minWidth: 540, minHeight: 375, singleton: false },
   chrome: {
@@ -527,6 +529,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
   useEffect(()=>{
     if(lastMode.current===powerMode)return
     lastMode.current=powerMode
+    if(powerMode==='restarting')setSystem(s=>({...s,maintenance:{...s.maintenance,pending:false}}))
     if(powerMode==='bsod')record(entry('Microsoft-Windows-Kernel-Power',41,'系统在未先正常关机的情况下重新启动。停止代码 0x000000F4。','关键'))
     if(powerMode==='restarting'||powerMode==='shutdown')record(entry('USER32',1074,powerMode==='restarting'?'用户发起重新启动。':'用户发起关机。'))
     if(powerMode==='desktop')record(entry('Security-Auditing',4624,'已成功登录帐户。','信息','安全'))
@@ -619,6 +622,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
 
   const openApp = useCallback((appId: AppId, payload?: Record<string, any>): string => {
     const cfg = APP_CONFIGS[appId];
+    if(system.maintenance.removed.includes(appId)){notify('Windows',cfg.title+' 已卸载。可在“程序和功能”中重新安装。');return ''}
     const pid = appId === 'taskmgr' ? 2680 : (nextPid.current += 4);
     const candidateId = `win_${appId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     let targetId = candidateId;
@@ -652,7 +656,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
       const w = Math.min(Math.round(cfg.width * scale), vw - 24);
       const h = Math.min(Math.round(cfg.height * scale), vh - 24);
       const x = Math.max(12, Math.min(vw - w - 12, Math.round((vw - w) / 2) + offset - 60));
-      const y = Math.max(12, Math.min(vh - h - 12, Math.round((vh - h) / 2) + offset - 40));
+      const y = appId==='osk'?vh-h-12: Math.max(12, Math.min(vh - h - 12, Math.round((vh - h) / 2) + offset - 40));
 
       let title = cfg.title;
       let icon = cfg.icon;
@@ -701,10 +705,11 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     queueMicrotask(() => setActiveWindowId(targetId));
     win7Sound.play('navStart');
     return targetId;
-  }, []);
+  }, [system.maintenance.removed,notify]);
 
   const openVfsNode = useCallback(
     (node: VfsNode) => {
+      if(node.targetApp&&system.maintenance.removed.includes(node.targetApp))return notify('Windows','该程序已卸载。请打开“程序和功能”重新安装。');
       if (node.targetApp === 'qq') {
         if ((window as any).openQQApplet) (window as any).openQQApplet();
         return;
@@ -718,13 +723,14 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         return;
       }
       if (node.type === 'document' || node.type === 'archive') {
-        const ext = node.mediaUrl?.split('.').pop() || '';
+        const ext = (node.mediaUrl||node.name).toLowerCase().split('.').pop() || '';
         openApp(node.type === 'archive' ? 'winrar' : 'wps', {
           mode: ['docx', 'xlsx', 'pptx'].indexOf(ext),
-          fileName: node.name, resource: node.mediaUrl, folderId: node.parentId,
+          fileId: node.id, bytes: node.bytes, fileName: node.name, resource: node.mediaUrl, folderId: node.parentId,
         });
         return;
       }
+      if(node.type==='binary')return notify('Windows','请右键选择“另存到本机”以导出此文件。');
       if (node.type === 'text') {
         openApp('notepad', { fileId: node.id, fileName: node.name });
         return;

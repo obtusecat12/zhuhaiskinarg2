@@ -47,7 +47,7 @@ interface QQLoginProps {
 }
 
 export default function QQLogin({ onLoginSuccess, onClose }: QQLoginProps) {
-  const [username, setUsername] = useState("482910542");
+  const [username, setUsername] = useState("10****36");
   const [password, setPassword] = useState("••••");
   const [rememberPwd, setRememberPwd] = useState(true);
   const [autoLogin, setAutoLogin] = useState(false);
@@ -162,7 +162,7 @@ export default function QQLogin({ onLoginSuccess, onClose }: QQLoginProps) {
           }}
         ></div>
 
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03] mix-blend-overlay pointer-events-none"></div>
+        <div className="absolute inset-0 bg-[url('/win7/qq/skin_bg.jpg')] opacity-[0.03] mix-blend-overlay pointer-events-none"></div>
 
         {/* Top left title logo */}
         <div className="absolute top-[8px] left-[10px] flex items-center gap-[6px] pointer-events-none z-20">
@@ -221,7 +221,7 @@ export default function QQLogin({ onLoginSuccess, onClose }: QQLoginProps) {
               </div>
               <input
                 type="text"
-                value={username}
+                readOnly value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={isLoggingIn}
                 className="flex-1 bg-transparent border-0 outline-none text-[14px] text-[#333333] pl-0.5 focus:ring-0 focus:outline-none"
@@ -238,7 +238,7 @@ export default function QQLogin({ onLoginSuccess, onClose }: QQLoginProps) {
                 <Lock size={15} strokeWidth={2.2} />
               </div>
               <input
-                type="password"
+                readOnly autoComplete="off" type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isLoggingIn}
@@ -295,16 +295,16 @@ export default function QQLogin({ onLoginSuccess, onClose }: QQLoginProps) {
           <div className="flex-1 w-[260px] mx-auto flex flex-col items-center pt-[40px]">
             <div className="w-[100px] h-[100px] border border-gray-100 shadow-sm p-1.5 flex items-center justify-center bg-gray-50/20">
               <img
-                src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=QQ-ZAN-233"
+                src="/win7/qq/qqlogoclassic.png"
                 className="w-full h-full object-contain"
                 alt=""
                 draggable="false"
               />
             </div>
             <p className="text-[11.5px] text-[#888888] mt-2 text-center leading-relaxed font-normal">
-              使用 QQ手机版 扫码登录
+              当前处于离线状态
               <br />
-              安全、快捷、免输密码
+              请使用本地帐号登录
             </p>
           </div>
         )}

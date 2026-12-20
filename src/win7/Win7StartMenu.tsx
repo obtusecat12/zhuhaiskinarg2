@@ -1,3 +1,4 @@
+import {utilities} from './maintenance'
 import {adminApps} from './admin/model'
 import React, { useState, useMemo } from 'react';
 import { useOS } from './OSContext';
@@ -17,6 +18,8 @@ interface StartAppItem {
 }
 
 export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
+  const {system}=useOS()
+  const removed=system.maintenance.removed
   const { openApp, openVfsNode, vfs, setPowerMode, notify } = useOS();
   const [search, setSearch] = useState('');
   const [allProgramsMode, setAllProgramsMode] = useState(false);
@@ -30,7 +33,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
     onClose();
   };
 
-  const pinnedApps: StartAppItem[] = useMemo(
+  const pinnedList: StartAppItem[] = useMemo(
     () => [
       {
         id: 'chrome',
@@ -39,14 +42,14 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
         action: () => openApp('chrome'),
         jumpItems: [
           {
-            label: '时光档案馆 (timeachieve.org)',
+            label: 'Google (google.com)',
             icon: WIN7_ICONS.favorites,
-            action: () => openApp('chrome', { initialUrl: 'timeachieve.org' }),
+            action: () => openApp('chrome', { initialUrl: 'https://www.google.com/' }),
           },
           {
-            label: '紫岛揭示板 (purpleisland.com)',
+            label: '百度 (baidu.com)',
             icon: WIN7_ICONS.favorites,
-            action: () => openApp('chrome', { initialUrl: 'https://www.purpleisland.com/Forum' }),
+            action: () => openApp('chrome', { initialUrl: 'https://www.baidu.com/' }),
           },
           {
             label: '打开新标签页',
@@ -79,7 +82,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
         icon: WIN7_ICONS.explorer,
         action: () => openApp('explorer', { folderId: 'root_computer', title: '计算机' }),
         jumpItems: [
-          { label: '学业 (桌面)', icon: WIN7_ICONS.folderStudy, action: () => openApp('explorer', { folderId: 'desk_school', title: '学业' }) },
+          { label: '杂七杂八 (桌面)', icon: WIN7_ICONS.folderStudy, action: () => openApp('explorer', { folderId: 'desk_misc', title: '杂七杂八' }) },
           { label: '文档', icon: WIN7_ICONS.folderDocs, action: () => openApp('explorer', { folderId: 'folder_documents', title: '文档' }) },
           { label: '下载', icon: WIN7_ICONS.folderDownloads, action: () => openApp('explorer', { folderId: 'folder_downloads', title: '下载' }) },
           { label: '回收站', icon: WIN7_ICONS.recycleFull, action: () => openApp('explorer', { folderId: 'root_recycle', title: '回收站' }) },
@@ -92,9 +95,9 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
         action: () => openApp('notepad'),
         jumpItems: [
           {
-            label: '2016秋季课程表.txt',
+            label: '冲印尺寸.txt',
             icon: WIN7_ICONS.notepadDoc,
-            action: () => openApp('notepad', { fileId: 'study_schedule', fileName: '2016秋季课程表.txt' }),
+            action: () => openApp('notepad', { fileId: 'list_print', fileName: '冲印尺寸.txt' }),
           },
           {
             label: '新建文本文档.txt',
@@ -109,7 +112,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
         icon: WIN7_ICONS.wmp,
         action: () => openApp('wmp'),
         jumpItems: [
-          { label: '阜阳回忆2014.MP4', icon: WIN7_ICONS.fileVideo, action: () => openApp('wmp', { trackId: 'fuyang2014' }) },
+          { label: 'MOV_20140819.MP4', icon: WIN7_ICONS.fileVideo, action: () => openApp('wmp', { trackId: 'camera2014' }) },
           { label: 'Windows 7 启动音效.wav', icon: WIN7_ICONS.fileMusic, action: () => openApp('wmp', { trackId: 'win7_logon' }) },
         ],
       },
@@ -121,7 +124,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
     [openApp]
   );
 
-  const allProgramApps: { id: string; name: string; icon: string; appId?: AppId; onClick?: () => void }[] = useMemo(
+  const fullList: { id: string; name: string; icon: string; appId?: AppId; onClick?: () => void }[] = useMemo(
     () => [
       { id: 'winrar', name: 'WinRAR', icon: '/winrar/rar.png', appId: 'winrar' },
       { id: 'ie', name: 'Internet Explorer', icon: WIN7_ICONS.ie, appId: 'ie' },
@@ -132,13 +135,16 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
       { id: 'photoviewer', name: 'Windows 照片查看器', icon: WIN7_ICONS.photoViewer, appId: 'photoviewer' },
       { id: 'gadgets', name: '桌面小工具库', icon: WIN7_ICONS.themes, appId: 'gadgets' },
       { id: 'wps', name: 'WPS Office 2016', icon: '/office/wps.png', appId: 'wps' },
-      ...adminApps,
+      ...adminApps,...utilities,
       { id: 'winver', name: '关于 Windows', icon: WIN7_ICONS.win7Flag, appId: 'winver' },
     ],
     []
   );
 
+  const pinnedApps=pinnedList.filter(a=>!removed.includes(a.id))
+  const allProgramApps=fullList.filter(a=>!removed.includes(a.id))
   const accessoryItems = [
+    {name:'屏幕键盘',icon:'/edition/233.png',action:()=>openApp('osk')},
     { name: '记事本', icon: WIN7_ICONS.notepad, action: () => openApp('notepad') },
     { name: '写字板', icon: WIN7_ICONS.wordpad, action: () => openApp('wordpad') },
     { name: '计算器', icon: WIN7_ICONS.calc, action: () => openApp('calc') },
@@ -176,7 +182,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
       { id: 'display', name: '屏幕分辨率', icon: WIN7_ICONS.display, action: () => openApp('display') },
       { id: 'taskmgr', name: '任务管理器', icon: WIN7_ICONS.performance, action: () => openApp('taskmgr') },
       { id: 'run', name: '运行 (Run)', icon: WIN7_ICONS.runDialog, action: () => openApp('run') },
-    ].filter((a, i, arr) => arr.findIndex(x => x.id === a.id) === i && (a.name.toLowerCase().includes(q)||adminApps.some(app=>app.id===a.id&&app.command.includes(q))));
+    ].filter((a, i, arr) => arr.findIndex(x => x.id === a.id) === i && (a.name.toLowerCase().includes(q)||[...adminApps,...utilities].some(app=>app.id===a.id&&app.command.includes(q))));
 
     const matchedFiles = vfs
       .filter(n => n.parentId !== 'root_recycle' && n.name.toLowerCase().includes(q))
@@ -356,7 +362,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
                 </div>
               )}
 
-              {/* Folder: 腾讯软件 */}
+              {!removed.includes('qq')&&<>
               <div
                 className="win7-start-item cursor-pointer !py-1 font-medium"
                 onClick={() => setExpandedFolder(expandedFolder === 'tencent' ? null : 'tencent')}
@@ -379,7 +385,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
                     <span>腾讯 QQ 2016</span>
                   </div>
                 </div>
-              )}
+              )}</>}
             </div>
           ) : (
             <div className="flex flex-col gap-[1px]">

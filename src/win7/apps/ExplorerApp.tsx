@@ -126,7 +126,7 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
     openContextMenu(e.clientX, e.clientY, [
       { label: '打开(O)', bold: true, dividerAfter: true, onClick: () => openVfsNode(node) },
       ...(node.type === 'image' ? [{ label: '编辑(E)', onClick: () => openApp('paint', { imageUrl: node.mediaUrl, fileName: node.name }) }] : []),
-      ...(node.mediaUrl || node.type === 'text' ? [{ label: '另存到本机…', onClick: () => exportFile(node), dividerAfter: true }] : []),
+      ...(node.bytes || node.mediaUrl || node.type === 'text' ? [{ label: '另存到本机…', onClick: () => exportFile(node), dividerAfter: true }] : []),
       { label: '剪切(T)', disabled: !!node.readonly, onClick: () => setClipboard({ mode: 'cut', nodeIds: [node.id] }) },
       { label: '复制(C)', disabled: !!node.readonly, dividerAfter: true, onClick: () => setClipboard({ mode: 'copy', nodeIds: [node.id] }) },
       { label: '删除(D)', disabled: !!node.readonly, onClick: () => deleteNode(node.id) },
@@ -181,7 +181,7 @@ export const ExplorerApp: React.FC<ExplorerAppProps> = ({ win }) => {
       items: [
         { id: 'folder_desktop', name: '桌面', icon: WIN7_ICONS.folderDesktop },
         { id: 'folder_downloads', name: '下载', icon: WIN7_ICONS.folderDownloads },
-        { id: 'desk_school', name: '学业', icon: WIN7_ICONS.folderStudy },
+        { id: 'desk_misc', name: '杂七杂八', icon: WIN7_ICONS.folderStudy },
       ],
     },
     {

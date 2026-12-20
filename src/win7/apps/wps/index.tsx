@@ -1,4 +1,8 @@
-import { openBundledFile } from '../../keepsakes';
+import { Destination } from "../Destination";
+import { Disk } from "../../cmd/files";
+import { writeFile } from "../../storage";
+import { exportFile } from "../../keepsakes";
+import { openBundledFile } from "../../keepsakes";
 import { writeParagraphs } from "./word";
 import React, { useState, useRef, useEffect } from "react";
 import { Win7Window } from "../../Win7Window";
@@ -83,6 +87,15 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
   const word = mode === 0,
     et = mode === 1,
     ppt = mode === 2;
+  const { vfs, commitFiles } = useOS();
+  const latest = useRef(vfs);
+  latest.current = vfs;
+  const [bound, bind] = useState<string>(),
+    [folder, dest] = useState<string>(
+      win.payload?.folderId || "folder_documents",
+    ),
+    [draft, setDraft] = useState("");
+  const saving = useRef(false);
   const { openApp, closeWindow, setWindowTitle, notify } = useOS();
   const [filename, name] = useState(firstNames[mode]),
     [tab, choose] = useState("开始"),
@@ -178,10 +191,11 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
     status(s);
     notify(programs[mode], s, icons[mode]);
   };
-  async function load(file: File) {
+  async function load(file: File, fileId?: string) {
     try {
       const next = await read(file, mode);
       change(next);
+      bind(fileId);
       slide(0);
       setId("A1");
       style({});
@@ -201,21 +215,74 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
     }
   }
   useEffect(() => {
-    if (win.payload?.resource) return openBundledFile(win.payload.resource, win.payload.fileName, file => load(file), () => speak('无法载入文档。'));
-  }, [win.payload?.resource]);
-  const download = async () => {
-    popup("");
+    const data = win.payload;
+    if (data?.bytes) {
+      load(new File([data.bytes], data.fileName), data.fileId);
+      return;
+    }
+    if (data?.resource)
+      return openBundledFile(
+        data.resource,
+        data.fileName,
+        (file) => load(file, data.fileId),
+        () => speak("无法载入文档。"),
+      );
+  }, [win.payload]);
+  const showSave = () => {
+    setDraft(filename);
+    popup("另存为");
+  };
+  const download = async (as = false, local = false) => {
+    if (saving.current) return;
+    const origin = vfs.find((n) => n.id === bound);
+    if (!as && (!origin || origin.deletedAt)) return showSave();
+    const folderId = as ? folder : origin.parentId;
+    const stem = (as ? draft : origin.name)
+      .trim()
+      .replace(/\.(docx|pptx|xlsx)$/i, "");
+    const full = stem + "." + extensions[mode];
+    if (!stem) return speak("请填写文件名。");
+    const old = new Disk(vfs, folderId).child(folderId, full);
+    if (
+      !local &&
+      old &&
+      old.id !== bound &&
+      (!as ||
+        old.type !== "document" ||
+        !window.confirm("是否替换已有文档 " + full + "？"))
+    )
+      return speak("未替换同名文件。");
+    saving.current = true;
     try {
-      await save(
+      const data = await save(
         { ...book, text: editor.current?.innerText || "" },
         mode,
-        filename,
         word ? writeParagraphs(editor.current) : undefined,
       );
+      const d = new Disk(latest.current, folderId);
+      if (local) {
+        exportFile({
+          ...vfs[0],
+          mediaUrl: undefined,
+          name: full,
+          bytes: new Uint8Array(data),
+        });
+        return;
+      }
+      if (old && old !== d.byId(old.id))
+        throw Error("目标已改变，请重新保存。");
+      const file = writeFile(d, folderId, full, data, old?.id);
+      commitFiles(d.nodes);
+      bind(file.id);
+      dest(folderId);
+      name(stem);
       mark(false);
-      status("已导出 " + filename + "." + extensions[mode] + "（基础内容）");
-    } catch {
-      speak("保存失败，请检查文件内容。");
+      popup("");
+      status("已保存 " + full);
+    } catch (e) {
+      speak(String(e));
+    } finally {
+      saving.current = false;
     }
   };
   const format = (cmd: string, value?: string) => {
@@ -338,7 +405,7 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
         choose("设计");
         return;
       case 29:
-        return popup("另存为");
+        return showSave();
     }
   }
   function tool(n: number, big = false, caption = "", disabled = false) {
@@ -651,9 +718,9 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
       e.preventDefault();
       play();
     }
-    if (e.ctrlKey && ["s", "o", "f"].includes(e.key)) {
+    if (e.ctrlKey && ["s", "o", "f"].includes(e.key.toLowerCase())) {
       e.preventDefault();
-      act({ s: 2, o: 1, f: 25 }[e.key]);
+      act({ s: e.shiftKey ? 29 : 2, o: 1, f: 25 }[e.key.toLowerCase()]);
     }
   };
   function doFind(all = false) {
@@ -1045,13 +1112,25 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
             <div className="o-box win7">
               <strong>{menu}</strong>
               {menu === "另存为" ? (
-                <>
+                <div style={{ width: 315, maxWidth: "100%" }}>
+                  <Destination id={folder} change={dest} />
+                  文件名{" "}
                   <input
-                    value={filename}
-                    onChange={(e) => name(e.target.value)}
-                  />
-                  .{extensions[mode]} <button onClick={download}>保存</button>
-                </>
+                    aria-label="文件名"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") download(true);
+                    }}
+                  />{" "}
+                  .{extensions[mode]}
+                  <div style={{ marginTop: 12 }}>
+                    <button onClick={() => download(true)}>保存</button>
+                    <button onClick={() => download(true, true)}>
+                      另存到本机
+                    </button>
+                  </div>
+                </div>
               ) : menu === "筛选" ? (
                 <>
                   <label>

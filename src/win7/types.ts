@@ -1,4 +1,4 @@
-export type AppId = import('./admin/model').ConsoleID
+export type AppId = import('./maintenance').ToolID | import('./admin/model').ConsoleID
   | 'winrar'
   | 'chrome'
   | 'ie'
@@ -56,7 +56,7 @@ export interface WinWindow {
   payload?: Record<string, any>;
 }
 
-export type VfsNodeType = 'folder' | 'text' | 'image' | 'video' | 'audio' | 'shortcut' | 'system' | 'drive' | 'exe' | 'document' | 'archive';
+export type VfsNodeType = 'folder' | 'text' | 'image' | 'video' | 'audio' | 'shortcut' | 'system' | 'drive' | 'exe' | 'document' | 'archive' | 'binary';
 
 export interface VfsNode {
   id: string;
@@ -68,6 +68,7 @@ export interface VfsNode {
   sizeBytes: number;
   modifiedAt: string;
   content?: string;
+  bytes?: Uint8Array<ArrayBuffer>;
   mediaUrl?: string;
   targetApp?: AppId | 'qq';
   targetPayload?: Record<string, any>;

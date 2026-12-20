@@ -1,3 +1,4 @@
+import {initialMaintenance,utilities,type ToolID} from '../maintenance'
 import type { Glyph } from "./icons";
 import type { DesktopSettings } from "../types";
 export const consoles = [
@@ -21,11 +22,11 @@ export const adminApps = consoles.map(
   }),
 );
 export const commands = Object.fromEntries(
-  adminApps.flatMap((a) => [
+  [...adminApps,...utilities].flatMap((a) => [
     [a.command, a.id],
     [a.id, a.id],
   ]),
-) as Record<string, ConsoleID>;
+) as Record<string, ConsoleID|ToolID>;
 
 export type Mode = "自动" | "自动(延迟启动)" | "手动" | "禁用";
 export type Service = {
@@ -761,6 +762,7 @@ export function getRegistry(sys: SystemData, settings: DesktopSettings) {
 }
 export function newSystem() {
   return {
+    maintenance:initialMaintenance(),
     devices: {} as Record<string, Device>,
     services: services.map((s) => ({ ...s })),
     reg: registry(),

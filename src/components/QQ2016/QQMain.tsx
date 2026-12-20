@@ -147,7 +147,7 @@ export default function QQMain({
   };
 
   const getOrderedChats = () => {
-    const orderedIds = ["xiaoli", "xiaozhang", "xiaojie", "mami", "prof_liu"];
+    const orderedIds = contacts.map(c=>c.id);
     const result: any[] = [];
     orderedIds.forEach((id) => {
       const found = contacts.find((c) => c.id === id);
@@ -157,7 +157,7 @@ export default function QQMain({
           ...found,
           chatTime: found.lastMsgTime || "12:00",
           chatBadge: found.unreadCount || 0,
-          chatText: baseMsg ? baseMsg.content : found.signature,
+          chatText: baseMsg ? baseMsg.isImage ? "[图片]" : baseMsg.content : found.signature,
         });
       }
     });
@@ -168,7 +168,7 @@ export default function QQMain({
           ...c,
           chatTime: c.lastMsgTime || "12:00",
           chatBadge: c.unreadCount || 0,
-          chatText: baseMsg ? baseMsg.content : c.signature,
+          chatText: baseMsg ? baseMsg.isImage ? "[图片]" : baseMsg.content : c.signature,
         });
       }
     });
@@ -722,9 +722,9 @@ export default function QQMain({
         {activeTab === "groups" && (
           <div className="flex flex-col text-[12px] text-[#222] py-1">
             {[
-              { name: "2014级计科二班通知群", members: "42/48", last: "班委：下周三交期末实验报告" },
-              { name: "宿舍五黑开黑车队", members: "4/5", last: "浩子：今晚守望先锋来不来" },
-              { name: "大学高数互助讨论组", members: "18/26", last: "已上传历年真题压缩包" },
+              {name:"周末羽毛球",members:"14/48",last:"阿新：老时间？"},
+              {name:"开黑小分队",members:"4/5",last:"阿伟：今晚来不来"},
+              {name:"二手闲置交流",members:"18/126",last:"求一对小音箱"},
             ].map((g) => (
               <div
                 key={g.name}
@@ -757,13 +757,13 @@ export default function QQMain({
                 />
                 <div className="flex flex-col">
                   <span className="text-[12.5px] font-bold text-[#12B7F5]">
-                    {contacts[3]?.name || "阿杰 (一区钻五)"}
+                    {contacts[3]?.name || "小马"}
                   </span>
                   <span className="text-[9.5px] text-[#999]">3天前 来自 iPhone 6s</span>
                 </div>
               </div>
               <div className="text-[11.5px] leading-normal mb-2 selection:bg-[#12B7F5] selection:text-white cursor-text">
-                垃圾匹配系统，今晚单排连遇4个神仙亲妈爆炸，下路0/8的孤儿ADC一直打问号甩锅，打野盲僧一级抢老子两个红buff，还特么带个惩戒不抢龙。玩个男枪抓爆三路硬是给智障队友送没了，脑残吧！明天再喊我上号谁是狗！[怒火][再见] (下附今晚窒息操作视频)
+                傍晚去投了会儿篮，天黑得真快。<img className="mt-2 w-36" src="/edition/8.jpg"/>
               </div>
             </div>
 
@@ -776,7 +776,7 @@ export default function QQMain({
                 />
                 <div className="flex flex-col">
                   <span className="text-[12.5px] font-bold text-[#12B7F5]">
-                    {contacts[1]?.name || "刘雅婷"}
+                    {contacts[1]?.name || "晴天"}
                   </span>
                   <span className="text-[9.5px] text-[#999]">5天前 来自 动态墙</span>
                 </div>
@@ -785,7 +785,7 @@ export default function QQMain({
                 “有些人，一旦错过就是一辈子。我们的青春，就像一张单程车票，回不去，也带不走……”🍂 (感觉写得太好了，转一个~)
                 <br />
                 <br />
-                顺便求助一下大家！今天下午在广学楼3F中大教室自习，有人捡到一个浅粉色泰迪熊保温杯吗？那是我好闺蜜送我的生日礼物，对我真的很重要！😭 谁顺手拿走了求求你还给我，请喝水果捞！顺杯子的人考试必挂科，气死我了！
+                今天的云。<img className="mt-2 w-36" src="/edition/2.jpg"/>
               </div>
             </div>
 
@@ -798,13 +798,13 @@ export default function QQMain({
                 />
                 <div className="flex flex-col">
                   <span className="text-[12.5px] font-bold text-[#12B7F5]">
-                    {contacts[0]?.name || "浩子 (宿舍二床)"}
+                    {contacts[0]?.name || "阿伟"}
                   </span>
                   <span className="text-[9.5px] text-[#999]">7天前 来自 守望先锋客户端</span>
                 </div>
               </div>
               <div className="text-[11.5px] leading-normal selection:bg-[#12B7F5] selection:text-white cursor-text">
-                守望先锋这游戏绝对有毒！！！今天上完高数整下午都在宿舍打源氏，满脑子都是“有基佬开我裤链”拔刀斩。感觉整个人都要吸了！晚饭都没胃口。今晚有去校门口西街红客网吧包夜开五人车的老哥吗？急缺个奶妈天使，上车的速Q我，一等四！🎮✨
+                网吧刚换的鼠标，闪得眼晕。<img className="mt-2 w-36" src="/edition/4.jpg"/>
               </div>
             </div>
           </div>

@@ -26,7 +26,7 @@ const INITIAL_MAILS: MailMessage[] = [
     folder: 'inbox',
     fromName: 'Windows Live 团队',
     fromEmail: 'welcome@mail.live.com',
-    to: 'user@hotmail.com',
+    to: 'user@example.com',
     subject: '欢迎使用 Windows Live Mail 2012',
     date: '2016/12/13 08:10',
     read: false,
@@ -48,7 +48,7 @@ Windows Live 团队`,
     folder: 'inbox',
     fromName: 'Microsoft 帐户团队',
     fromEmail: 'account-security-noreply@accountprotection.microsoft.com',
-    to: 'user@hotmail.com',
+    to: 'user@example.com',
     subject: 'Microsoft 帐户安全信息提醒',
     date: '2016/12/12 19:42',
     read: false,
@@ -59,7 +59,7 @@ Windows Live 团队`,
 
 登录时间：2016年12月12日 19:40 (UTC+08:00)
 操作系统：Windows 7 旗舰版 SP1
-登录位置：中国 北京
+登录位置：中国
 
 如果这是您本人操作，您可以安全地忽略此电子邮件。
 
@@ -71,8 +71,8 @@ Microsoft 帐户团队`,
     folder: 'inbox',
     fromName: '京东商城 (JD.com)',
     fromEmail: 'service@jd.com',
-    to: 'user@hotmail.com',
-    subject: '您的订单 #2016121188421 已出库，正在配送中',
+    to: 'user@example.com',
+    subject: '您的订单 #20161211***** 已出库，正在配送中',
     date: '2016/12/11 16:25',
     read: false,
     starred: false,
@@ -95,36 +95,29 @@ Microsoft 帐户团队`,
     folder: 'inbox',
     fromName: '12306 铁路客户服务中心',
     fromEmail: '12306@rails.com.cn',
-    to: 'user@hotmail.com',
-    subject: '网上购票系统——用户购票通知',
+    to: 'user@example.com',
+    subject: '春运火车票预售提示',
     date: '2016/12/09 10:15',
     read: true,
     starred: false,
     replied: true,
     body: `尊敬的旅客：
 
-您于 2016年12月09日 在中国铁路客户服务中心网站 (www.12306.cn) 成功预订车票，订单号：E892410322。
-
-车次信息：G107 次  北京南 → 南京南
-乘车日期：2017年01月18日 08:05 开
-席别：二等座 05车 12F 号
-
-请您持二代居民身份证原件提前到车站或代售点换取纸质车票进站乘车。
-祝您旅途愉快！`,
+春运车票即将发售。请提前核对乘车日期与发车时间，妥善保管车票。祝您旅途愉快！`,
   },
   {
     id: 'm5',
     folder: 'sent',
     fromName: '我',
-    fromEmail: 'user@hotmail.com',
+    fromEmail: 'user@example.com',
     to: 'support@example.com',
-    subject: '关于课程资料打印的确认',
+    subject: '关于资料打印的确认',
     date: '2016/12/08 14:10',
     read: true,
     starred: false,
     body: `您好，
 
-附件文档已经核对完毕，下午下课前发到打印店双面打印即可。
+附件文档已经核对完毕，下午五点前发到打印店双面打印即可。
 
 谢谢！`,
   },
@@ -132,7 +125,7 @@ Microsoft 帐户团队`,
     id: 'm6',
     folder: 'drafts',
     fromName: '我',
-    fromEmail: 'user@hotmail.com',
+    fromEmail: 'user@example.com',
     to: '',
     subject: '(无主题) 周末聚餐时间',
     date: '2016/12/10 21:05',
@@ -302,7 +295,7 @@ export const MailApp: React.FC<{ win: WinWindow }> = ({ win }) => {
       id: `sent_${Date.now()}`,
       folder: 'sent',
       fromName: '我',
-      fromEmail: 'user@hotmail.com',
+      fromEmail: 'user@example.com',
       to: composeTo.trim(),
       subject: composeSubject.trim() || '(无主题)',
       date: dateStr,
@@ -755,7 +748,7 @@ export const MailApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                     <button
                       type="button"
                       className="win7-ribbon-btn !px-1.5 whitespace-nowrap"
-                      onClick={() => notify('Microsoft 帐户', '当前已登录：user@hotmail.com', WIN7_ICONS.mail)}
+                      onClick={() => notify('Microsoft 帐户', '当前已登录：user@example.com', WIN7_ICONS.mail)}
                     >
                       <img src="/win7/mail/sign_in_32.png" alt="" className="w-8 h-8 object-contain" draggable={false} />
                       <span className="leading-[13px] text-[11px]">登录</span>
@@ -833,7 +826,7 @@ export const MailApp: React.FC<{ win: WinWindow }> = ({ win }) => {
             {ribbonTab === 'accounts' && (
               <div className="win7-ribbon-group !px-2">
                 <div className="flex items-start gap-1">
-                  <button type="button" className="win7-ribbon-btn" onClick={() => notify('添加电子邮件帐户', '已配置 Hotmail (user@hotmail.com) ActiveSync 同步。', WIN7_ICONS.mail)}>
+                  <button type="button" className="win7-ribbon-btn" onClick={() => notify('添加电子邮件帐户', '已配置 Hotmail (user@example.com) ActiveSync 同步。', WIN7_ICONS.mail)}>
                     <img src="/win7/mail/add_account_32.png" alt="" className="w-8 h-8 object-contain" />
                     <span className="text-[11px]">电子邮件</span>
                   </button>

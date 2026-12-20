@@ -1,20 +1,34 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Windows 7 中文桌面 · 2016 独立版
 
-# Run and deploy your AI Studio app
+在浏览器里运行的本地桌面模拟器。只有一个网页入口，所有可用页面、搜索索引、图片和联系人都随程序提供。无需登录，无需 API 密钥。请勿输入真实账号密码。
 
-This contains everything you need to run your app locally.
+## 运行
 
-View your app in AI Studio: https://ai.studio/apps/35744c62-8606-44f5-ae10-9d468fab6bb2
+安装 Node.js 22 后在项目根目录执行 `npm ci` 和 `npm run dev`。正式构建执行 `npm run build`。可将生成的 `dist` 作为站点根目录独立部署，或用 `python -m http.server 17616 --bind 127.0.0.1 --directory dist` 启动，然后打开 <http://127.0.0.1:17616/>。请使用空的部署目录，关闭单页应用回退。
 
-## Run Locally
+存档使用当前浏览器和站点下独立的 IndexedDB 数据库。请保持域名、端口和浏览器配置相同。切换站点、清除站点数据或使用隐私窗口会影响存档。在控制面板的“本机存档”可以查看保存状态并重置。窗口和临时聊天不会恢复。
 
-**Prerequisites:**  Node.js
+## 操作
 
+| 入口 | 功能 |
+| --- | --- |
+| WPS 文字、表格、演示 | 首次 Ctrl+S 自选虚拟目录和文件名，后续保存写回文档。Ctrl+Shift+S 另存为，或导出到本机。支持 DOCX、XLSX、PPTX 的基础内容，复杂版式、图片和对象可能丢失，请保留原件。 |
+| WinRAR | 打开下载中的图标包或导入 ZIP、RAR。选择条目后点“解压到”，留空子目录名可直接写入目标位置。同名自动编号。可创建 ZIP，不能写 RAR。压缩包限 32 MiB，解压总量限 48 MiB、800 项。 |
+| 屏幕键盘 · osk | 点击文本框，再按键。支持英文、数字、编辑键和组合键。启用“拼音”后输入 nihao 再按空格，使用搜狗候选词。系统保留键及部分高级按键仅有外观。 |
+| Windows Update · wuapp | 检查、选择和安装三项模拟更新，查看历史、重启、卸载。自动更新偏好可保存，不会在后台下载补丁。 |
+| Windows 防火墙 · firewall.cpl | 两种网络位置可分别设置。取消程序许可会阻止对应模拟浏览器或更新程序访问本地网络内容。与 Windows Firewall 服务联动。 |
+| 程序和功能 · appwiz.cpl | 双击程序确认卸载，选“重新安装已卸载的程序”恢复。影响模拟快捷方式、任务栏和启动能力。已保存的文件保留。 |
+| Chrome 和 Internet Explorer | 分别以 Google、百度为主页。支持地址栏检索、关键词建议、图片预览、保存到下载和前进后退。试试“壁纸”“天气”“猫咪”“Windows 7”。两者只查询内置的 28 条资料，不接入公网。 |
+| 腾讯 QQ | 8 位虚构好友，使用本地聊天、动态、相册和快捷回复。 |
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+可按 Alt+R 打开“运行”。上述管理操作仅影响网页模拟环境，不会更新、卸载或调整真实电脑的配置。
+
+## 验证
+
+运行 `npm run lint`、`node --import tsx --test tests/*.test.ts` 和 `npm run build`。磁盘、服务与注册表操作见 [管理工具说明](docs/win7-management.md)。
+
+新增控制面板和键盘图标来自已有 Windows 7 图标包，搜索标志使用 [Google](https://www.google.com/images/branding/googlelogo/1x/googlelogo_color_272x92dp.png) 与 [百度](https://www.baidu.com/img/bd_logo1.png) 的本地副本。九张生活图片为本版生成。程序名称、标志与界面资源归各自权利人所有。
+
+## 可选的本地启动器
+
+Windows 10/11 x64 解压发行包后双击 `Win7-2016.exe`，保留启动窗口，在浏览器访问 <http://127.0.0.1:17616/>。关闭启动窗口即停止服务。程序仅向本机提供同级 `dist` 目录里的静态文件。可使用 Go 1.27 从项目根目录编译，命令为 `go build -trimpath -o Win7-2016.exe portable.go`。网页模拟的系统版本与运行启动器所需的宿主系统版本不同。

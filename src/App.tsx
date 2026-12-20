@@ -36,7 +36,7 @@ const DesktopShell: React.FC = () => {
     dismissToast,
     pinnedApps,
     togglePinApp,
-    setIsQQLoggedIn,
+    system,setIsQQLoggedIn,
     setIsQQChatOpen,
   } = useOS();
 
@@ -286,7 +286,7 @@ const DesktopShell: React.FC = () => {
       { label: '打开(O)', bold: true, onClick: () => openVfsNode(node) },
       ...(isComputer ? [{label:'管理(G)',icon:WIN7_ICONS.securityUac,onClick:()=>openApp('compmgmt')}] : []),
       ...(node.type === 'image' ? [{ label: '编辑(E)', onClick: () => openApp('paint', { imageUrl: node.mediaUrl, fileName: node.name }) }] : []),
-      ...(node.mediaUrl || node.type === 'text' ? [{ label: '另存到本机…', onClick: () => exportFile(node), dividerAfter: true }] : []),
+      ...(node.bytes || node.mediaUrl || node.type === 'text' ? [{ label: '另存到本机…', onClick: () => exportFile(node), dividerAfter: true }] : []),
       ...(isRecycle
         ? [
             {
@@ -494,10 +494,10 @@ const DesktopShell: React.FC = () => {
       <Win7AppHost />
 
       {/* QQ 2016 Suite */}
-      <QQ2016Controller
+      {!system.maintenance.removed.includes('qq')&&<QQ2016Controller
         onLoggedStateChange={loggedIn => setIsQQLoggedIn(loggedIn)}
         onChatStateChange={isOpen => setIsQQChatOpen(isOpen)}
-      />
+      />}
 
       {/* Windows 7 Tray Balloon Toast Notification */}
       {activeToast && (
@@ -519,7 +519,7 @@ const DesktopShell: React.FC = () => {
       )}
 
       {/* Windows 7 Superbar Taskbar + Start Menu + Tray Flyouts */}
-      <Sogou />
+      {!system.maintenance.removed.includes('sogou')&&<Sogou />}
       <Win7Superbar />
 
       {/* Global Windows 7 7.css Right-Click Context Menu Portal */}

@@ -30,7 +30,7 @@ export default function QQChat({
   isOpen,
   onOpenProfile,
 }: QQChatProps) {
-  const { openApp, openContextMenu, notify } = useOS();
+  const { vfs,openVfsNode,openApp, openContextMenu, notify } = useOS();
   const [sessionSearch, setSessionSearch] = useState("");
   const [inputText, setInputText] = useState("");
   const [isNudging, setIsNudging] = useState(false);
@@ -106,7 +106,7 @@ export default function QQChat({
   );
 
   const emoticons = Array.from({ length: 16 }, (_, i) => ({
-    url: `https://qzonestyle.gtimg.cn/qzone/em/e${100 + i}.gif`,
+    url: Array.from("😀😅😂🤣😘😍😎😋😭😳😴😈😜😇😱😡")[i],
     id: `e${100 + i}`,
   }));
 
@@ -346,7 +346,7 @@ export default function QQChat({
                         : "bg-white text-[#333] border border-[#E5E5E5] rounded-lg rounded-tl-sm"
                     }`}
                   >
-                    {msg.content}
+                    {msg.isImage ? <img src={msg.content} alt="聊天图片" className="max-w-44 max-h-36 cursor-zoom-in" onClick={()=>{const photo=vfs.find(n=>!n.deletedAt&&n.mediaUrl===msg.content);if(photo)openVfsNode(photo)}}/> : msg.content}
                   </div>
                 </div>
               </div>
@@ -377,16 +377,12 @@ export default function QQChat({
                         key={emo.id}
                         onClick={(e) => {
                           e.stopPropagation();
-                          setInputText((prev) => prev + `[${emo.id}]`);
+                          setInputText((prev) => prev + emo.url);
                           setShowEmoticonGrid(false);
                         }}
                         className="hover:bg-[#F2F2F2] flex items-center justify-center h-8 rounded cursor-pointer"
                       >
-                        <img
-                          src={emo.url}
-                          className="w-[24px] h-[24px]"
-                          draggable="false"
-                        />
+                        <span className="text-xl">{emo.url}</span>
                       </div>
                     ))}
                   </div>

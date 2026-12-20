@@ -1,3 +1,4 @@
+import {SearchPage, route, pageTitle} from './SearchPage';
 import React, { useState, FormEvent, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
@@ -6,10 +7,7 @@ import {
   Home,
   Star,
   X,
-  Lock,
   FileText,
-  Search,
-  Mic,
   Menu,
 } from 'lucide-react';
 import { WinWindow } from '../types';
@@ -26,7 +24,7 @@ interface Tab {
 }
 
 export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
-  const { closeWindow, openContextMenu, notify, setWindowTitle } = useOS();
+  const { vfs,openVfsNode,closeWindow, openContextMenu, notify, setWindowTitle } = useOS();
 
   const initialUrl = (win.payload?.initialUrl as string) || 'chrome://newtab';
   const [tabs, setTabs] = useState<Tab[]>([
@@ -34,11 +32,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
       id: '1',
       history: [initialUrl],
       currentIndex: 0,
-      title: initialUrl.includes('purpleisland')
-        ? '紫岛揭示板'
-        : initialUrl.includes('timeachieve')
-        ? '时光档案馆'
-        : '新标签页',
+      title: pageTitle(initialUrl),
       isLoading: false,
     },
   ]);
@@ -50,8 +44,8 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [visitHistory, setVisitHistory] = useState<{ title: string; url: string; time: string }[]>([
-    { title: '时光档案馆', url: 'timeachieve.org', time: '07:12' },
-    { title: '紫岛揭示板', url: 'https://www.purpleisland.com/Forum', time: '07:05' },
+    { title: 'Google', url: 'https://www.google.com/', time: '07:12' },
+    { title: '百度', url: 'https://www.baidu.com/', time: '07:05' },
   ]);
 
   const menuRef = useRef<HTMLDivElement>(null);
@@ -81,12 +75,11 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
   }, []);
 
   const getTitleForUrl = (url: string) => {
-    if (url.includes('purpleisland.com')) return '紫岛揭示板';
-    if (url.includes('timeachieve.org')) return '时光档案馆';
+
     if (url === 'chrome://newtab') return '新标签页';
     if (url === 'chrome://history') return '历史记录';
     if (url === 'chrome://downloads') return '下载内容';
-    return url;
+    return pageTitle(url);
   };
 
   const handleNewTab = (url = 'chrome://newtab') => {
@@ -129,11 +122,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
     let finalUrl = typeof e === 'string' ? e : inputUrl.trim();
     if (!finalUrl) finalUrl = 'chrome://newtab';
 
-    if (finalUrl === 'www.purpleisland.com' || finalUrl === 'purpleisland.com') {
-      finalUrl = 'https://www.purpleisland.com/Forum';
-    } else if (finalUrl === 'timeachieve.org' || finalUrl === 'www.timeachieve.org') {
-      finalUrl = 'timeachieve.org';
-    }
+    finalUrl = route(finalUrl,'google');
     setInputUrl(finalUrl === 'chrome://newtab' ? '' : finalUrl);
 
     const targetTabId = activeTabId;
@@ -249,10 +238,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
             <div className="flex items-center gap-1.5 flex-1 min-w-0">
               {tab.isLoading ? (
                 <div className="w-3.5 h-3.5 border-2 border-[#3b82f6] border-t-transparent rounded-full animate-spin flex-shrink-0" />
-              ) : tUrl.includes('purpleisland.com') ? (
-                <div className="w-3.5 h-3.5 bg-purple-600 rounded-[2px] flex-shrink-0" />
-              ) : tUrl.includes('timeachieve.org') ? (
-                <div className="w-3.5 h-3.5 bg-amber-500 rounded-[2px] flex-shrink-0" />
+
               ) : (
                 <img src={WIN7_ICONS.chrome} alt="" className="w-3.5 h-3.5 object-contain flex-shrink-0" />
               )}
@@ -321,15 +307,12 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
           <div className="max-w-[760px] mx-auto bg-white border border-gray-300 rounded shadow-xs p-5">
             <h2 className="text-[18px] font-normal text-gray-800 border-b border-gray-200 pb-2 mb-3">下载内容</h2>
             <div className="space-y-3">
-              {[
-                { name: 'ChromeSetup.exe', size: '42.7 MB', date: '2016/09/15', icon: WIN7_ICONS.chrome },
-                { name: 'QQ8.4.exe', size: '58.4 MB', date: '2016/10/03', icon: WIN7_ICONS.qq },
-              ].map(d => (
-                <div key={d.name} className="flex items-center gap-3 p-3 border border-gray-200 rounded bg-[#fafafa]">
+              {vfs.filter(n=>n.parentId==='folder_downloads').reverse().map(d => (
+                <div key={d.id} onClick={()=>openVfsNode(d)} className="cursor-pointer flex items-center gap-3 p-3 border border-gray-200 rounded bg-[#fafafa]">
                   <img src={d.icon} alt="" className="w-8 h-8 object-contain" />
                   <div className="flex-1">
                     <div className="font-semibold text-[#1a0dab]">{d.name}</div>
-                    <div className="text-[11.5px] text-gray-500">{d.size} · {d.date}</div>
+                    <div className="text-[11.5px] text-gray-500">{Math.ceil(d.sizeBytes/1024)} KB · {d.modifiedAt}</div>
                   </div>
                 </div>
               ))}
@@ -339,100 +322,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
       );
     }
 
-    if (currentUrl === 'chrome://newtab') {
-      return (
-        <div
-          className="flex-1 bg-white flex flex-col items-center pt-20 overflow-y-auto"
-          style={{ zoom: `${zoom}%` }}
-          onContextMenu={handlePageContextMenu}
-        >
-          {/* Original Chrome Homepage Logo (locally cached from repo HEAD) */}
-          <img
-            src={WIN7_ICONS.chromeOrigLogo}
-            alt="Ooogle"
-            className="h-24 mb-7 object-contain select-none"
-            draggable={false}
-          />
-
-          <form
-            onSubmit={e => {
-              e.preventDefault();
-              if (inputUrl.trim()) handleNavigate(inputUrl);
-            }}
-            className="w-full max-w-[580px] flex items-center border border-[#d9d9d9] hover:border-[#b9b9b9] focus-within:border-[#4d90fe] rounded-[2px] px-3.5 py-2 mb-10 shadow-xs"
-          >
-            <Search size={18} className="text-gray-400 mr-3" />
-            <input
-              type="text"
-              value={inputUrl}
-              onChange={e => setInputUrl(e.target.value)}
-              className="flex-1 bg-transparent border-none outline-none text-[14px] p-0"
-              style={{ boxShadow: 'none' }}
-              placeholder="在 Ooogle 上搜索，或者输入一个网址"
-            />
-            <Mic size={18} className="text-[#4285f4] ml-3 cursor-pointer" />
-          </form>
-
-          {/* Original 4 Most-Visited Thumbnails (locally cached from repo HEAD) */}
-          <div className="grid grid-cols-4 gap-4 max-w-[600px]">
-            {[
-              { name: 'Fakebook', url: 'www.fakebook.com', img: WIN7_ICONS.chromeOrigFakebook },
-              { name: 'Twit-err', url: 'www.twit-err.com', img: WIN7_ICONS.chromeOrigTwiterr },
-              { name: 'Wikipaydia', url: 'www.wikipaydia.org', img: WIN7_ICONS.chromeOrigWikipaydia },
-              { name: 'YouTrap', url: 'www.youtrap.com', img: WIN7_ICONS.chromeOrigYoutrap },
-            ].map(tile => (
-              <div
-                key={tile.name}
-                className="flex flex-col items-center group cursor-pointer"
-                onClick={() => handleNavigate(tile.url)}
-              >
-                <div className="w-[126px] h-[90px] bg-gray-100 border border-gray-200 rounded-[2px] group-hover:border-gray-400 group-hover:shadow-sm transition-all overflow-hidden">
-                  <img src={tile.img} alt={tile.name} className="w-full h-full object-cover" draggable={false} />
-                </div>
-                <span className="text-[11.5px] text-gray-700 mt-1.5 truncate w-full text-center group-hover:underline">
-                  {tile.name}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    }
-
-    if (currentUrl.includes('purpleisland.com/Forum')) {
-      return <iframe src="/island/index.html" className="w-full h-full border-none" title="紫岛揭示板" />;
-    }
-
-    if (currentUrl.includes('timeachieve.org')) {
-      return <iframe src="/webachieve/index.html" className="w-full h-full border-none" title="时光档案馆" />;
-    }
-
-    return (
-      <div
-        className="flex-1 bg-white flex flex-col items-start justify-center pl-[15%] pr-8"
-        onContextMenu={handlePageContextMenu}
-      >
-        <div className="mb-6">
-          <img
-            src={WIN7_ICONS.chromeOrigTrex}
-            alt="Offline Dinosaur"
-            width="44"
-            height="45"
-            className="opacity-60"
-            draggable={false}
-          />
-        </div>
-        <h2 className="text-[22px] text-gray-800 mb-4 font-normal">无法访问此网站</h2>
-        <p className="text-gray-600 mb-4">
-          找不到 <strong>{currentUrl}</strong> 的服务器 IP 地址。
-        </p>
-        <ul className="text-gray-600 text-sm list-disc pl-5 mb-6 space-y-1">
-          <li>请检查您的网络连接或代理设置</li>
-          <li>在 Ooogle 上搜索 {currentUrl.split('.')[0] || currentUrl}</li>
-        </ul>
-        <p className="text-gray-400 text-xs font-mono">ERR_NAME_NOT_RESOLVED</p>
-      </div>
-    );
+    return <SearchPage key={currentUrl} url={currentUrl} go={handleNavigate} browser="chrome"/>;
   };
 
   return (
@@ -478,20 +368,13 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
           </div>
 
           <form onSubmit={handleNavigate} className="chrome-address-bar relative">
-            {(currentUrl.includes('purpleisland.com') || currentUrl.includes('timeachieve.org')) && (
-              <div className="text-[#188038] mr-2 flex items-center space-x-1 border-r border-gray-200 pr-2">
-                <Lock size={12} />
-                <span className="text-[11px] font-medium">安全</span>
-              </div>
-            )}
-            {!currentUrl.includes('purpleisland.com') &&
-              !currentUrl.includes('timeachieve.org') &&
+            {
               currentUrl !== 'chrome://newtab' && <FileText size={13} className="text-gray-400 mr-1.5" />}
             <input
               type="text"
               value={inputUrl}
               onChange={e => setInputUrl(e.target.value)}
-              placeholder="在 Ooogle 上搜索，或者输入一个网址"
+              placeholder="在 Google 上搜索，或者输入一个网址"
               className="flex-1 !bg-transparent !border-none !outline-none text-[13px] text-gray-800 !p-0"
               style={{ boxShadow: 'none' }}
               spellCheck={false}
@@ -598,19 +481,19 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
         <div className="chrome-bookmarks-bar">
           <button
             type="button"
-            onClick={() => handleNavigate('timeachieve.org')}
+            onClick={() => handleNavigate('https://www.google.com/')}
             className="chrome-bookmark-item !min-w-0 !bg-transparent !shadow-none !border-transparent"
           >
             <div className="w-3 h-3 bg-yellow-500 rounded-[2px] shadow-xs border border-yellow-600/30" />
-            <span>时光档案馆</span>
+            <span>Google</span>
           </button>
           <button
             type="button"
-            onClick={() => handleNavigate('https://www.purpleisland.com/Forum')}
+            onClick={() => handleNavigate('https://www.baidu.com/')}
             className="chrome-bookmark-item !min-w-0 !bg-transparent !shadow-none !border-transparent"
           >
             <div className="w-3 h-3 bg-purple-500 rounded-[2px] shadow-xs border border-purple-600/30" />
-            <span>紫岛揭示板</span>
+            <span>百度</span>
           </button>
         </div>
 

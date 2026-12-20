@@ -19,8 +19,8 @@ interface Track {
 
 const TRACKS: Track[] = [
   {
-    id: 'fuyang2014',
-    title: '阜阳回忆2014.MP4',
+    id: 'camera2014',
+    title: 'MOV_20140819.MP4',
     artist: '本地视频 (MP4)',
     album: '家庭视频录像 (2014)',
     genre: '家庭视频',
@@ -74,7 +74,7 @@ type VizMode = 'bars' | 'alchemy' | 'album';
 
 export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
   const { openContextMenu, notify, toggleMaximizeWindow } = useOS();
-  const initialTrack = (win.payload?.trackId as string) || 'fuyang2014';
+  const initialTrack = (win.payload?.trackId as string) || 'camera2014';
   const [mode, setMode] = useState<WmpMode>(win.payload?.trackId ? 'nowplaying' : 'library');
   const [activeId, setActiveId] = useState(initialTrack);
   const [playing, setPlaying] = useState(true);
@@ -627,7 +627,7 @@ export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
 
                 {/* Subtle WMP 12 Now Playing Info Overlay */}
                 <div className="absolute bottom-3 left-3.5 px-2.5 py-1 rounded-[2px] bg-black/55 border border-white/15 text-[11.5px] text-[#e8f2ff] backdrop-blur-xs pointer-events-none">
-                  {track.kind === 'video' ? '正在播放：阜阳回忆2014.MP4 (720p H.264 / 29.97fps)' : `正在播放：${track.title}`}
+                  {track.kind === 'video' ? '正在播放：MOV_20140819.MP4 (720p H.264 / 29.97fps)' : `正在播放：${track.title}`}
                 </div>
               </div>
 

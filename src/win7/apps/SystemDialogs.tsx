@@ -210,7 +210,7 @@ export const DateTimeApp: React.FC<{ win: WinWindow }> = ({ win }) => {
               <img src={WIN7_ICONS.datetime} alt="" className="w-12 h-12 object-contain" />
               <div className="leading-relaxed">
                 <div className="font-semibold text-[13px]">2016年12月13日</div>
-                <div className="text-gray-600">系统模拟时间同步于 2016 年冬季学期</div>
+                <div className="text-gray-600">系统模拟时间同步于 2016 年冬季</div>
               </div>
             </div>
           </fieldset>
@@ -360,7 +360,7 @@ export const FilePropertiesApp: React.FC<{ win: WinWindow }> = ({ win }) => {
             <span className="text-gray-600">类型:</span>
             <span>{node ? getNodeTypeLabel(node.type) : '系统对象'}</span>
             <span className="text-gray-600">位置:</span>
-            <span className="break-all">{node ? getNodePathString(vfs, node.parentId || node.id) : 'C:\\Users\\LiDongyang'}</span>
+            <span className="break-all">{node ? getNodePathString(vfs, node.parentId || node.id) : 'C:\\Users\\Administrator'}</span>
             <span className="text-gray-600">大小:</span>
             <span>{node && node.sizeBytes > 0 ? `${formatFileSize(node.sizeBytes)} (${node.sizeBytes.toLocaleString()} 字节)` : '0 字节'}</span>
             <span className="text-gray-600">修改时间:</span>

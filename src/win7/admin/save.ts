@@ -10,7 +10,7 @@ export interface Snapshot {
   pinnedApps: (AppId | "qq")[];
   positions: Positions;
 }
-const name = "zhuhaiskinarg2-win7-v1";
+const name = "desktop-standalone-2016-v1";
 let database: Promise<IDBDatabase> | undefined;
 function connect() {
   return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
