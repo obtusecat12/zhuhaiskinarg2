@@ -1,4 +1,5 @@
 export type AppId =
+  | 'winrar'
   | 'chrome'
   | 'ie'
   | 'mail'

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useOS } from './OSContext';
 import { Win7Window } from './Win7Window';
+import { WinRAR } from './apps/rar';
 import { ChromeWindowApp } from './apps/ChromeWindowApp';
 import { IE11App } from './apps/IE11App';
 import { MailApp } from './apps/MailApp';
@@ -68,6 +69,7 @@ export const Win7AppHost: React.FC = () => {
         let content: React.ReactNode = null;
         switch (win.appId) {
           case 'notepad': content = <NotepadApp win={win} />; break;
+          case 'winrar': content = <WinRAR win={win} />; break;
           case 'calc': content = <CalculatorApp win={win} />; break;
           case 'cmd': content = <CmdApp win={win} />; break;
           case 'photoviewer': content = <PhotoViewerApp win={win} />; break;

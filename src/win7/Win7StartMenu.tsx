@@ -122,6 +122,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
 
   const allProgramApps: { id: string; name: string; icon: string; appId?: AppId; onClick?: () => void }[] = useMemo(
     () => [
+      { id: 'winrar', name: 'WinRAR', icon: '/winrar/rar.png', appId: 'winrar' },
       { id: 'ie', name: 'Internet Explorer', icon: WIN7_ICONS.ie, appId: 'ie' },
       { id: 'chrome', name: 'Google Chrome', icon: WIN7_ICONS.chrome, appId: 'chrome' },
       { id: 'mail', name: 'Windows Live Mail', icon: WIN7_ICONS.mail, appId: 'mail' },

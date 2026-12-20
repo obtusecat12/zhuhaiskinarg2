@@ -26,6 +26,7 @@ export interface AppDefaultConfig {
 }
 
 export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
+  winrar: { title: 'WinRAR', icon: '/winrar/rar.png', width: 750, height: 521, minWidth: 540, minHeight: 375, singleton: false },
   chrome: {
     title: 'Google Chrome',
     icon: WIN7_ICONS.chrome,
