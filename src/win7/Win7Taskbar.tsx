@@ -604,11 +604,12 @@ export const Win7Superbar: React.FC = () => {
               }`}
               onClick={() => {
                 updateSettings({ imeMode: 'CH' });
+                window.dispatchEvent(new Event('sogou:show'));
                 setPopup(null);
               }}
             >
               <span className="font-bold text-[#1c5998] w-5">CH</span>
-              <span>中文(简体) - 微软拼音</span>
+              <span>中文(简体) - 搜狗拼音</span>
             </div>
             <div
               className={`px-2.5 py-1.5 rounded cursor-pointer flex items-center gap-2 ${
