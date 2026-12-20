@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { OSProvider, useOS, getWallpaperUrl } from './win7/OSContext';
 import { WIN7_ICONS } from './win7/assets';
 import { VfsNode } from './win7/types';
+import { Sogou } from './win7/sogou';
 import { Win7Superbar } from './win7/Win7Taskbar';
 import { Win7ContextMenu } from './win7/Win7ContextMenu';
 import { Win7Gadgets } from './win7/Win7Gadgets';
@@ -509,6 +510,7 @@ const DesktopShell: React.FC = () => {
       )}
 
       {/* Windows 7 Superbar Taskbar + Start Menu + Tray Flyouts */}
+      <Sogou />
       <Win7Superbar />
 
       {/* Global Windows 7 7.css Right-Click Context Menu Portal */}

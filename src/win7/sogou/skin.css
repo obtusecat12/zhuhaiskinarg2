@@ -1,0 +1,115 @@
+.sg16 {
+  font:
+    12px "Microsoft YaHei",
+    sans-serif;
+  color: #282828;
+}
+.sg16 .sgbar,
+.sg16 .sg-pop {
+  position: fixed;
+  z-index: 7100;
+}
+.sg16 .sgbar {
+  width: 142px;
+  height: 29px;
+  background: url(/sogou/bar.png);
+  filter: drop-shadow(0 1px 2px #0005);
+}
+.sgbar button {
+  position: absolute;
+  top: 4px;
+  width: 20px;
+  height: 22px;
+  background: url(/sogou/buttons.png) no-repeat;
+  cursor: pointer;
+}
+.sgbar button:hover {
+  background-position-x: -20px;
+}
+.sgbar button:active {
+  background-position-x: -40px;
+}
+.sgbar button.sg-logo {
+  inset: 0;
+  width: 30px;
+  height: 29px;
+  background: none;
+  cursor: move;
+}
+.sg-pop {
+  background: white;
+  box-shadow: 1px 2px 6px #0004;
+  border: 1px solid #afbecd;
+  border-radius: 3px;
+  padding: 3px;
+}
+.sg-pop header {
+  background: linear-gradient(#fff, #edf1f5);
+  padding: 5px;
+  color: #526575;
+  border-bottom: 1px solid #dce3eb;
+}
+.sg-pop.menu {
+  width: 174px;
+}
+.sg-pop.menu button {
+  display: block;
+  text-align: left;
+  padding: 5px 8px;
+  width: 100%;
+}
+.sg-pop button:hover:not(:disabled) {
+  background: #dcefff;
+  color: #0756a0;
+}
+.sg-pop button:disabled {
+  opacity: 0.35;
+}
+.sg-pop.keys {
+  width: 304px;
+  text-align: center;
+  background: #edf2f6;
+}
+.sg-pop.keys button {
+  border: 1px solid #a3b1be;
+  box-shadow: 0 1px #aaa;
+  background: linear-gradient(white, #e5eaf1);
+  height: 24px;
+  min-width: 27px;
+  margin: 1px;
+  border-radius: 3px;
+}
+.sg-pop.keys header button {
+  float: right;
+  min-width: 18px;
+  height: 17px;
+}
+.sg-candidates {
+  font:
+    17px SimSun,
+    serif;
+  color: #0383e4;
+  min-width: 200px;
+  max-width: 390px;
+  overflow-wrap: anywhere;
+  z-index: 7200 !important;
+}
+.sg-candidates div {
+  border-bottom: 1px solid #dde5eb;
+  color: #0364cd;
+  display: flex;
+  align-items: center;
+  padding: 3px 4px;
+}
+.sg-candidates button {
+  padding: 4px 5px;
+}
+.sg-candidates div button {
+  font-size: 10px;
+}
+.sg-candidates div button:first-child {
+  margin-left: auto;
+}
+.sg-candidates > button:first-of-type {
+  color: red;
+}
