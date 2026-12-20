@@ -24,6 +24,7 @@ import {
   SystemPropsApp,
   NetworkCenterApp,
 } from './apps/ControlPanelApp';
+import { Office } from './apps/wps';
 import { TaskManagerApp } from './apps/TaskManagerApp';
 import {
   RunDialogApp,
@@ -62,6 +63,7 @@ export const Win7AppHost: React.FC = () => {
         if (win.appId === 'wmp') {
           return <MediaPlayerApp key={win.id} win={win} />;
         }
+        if (win.appId === 'wps') return <Office key={win.id} win={win} />;
         if (win.appId === 'paint') {
           return <PaintApp key={win.id} win={win} />;
         }

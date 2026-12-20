@@ -271,6 +271,7 @@ export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
     canMaximize: false,
     singleton: true,
   },
+  wps: { title: 'WPS Office 2016', icon: '/office/wps.png', width: 1080, height: 680, minWidth: 540, minHeight: 375, singleton: false },
   taskmgr: {
     title: 'Windows 任务管理器',
     icon: WIN7_ICONS.performance,
