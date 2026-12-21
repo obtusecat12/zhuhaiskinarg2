@@ -24,7 +24,7 @@ const splitUrlParts = (raw: string): { scheme: string; host: string; rest: strin
 };
 
 export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
-  const { closeWindow, notify, setWindowTitle } = useOS();
+  const { activeWindowId,closeWindow, notify, setWindowTitle } = useOS();
   const [tabs, setTabs] = useState<IETab[]>([
     {
       id: 't1',
@@ -92,7 +92,7 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
     );
     setInputUrl(finalUrl);
     setAddrFocused(false);
-    setShowDropdown(false);
+    setShowDropdown(false);setShowFavorites(false);
     setShowFavorites(false);
     triggerBriefLoad();
   };
@@ -152,6 +152,23 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
     setInputUrl(u === 'about:tabs' ? '' : u);
   };
 
+  const address=useRef<HTMLInputElement>(null)
+  useEffect(()=>{
+   if(activeWindowId!==win.id||win.isMinimized)return
+   const keys=(e:KeyboardEvent)=>{
+    if(e.defaultPrevented||e.isComposing||(e.target as Element).closest("[id^=qq-],.fd-cover"))return
+    const k=e.key.toLowerCase()
+    if(e.altKey&&k==="arrowleft")goBack()
+    else if(e.altKey&&k==="arrowright")goForward()
+    else if(e.ctrlKey&&k==="t")openNewTab()
+    else if(e.altKey&&k==="d"||e.ctrlKey&&k==="l"){setAddrFocused(true);requestAnimationFrame(()=>address.current?.select())}
+    else if(k==="f5")triggerBriefLoad()
+    else return
+    e.preventDefault()
+   }
+   window.addEventListener("keydown",keys)
+   return ()=>window.removeEventListener("keydown",keys)
+  })
   const isHttps = currentUrl.startsWith('https://');
   const urlParts = splitUrlParts(currentUrl);
 
@@ -220,7 +237,7 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
               <input
                 type="text"
                 autoFocus
-                value={inputUrl}
+                ref={address} onFocus={e=>e.target.select()} value={inputUrl}
                 onChange={e => setInputUrl(e.target.value)}
                 onBlur={() => setAddrFocused(false)}
                 placeholder="键入网址或搜索内容"
@@ -298,6 +315,8 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
           <div className="absolute left-0 top-[25px] w-full bg-white border border-[#7c9bb8] shadow-lg z-50 py-1 text-[12px]">
             <div className="px-2.5 py-0.5 text-[11px] text-[#0055aa] bg-[#f4f8fc] border-b border-[#e5edf5]">历史记录</div>
             {[
+              {title:"hao123",url:"http://www.hao123.com/"},
+              {title:"腾讯新闻",url:"http://news.qq.com/"},
               { title: '图片搜索', url: 'https://image.baidu.com/' },
               { title: 'Google', url: 'https://google.com' },
               { title: '百度', url: 'https://www.baidu.com/' },
@@ -408,6 +427,8 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
               <div className="p-2 bg-white min-h-[160px] space-y-0.5">
                 {favTab === 'favorites' && (
                   <>
+                    <div className="px-2 py-1 cursor-pointer hover:bg-[#dcebfc]" onClick={()=>navigate("http://www.hao123.com/")}>hao123 网址导航</div>
+                    <div className="px-2 py-1 cursor-pointer hover:bg-[#dcebfc]" onClick={()=>navigate("http://news.qq.com/")}>腾讯新闻</div>
                     <div
                       className="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#dcebfc] cursor-pointer"
                       onClick={() => navigate('https://image.baidu.com/')}

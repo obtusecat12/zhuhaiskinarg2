@@ -166,7 +166,7 @@ export const Win7Superbar: React.FC = () => {
     setPopup(null);
     if (slot === 'qq') {
       if (isQQLoggedIn && (window as any).toggleQQMainPanel) {
-        (window as any).toggleQQMainPanel();
+        window.dispatchEvent(new Event("qq:task"));
       } else if ((window as any).openQQApplet) {
         (window as any).openQQApplet();
       }

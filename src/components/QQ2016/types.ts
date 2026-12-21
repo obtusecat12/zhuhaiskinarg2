@@ -6,6 +6,9 @@ export interface Contact {
   status: "online" | "qme" | "busy" | "away" | "offline" | "invisible";
   messages: Message[];
   unreadCount?: number;
+  members?: string[];
+  count?: string;
+  updated?: number;
   lastMsgTime?: string;
 }
 
@@ -15,6 +18,12 @@ export interface Message {
   content: string;
   time: string;
   isImage?: boolean;
+  author?: string;
+  fileId?: string;
+  nudge?: boolean;
+  sent?: boolean;
+  color?: string;
+  size?: number;
 }
 
 export const USER_INFO = {

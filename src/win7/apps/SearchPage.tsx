@@ -1,9 +1,19 @@
+import { WebSite } from "./WebSite";
 import React, { useState } from "react";
 import { useOS } from "../OSContext";
 import { Disk, freeName } from "../cmd/files";
 import { destination } from "../storage";
 import { blocked } from "../maintenance";
-import { results, rank, resolvePage, pages, home } from "./search";
+import {
+  results,
+  rank,
+  resolvePage,
+  pages,
+  home,
+  resolveSite,
+  address,
+  siteUrl,
+} from "./search";
 import "./search.css";
 export { pageTitle, route } from "./search";
 const hot = [
@@ -28,13 +38,26 @@ export function SearchPage({
   go: (url: string) => void;
   browser: string;
 }) {
-  const { system, settings, vfs, commitFiles, notify } = useOS();
+  const { system, settings, vfs, commitFiles, notify, openApp } = useOS();
   const p = resolvePage(url);
+  const site = resolveSite(url);
+  const [choice, choose] = useState(-1);
+  const [order, sort] = useState(false);
   const [term, set] = useState(p?.q ?? ""),
     [suggest, focus] = useState(false),
     [preview, view] = useState<(typeof pages)[number]>();
   const [menu, show] = useState("");
   const denied = blocked(system, browser);
+  const dest = site || pages.find((x) => x.id === p?.doc);
+  if (dest && settings.wifiConnected && !denied)
+    return (
+      <WebSite
+        page={dest}
+        go={go}
+        engine={browser === "ie" ? "baidu" : "google"}
+        download={download}
+      />
+    );
   if (!p || !settings.wifiConnected || denied)
     return (
       <div
@@ -65,12 +88,12 @@ export function SearchPage({
             : "ERR_INTERNET_DISCONNECTED"}
       </div>
     );
-  const { engine, q, images, page, doc } = p,
+  const { engine, q, images, page } = p,
     bd = engine === "baidu",
     front = !q && !images;
   const found = rank(q),
-    detail = found.find((x) => x.id === doc),
     size = images ? 12 : 6;
+  if (order) found.sort((a, b) => (Number(b.id) % 12) - (Number(a.id) % 12));
   const start = (page - 1) * size;
   const search = (v: string, im = images, n = 1, id = "") =>
     go(results(engine, v.trim(), im, n, id));
@@ -93,7 +116,13 @@ export function SearchPage({
         parent = destination(d, d.cwd);
       const n = d.add(
         parent,
-        freeName(vfs, parent.id, item.title + "." + item.src.split(".").pop()),
+        freeName(
+          vfs,
+          parent.id,
+          item.title.replace(/[\\/:*?"<>|]/g, "_") +
+            "." +
+            item.src.split(".").pop(),
+        ),
         "text",
       );
       d.update(n, {
@@ -118,20 +147,27 @@ export function SearchPage({
         <nav>
           {bd ? (
             Object.entries({
-              新闻: "2016",
-              hao123: "软件下载",
+              新闻: 30,
+              hao123: 29,
               地图: "风景",
               视频: "游戏",
-              贴吧: "猫",
+              贴吧: 4,
               学术: "WPS",
             }).map(([t, key]) => (
-              <a key={t} onClick={() => search(key, false)}>
+              <a
+                key={t}
+                onClick={() =>
+                  typeof key === "number"
+                    ? go(siteUrl(key))
+                    : search(key, false)
+                }
+              >
                 {t}
               </a>
             ))
           ) : (
             <>
-              <a onClick={() => search("QQ", false)}>Gmail</a>
+              <a onClick={() => openApp("mail")}>Gmail</a>
               <a onClick={() => search("", true)}>图片</a>
               <a
                 title="Google 应用"
@@ -178,7 +214,8 @@ export function SearchPage({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (term.trim()) search(term);
+            if (choice >= 0 && tips[choice]) search(tips[choice]);
+            else if (term.trim()) search(term);
           }}
         >
           <div className="retro-query">
@@ -188,12 +225,28 @@ export function SearchPage({
               value={term}
               onChange={(e) => {
                 set(e.target.value);
+                choose(-1);
                 focus(true);
               }}
               onFocus={() => focus(true)}
-              onBlur={() => focus(false)}
+              onBlur={() => {
+                focus(false);
+                choose(-1);
+              }}
               onKeyDown={(e) => {
-                if (e.key === "Escape") focus(false);
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Escape") {
+                  focus(false);
+                  choose(-1);
+                }
+                if (tips.length && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+                  e.preventDefault();
+                  focus(true);
+                  choose(
+                    (choice + (e.key === "ArrowUp" ? -1 : 1) + tips.length) %
+                      tips.length,
+                  );
+                }
               }}
             />
             <img
@@ -207,9 +260,10 @@ export function SearchPage({
             />
             {suggest && tips.length > 0 && (
               <div className="retro-tips">
-                {tips.map((t) => (
+                {tips.map((t, i) => (
                   <div
                     key={t}
+                    className={i === choice ? "selected" : ""}
                     onMouseDown={(e) => {
                       e.preventDefault();
                       search(t);
@@ -235,8 +289,7 @@ export function SearchPage({
               type="button"
               onClick={() => {
                 const first = rank(term)[0];
-                if (first)
-                  search(term || "壁纸", false, 1, term ? first.id : "1");
+                if (first) go(address(first));
                 else search(term);
               }}
             >
@@ -282,11 +335,13 @@ export function SearchPage({
             <a className={images ? "on" : ""} onClick={() => search(q, true)}>
               图片
             </a>
-            <a onClick={() => search("2016", false)}>新闻</a>
-            <a onClick={() => search("壁纸", false)}>更多 ▾</a>
-            <span>搜索工具</span>
+            <a onClick={() => go(siteUrl(30))}>新闻</a>
+            <a onClick={() => go(siteUrl(29))}>更多 ▾</a>
+            <a onClick={() => sort(!order)}>
+              {order ? "按时间排序 ▾" : "搜索工具"}
+            </a>
           </div>
-          {!images && !detail && found.length > 0 && (
+          {!images && found.length > 0 && (
             <aside className="retro-related">
               <strong>{bd ? "相关图片" : q + "的图片搜索结果"}</strong>
               <div>
@@ -305,94 +360,78 @@ export function SearchPage({
             </aside>
           )}
           <article className={images ? "photo-results" : ""}>
-            {detail ? (
-              <>
-                <a onClick={() => search(q, false, page)}>‹ 返回搜索结果</a>
-                <h2>{detail.title}</h2>
-                <small>{detail.domain}　 2016-12-08</small>
-                <p>{detail.body}</p>
-                <img
-                  style={{ maxWidth: "75%", maxHeight: 340 }}
-                  src={detail.src}
-                  onClick={() => view(detail)}
-                />
-              </>
-            ) : (
-              <>
-                <small>
-                  {bd
-                    ? "百度为您找到相关结果 " + found.length + " 个"
-                    : "找到约 " +
-                      found.length +
-                      " 条结果 （用时 0.0" +
-                      (2 + (found.length % 6)) +
-                      " 秒）"}
-                </small>
-                {!found.length && (
-                  <p>
-                    没有找到与“{q}”相符的结果。请检查拼写，或尝试其他关键词。
-                  </p>
-                )}
-                <div className={images ? "retro-grid" : ""}>
-                  {found.slice(start, start + size).map((x) =>
-                    images ? (
-                      <div key={x.id} onClick={() => view(x)}>
-                        <img src={x.src} />
-                        <small>{x.title}</small>
+            <>
+              <small>
+                {bd
+                  ? "百度为您找到相关结果 " + found.length + " 个"
+                  : "找到约 " +
+                    found.length +
+                    " 条结果 （用时 0.0" +
+                    (2 + (found.length % 6)) +
+                    " 秒）"}
+              </small>
+              {!found.length && (
+                <p>没有找到与“{q}”相符的结果。请检查拼写，或尝试其他关键词。</p>
+              )}
+              <div className={images ? "retro-grid" : ""}>
+                {found.slice(start, start + size).map((x) =>
+                  images ? (
+                    <div key={x.id} onClick={() => view(x)}>
+                      <img src={x.src} />
+                      <small>{x.title}</small>
+                    </div>
+                  ) : (
+                    <section key={x.id}>
+                      <a title={address(x)} onClick={() => go(address(x))}>
+                        {x.title}
+                      </a>
+                      {!bd && (
+                        <div className="retro-domain">{x.domain}/　▾</div>
+                      )}
+                      <div>
+                        <span className="retro-date">
+                          2016年12月{(Number(x.id) % 12) + 1}日 -{" "}
+                        </span>
+                        {q
+                          ? x.body.split(q).map((part, i) => (
+                              <React.Fragment key={i}>
+                                {i > 0 && <em>{q}</em>}
+                                {part}
+                              </React.Fragment>
+                            ))
+                          : x.body}
                       </div>
-                    ) : (
-                      <section key={x.id}>
-                        <a onClick={() => search(q, false, page, x.id)}>
-                          {x.title}
-                        </a>
-                        {!bd && (
-                          <div className="retro-domain">{x.domain}/　▾</div>
-                        )}
-                        <div>
-                          <span className="retro-date">
-                            2016年12月{(Number(x.id) % 12) + 1}日 -{" "}
-                          </span>
-                          {q
-                            ? x.body.split(q).map((part, i) => (
-                                <React.Fragment key={i}>
-                                  {i > 0 && <em>{q}</em>}
-                                  {part}
-                                </React.Fragment>
-                              ))
-                            : x.body}
+                      {bd && (
+                        <div className="retro-domain">
+                          {x.domain}/　 百度快照
                         </div>
-                        {bd && (
-                          <div className="retro-domain">
-                            {x.domain}/　 百度快照
-                          </div>
-                        )}
-                      </section>
-                    ),
-                  )}
-                </div>
-                <p>
-                  相关搜索　
-                  {hot.slice(0, 6).map((t) => (
-                    <a key={t} onClick={() => search(t)}>
-                      {t}　
-                    </a>
-                  ))}
-                </p>
-                {Array.from(
-                  { length: Math.ceil(found.length / size) },
-                  (_, i) => (
-                    <a
-                      key={i}
-                      className="retro-number"
-                      style={{ color: i + 1 === page ? "#222" : "#00c" }}
-                      onClick={() => search(q, images, i + 1)}
-                    >
-                      {i + 1}
-                    </a>
+                      )}
+                    </section>
                   ),
                 )}
-              </>
-            )}
+              </div>
+              <p>
+                相关搜索　
+                {hot.slice(0, 6).map((t) => (
+                  <a key={t} onClick={() => search(t)}>
+                    {t}　
+                  </a>
+                ))}
+              </p>
+              {Array.from(
+                { length: Math.ceil(found.length / size) },
+                (_, i) => (
+                  <a
+                    key={i}
+                    className="retro-number"
+                    style={{ color: i + 1 === page ? "#222" : "#00c" }}
+                    onClick={() => search(q, images, i + 1)}
+                  >
+                    {i + 1}
+                  </a>
+                ),
+              )}
+            </>
           </article>
         </>
       )}
@@ -401,6 +440,7 @@ export function SearchPage({
           <img src={preview.src} />
           <div>
             {preview.title}　
+            <a onClick={() => go(address(preview))}>访问网页</a>　
             <button
               onClick={(e) => {
                 e.stopPropagation();

@@ -3,7 +3,10 @@ import QQLogin from "./QQLogin";
 import QQMain from "./QQMain";
 import QQChat from "./QQChat";
 import QQSettings from "./QQSettings";
-import { Contact, INITIAL_CONTACTS, USER_INFO } from "./types";
+import { win7Sound } from "../../win7/sounds";
+import { reply, chatKey, restore } from "./conversations";
+import { useOS } from "../../win7/OSContext";
+import { Contact, Message, USER_INFO, INITIAL_CONTACTS } from "./types";
 import {
   X,
   User,
@@ -35,7 +38,7 @@ export default function QQ2016Controller({
   onLoggedStateChange,
   onChatStateChange,
 }: QQ2016Props) {
-  const [contacts, setContacts] = useState<Contact[]>(INITIAL_CONTACTS);
+  const [contacts, setContacts] = useState<Contact[]>(restore);
 
   // Window open/close states
   const [showLogin, setShowLogin] = useState(false);
@@ -95,88 +98,129 @@ export default function QQ2016Controller({
     setShowMain(true);
     onLoggedStateChange?.(true);
 
-    // Add default system online feedback
-    setTimeout(() => {
-      const audio = new Audio(
-        "/win7/sounds/notify.wav",
-      ); // Fallback trigger
-      audio.volume = 0.05;
-      audio.play().catch(() => {}); // Safely bypass gesture restriction
-    }, 100);
+    win7Sound.play("notify");
   };
-
-  const handleSendMessage = (contactId: string, text: string) => {
-    const timestamp = new Date().toLocaleTimeString("zh-CN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
-    // Append the sent message
-    setContacts((prev) =>
-      prev.map((c) => {
-        if (c.id === contactId) {
-          const updatedMsgs = [
-            ...c.messages,
-            {
-              id: `msg_${Date.now()}`,
-              sender: "me" as const,
-              content: text,
-              time: timestamp,
-            },
-          ];
-          return {
-            ...c,
-            messages: updatedMsgs,
-            unreadCount: 0,
-            lastMsgTime: timestamp,
-          };
-        }
-        return c;
-      }),
-    );
-
-    triggerBotResponse(contactId, text, timestamp);
-  };
-
-  const triggerBotResponse = (
-    contactId: string,
-    userText: string,
-    defaultTime: string,
-  ) => {
-    const answers:Record<string,string[]>={wei:["你先上，我去倒杯水","等会儿拉你"],sky:["好呀~","我再翻翻相册"],furry:["刚遛完回来","它又饿了。。。"],hoop:["行啊，老地方","球给你留着"],tea:["嗯，晚上也开门","好嘞"],cat:["哈哈哈","刚才又睡着啦"],pc:["把型号拍一下吧"],rain:["回头聊哈"]};
-    const choices=answers[contactId];
-    const reply = /在吗|在不/.test(userText) ? "在的，咋啦" : choices?.[userText.length%choices.length];
-    if (!reply) return;
-
-    // Send mock response after 900ms delay to feel organic
-    setTimeout(() => {
-      setContacts((prev) =>
-        prev.map((c) => {
-          if (c.id === contactId) {
-            const updatedMsgs = [
-              ...c.messages,
+  const { settings, notify, activeWindowId } = useOS();
+  // QQ is an independent panel. Get out of the way when a system app comes forward.
+  useEffect(() => {
+    if (activeWindowId && window.QQ_LOGGED_IN) {
+      setShowMain(false);
+      if (showChat) hide(true);
+    }
+  }, [activeWindowId]);
+  const [typing, setTyping] = useState<Record<string, boolean>>({});
+  const [minimized, minimize] = useState(false);
+  const [historyOpen, history] = useState(false);
+  const viewing = useRef<string | null>(null);
+  viewing.current = showChat ? activeContactId : null;
+  const timers = useRef<Record<string, number>>({});
+  const online = useRef(true);
+  online.current = settings.wifiConnected;
+  useEffect(
+    () => () => Object.values(timers.current).forEach(clearTimeout),
+    [],
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        chatKey,
+        JSON.stringify(
+          Object.fromEntries(
+            contacts.map((c) => [
+              c.id,
               {
-                id: `msg_${Date.now()}_bot`,
-                sender: "them" as const,
-                content: reply,
-                time: defaultTime,
+                log: c.messages.filter((m) => m.sent).slice(-180),
+                unread: c.unreadCount,
+                updated: c.updated,
               },
-            ];
-            return {
-              ...c,
-              messages: updatedMsgs,
-              unreadCount:
-                activeContactId === contactId ? 0 : (c.unreadCount || 0) + 1,
-              lastMsgTime: defaultTime,
-            };
-          }
-          return c;
-        }),
+            ]),
+          ),
+        ),
       );
-    }, 900);
-  };
-
-  const handleContactOpenChat = (contactId: string) => {
+    } catch {
+      notify("QQ", "本地空间不足，聊天记录未能保存。");
+    }
+  }, [contacts]);
+  useEffect(() => {
+    const toggle = () => {
+      if (showChat) {
+        hide(true);
+      } else if (minimized && activeContactId)
+        handleContactOpenChat(activeContactId);
+      else setShowMain((v) => !v);
+    };
+    window.addEventListener("qq:task", toggle);
+    return () => window.removeEventListener("qq:task", toggle);
+  }, [showChat, minimized, activeContactId]);
+  function hide(toTray: boolean) {
+    minimize(toTray);
+    setShowChat(false);
+    onChatStateChange?.(false);
+  }
+  function append(
+    id: string,
+    sender: Message["sender"],
+    content: string,
+    data: Partial<Message>,
+  ) {
+    const now = Date.now(),
+      time = new Date(now).toTimeString().slice(0, 8);
+    const m: Message = {
+      ...data,
+      id: id + now,
+      sent: true,
+      sender,
+      content,
+      time,
+    };
+    const unread = sender === "them" && viewing.current !== id;
+    setContacts((prev) =>
+      prev
+        .map((c) =>
+          c.id !== id
+            ? c
+            : {
+                ...c,
+                updated: now,
+                lastMsgTime: time.slice(0, 5),
+                unreadCount: unread ? (c.unreadCount || 0) + 1 : 0,
+                messages: [...c.messages, m],
+              },
+        )
+        .sort((a, b) => (b.updated || 0) - (a.updated || 0)),
+    );
+  }
+  function handleSendMessage(
+    id: string,
+    text: string,
+    kind: Partial<Message> = {},
+  ) {
+    if (!online.current) {
+      notify("QQ", "网络已断开，请重新连接后发送。");
+      return false;
+    }
+    const c = contacts.find((c) => c.id === id);
+    if (!c) return false;
+    append(id, "me", text, kind);
+    const response = reply(c, text, kind);
+    if (!response?.content) return true;
+    clearTimeout(timers.current[id]);
+    setTyping((old) => ({ ...old, [id]: true }));
+    timers.current[id] = window.setTimeout(
+      () => {
+        setTyping((old) => ({ ...old, [id]: false }));
+        if (!online.current) return;
+        append(id, "them", response.content!, response);
+        if (viewing.current !== id) win7Sound.play("notify");
+      },
+      (c.status === "away" ? 4200 : c.status === "busy" ? 2900 : 1250) +
+        Math.min(text.length * 65, 1000),
+    );
+    return true;
+  }
+  const handleContactOpenChat = (contactId: string, showHistory = false) => {
+    minimize(false);
+    history(showHistory);
     setActiveContactId(contactId);
     setContacts((prev) =>
       prev.map((c) => {
@@ -240,8 +284,14 @@ export default function QQ2016Controller({
             );
           }}
           onSendMessage={handleSendMessage}
-          onClose={() => { setShowChat(false); onChatStateChange?.(false); }}
-          onMinimize={() => { setShowChat(false); onChatStateChange?.(false); }}
+          typing={typing}
+          historyOpen={historyOpen}
+          onClose={() => hide(false)}
+          onMinimize={() => hide(true)}
+          onLaunch={() => {
+            setShowMain(false);
+            hide(true);
+          }}
           isOpen={showChat}
           onOpenProfile={(c) => setActiveProfileContact(c)}
         />
@@ -311,7 +361,18 @@ function ProfileCard({
     e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
-  const bio = {qq:contact.id==="me" ? USER_INFO.qqNumber : "****"+(3102+INITIAL_CONTACTS.findIndex(c=>c.id===contact.id)*121),birth:"保密",age:"保密",zodiac:"保密",loc:"保密",signature:contact.signature};
+  const bio = {
+    qq:
+      contact.id === "me"
+        ? USER_INFO.qqNumber
+        : "****" +
+          (3102 + INITIAL_CONTACTS.findIndex((c) => c.id === contact.id) * 121),
+    birth: "保密",
+    age: "保密",
+    zodiac: "保密",
+    loc: "保密",
+    signature: contact.signature,
+  };
 
   return (
     <div
@@ -324,7 +385,7 @@ function ProfileCard({
         height: "430px",
         left: `${position.x}px`,
         top: `${position.y}px`,
-        zIndex: 6450,
+        zIndex: 6660,
         borderRadius: "5px",
         borderColor: "rgba(0, 145, 227, 0.4)",
         boxShadow: "0 16px 40px rgba(0,0,0,0.3)",
@@ -335,7 +396,7 @@ function ProfileCard({
         className="w-full relative flex-shrink-0 flex flex-col bg-cover bg-center"
         style={{
           height: "170px",
-          background: "linear-gradient(to bottom, #5CA9F8 0%, #8CC2FB 100%)"
+          background: "linear-gradient(to bottom, #5CA9F8 0%, #8CC2FB 100%)",
         }}
       >
         <div className="absolute inset-0 opacity-[0.9] bg-[url('/edition/2.jpg')] bg-cover bg-center mix-blend-overlay"></div>
@@ -358,24 +419,39 @@ function ProfileCard({
         {/* Info Layout fully matching Image 2 */}
         <div className="mt-[36px] px-[22px] flex gap-4 w-full relative z-10 shrink-0">
           <div className="shrink-0 relative">
-             <div className="w-[84px] h-[84px] rounded-full bg-white shadow-sm overflow-hidden relative border border-white/20">
-               <img src={contact.avatar} className="w-full h-full object-cover p-[2px] rounded-full" draggable={false} />
-             </div>
-             <div className="absolute left-[64px] top-[64px] w-[15px] h-[15px] bg-[#2ECC71] rounded-full border-[2px] border-white shadow-sm"></div>
+            <div className="w-[84px] h-[84px] rounded-full bg-white shadow-sm overflow-hidden relative border border-white/20">
+              <img
+                src={contact.avatar}
+                className="w-full h-full object-cover p-[2px] rounded-full"
+                draggable={false}
+              />
+            </div>
+            <div className="absolute left-[64px] top-[64px] w-[15px] h-[15px] bg-[#2ECC71] rounded-full border-[2px] border-white shadow-sm"></div>
           </div>
-          
+
           <div className="flex flex-col flex-1 min-w-0 justify-center">
-            <div className="text-white text-[16px] font-semibold drop-shadow-sm truncate tracking-wide">{contact.name}</div>
-            
+            <div className="text-white text-[16px] font-semibold drop-shadow-sm truncate tracking-wide">
+              {contact.name}
+            </div>
+
             <div className="flex items-center gap-[6px] mt-[4px]">
-              <span className="text-white text-[12px] font-sans drop-shadow-sm">QQ: {bio.qq}</span>
-              <img src="/win7/qq/lv.png" className="h-[14px] object-contain ml-1 select-none" alt="vip-level" draggable={false} />
+              <span className="text-white text-[12px] font-sans drop-shadow-sm">
+                QQ: {bio.qq}
+              </span>
+              <img
+                src="/win7/qq/lv.png"
+                className="h-[14px] object-contain ml-1 select-none"
+                alt="vip-level"
+                draggable={false}
+              />
             </div>
           </div>
         </div>
 
         <div className="absolute bottom-[10px] left-[122px] right-4 text-[12px] text-white/95 truncate hover:opacity-80 active:opacity-60 cursor-pointer drop-shadow-sm transition-opacity">
-           {contact.id === "me" ? "编辑个性签名" : bio.signature || "编辑个性签名"}
+          {contact.id === "me"
+            ? "编辑个性签名"
+            : bio.signature || "编辑个性签名"}
         </div>
       </div>
 
@@ -408,7 +484,7 @@ function ProfileCard({
             <div className="absolute bottom-0 w-[46px] h-[2px] bg-[#12B7F5]"></div>
           )}
         </div>
-        <div 
+        <div
           onClick={() => setActiveSubTab("tags")}
           className={`flex-1 flex items-center justify-center cursor-pointer transition-colors hover:text-[#12B7F5] relative ${activeSubTab === "tags" ? "text-[#12B7F5]" : ""}`}
         >
@@ -423,32 +499,47 @@ function ProfileCard({
       </div>
 
       {/* Attributes Contents strictly matching Image 2 */}
-      <div className="flex-1 overflow-y-auto bg-white text-[12.5px] text-[#333] [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+      <div
+        className="flex-1 overflow-y-auto bg-white text-[12.5px] text-[#333] [&::-webkit-scrollbar]:hidden"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      >
         {activeSubTab === "info" && (
-           <div className="flex flex-col pt-[18px] px-8">
+          <div className="flex flex-col pt-[18px] px-8">
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">昵&#12288;&#12288;称：</div>
-               <div className="text-[#333] ml-1">{contact.name}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                昵&#12288;&#12288;称：
+              </div>
+              <div className="text-[#333] ml-1">{contact.name}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">帐&#12288;&#12288;号：</div>
-               <div className="text-[#333] ml-1">{bio.qq}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                帐&#12288;&#12288;号：
+              </div>
+              <div className="text-[#333] ml-1">{bio.qq}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">生&#12288;&#12288;日：</div>
-               <div className="text-[#333] ml-1">{bio.birth}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                生&#12288;&#12288;日：
+              </div>
+              <div className="text-[#333] ml-1">{bio.birth}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">年&#12288;&#12288;龄：</div>
-               <div className="text-[#333] ml-1">{bio.age}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                年&#12288;&#12288;龄：
+              </div>
+              <div className="text-[#333] ml-1">{bio.age}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">星&#12288;&#12288;座：</div>
-               <div className="text-[#333] ml-1">{bio.zodiac}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                星&#12288;&#12288;座：
+              </div>
+              <div className="text-[#333] ml-1">{bio.zodiac}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 font-[500]">所&ensp;在&ensp;地：</div>
-               <div className="text-[#333] ml-1">{bio.loc}</div>
+              <div className="w-[66px] text-[#555] shrink-0 font-[500]">
+                所&ensp;在&ensp;地：
+              </div>
+              <div className="text-[#333] ml-1">{bio.loc}</div>
             </div>
           </div>
         )}
@@ -456,7 +547,10 @@ function ProfileCard({
         {activeSubTab === "album" && (
           <div className="grid grid-cols-3 gap-2">
             {[
-              "/edition/6.jpg","/edition/1.jpg","/edition/2.jpg","/edition/8.jpg",
+              "/edition/6.jpg",
+              "/edition/1.jpg",
+              "/edition/2.jpg",
+              "/edition/8.jpg",
             ].map((img, idx) => (
               <div
                 key={idx}

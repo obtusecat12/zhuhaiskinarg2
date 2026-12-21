@@ -69,6 +69,8 @@ export function resolvePage(raw: string) {
 }
 export function pageTitle(raw: string) {
   if (raw === "chrome://newtab") return "新标签页";
+  const site = resolveSite(raw);
+  if (site) return site.title;
   const p = resolvePage(raw);
   if (!p) return "无法显示此网页";
   return p.q
@@ -274,6 +276,62 @@ export const pages = [
     "supper",
     "美食 晚饭 菜谱 食物",
   ],
+  [
+    "hao123_上网从这里开始",
+    "www.hao123.com",
+    "常用网址、生活服务、软件下载、新闻与图片分类导航。",
+    "/win7/original/ie.png",
+    "导航 网址 首页 好123",
+  ],
+  [
+    "腾讯新闻_今日要闻",
+    "news.qq.com",
+    "图片新闻、数码科技、生活频道与体坛快讯。",
+    "dusk",
+    "2016 新闻 腾讯网 今日热点",
+  ],
+  [
+    "冬日里的最后一班车，记录窗外的城市灯光",
+    "news.qq.com",
+    "几位摄影爱好者搭上傍晚的公交车，拍下街头熟悉又陌生的一面。",
+    "rain",
+    "2016 新闻 公交 生活 摄影 雨天",
+  ],
+  [
+    "老街屋檐下的秋天",
+    "photo.poco.cn",
+    "小路藏在两棵树之间。绕过围墙，屋檐下是安静的小巷。",
+    "eaves",
+    "老街 建筑 旅行 摄影 风景",
+  ],
+  [
+    "街头小店与旧楼梯_城市漫步",
+    "www.lofter.com",
+    "天刚亮，早点铺摆出桌子。走过楼下那段熟悉的台阶，回头拍一张。",
+    "stairs",
+    "摄影 老街 城市",
+  ],
+  [
+    "橘猫趴在窗边看鸟，一坐就是一下午",
+    "tieba.baidu.com",
+    "每天一到三点准时上岗，比闹钟都准。",
+    "cat",
+    "猫 宠物 萌 猫吧",
+  ],
+  [
+    "练球日记：冬天也要坚持投篮吗",
+    "bbs.hupu.com",
+    "天黑得早了，最近都在练半场，大家平时用什么球？",
+    "8",
+    "体育 篮球 运动",
+  ],
+  [
+    "图解 Windows 7 计算器的科学型模式",
+    "jingyan.baidu.com",
+    "在查看菜单选择科学型，使用角度模式计算三角函数。",
+    "calc.png",
+    "电脑 win7 教程 系统",
+  ],
 ].map(([title, domain, body, img, tags], i) => ({
   title,
   domain,
@@ -324,3 +382,46 @@ export function rank(q: string) {
     .sort((a, b) => b.score - a.score)
     .map((x) => x.page);
 }
+
+export type Page = (typeof pages)[number];
+const paths: Record<string, string> = {
+  "4": "/p/4872160381",
+  "34": "/p/4872268402",
+  "7": "/recipe/101820461/",
+  "22": "/weather/101010100.shtml",
+  "31": "/a/20161222/013427.htm",
+  "9": "/18023127.html",
+  "35": "/18023509.html",
+};
+export function address(item: Page) {
+  const first = pages.find((p) => p.domain === item.domain);
+  return (
+    "http://" +
+    item.domain +
+    (paths[item.id] || (first === item ? "/" : "/2016/12/" + item.id + ".html"))
+  );
+}
+// Only exact local destinations can render. Links never become browser requests.
+export function resolveSite(input: string) {
+  try {
+    const u = new URL(route(input, "baidu"));
+    if (
+      !["http:", "https:"].includes(u.protocol) ||
+      u.port ||
+      u.username ||
+      u.password ||
+      u.search ||
+      u.hash
+    )
+      return;
+    return pages.find((p) => {
+      const host = p.domain.replace(/^www\./, "");
+      if (u.hostname !== host && u.hostname !== "www." + host) return false;
+      return u.pathname === "/" || u.pathname === new URL(address(p)).pathname;
+    });
+  } catch {
+    return;
+  }
+}
+export const byId = (id: number) => pages[id - 1];
+export const siteUrl = (id: number) => address(byId(id));

@@ -15,6 +15,23 @@ import { useOS } from '../OSContext';
 import { Win7Window } from '../Win7Window';
 import { WIN7_ICONS } from '../assets';
 
+import {siteUrl,resolveSite,resolvePage} from "./search";
+type Mark={title:string,url:string}
+const markKey="desktop2016.web.chrome.marks";
+function loadMarks():Mark[]{
+ try{return JSON.parse(localStorage.getItem(markKey)||"[]").filter((m:Mark)=>typeof m.title==="string"&&typeof m.url==="string"&&(resolveSite(m.url)||resolvePage(m.url)))}catch{return []}
+}
+const quick:Mark[]=[{title:"Google",url:"https://www.google.com/"},{title:"百度",url:"https://www.baidu.com/"},...["hao123","腾讯新闻","百度贴吧","天气预报","桌面壁纸"].map((title,i)=>({title,url:siteUrl([29,30,4,22,1][i])}))]
+function Fav({url}:{url:string}){
+ const item=resolveSite(url),p=resolvePage(url)
+ if(item?.id==="29")return <b className="f-hao">h</b>
+ if(item?.id==="30")return <img src="/win7/qq/app_news.png" width="15" alt=""/>
+ if(item?.id==="22")return <img src="/win7/gadgets/weather/32.png" width="15" alt=""/>
+ if(item?.id==="4"||p?.engine==="baidu")return <span className="f-baidu"/>
+ if(p)return <span className="f-google"/>
+ return <img className="w-3.5 h-3.5 object-contain flex-shrink-0" alt="" src={item?.src||WIN7_ICONS.chrome}/>
+}
+
 interface Tab {
   id: string;
   history: string[];
@@ -24,7 +41,7 @@ interface Tab {
 }
 
 export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
-  const { vfs,openVfsNode,closeWindow, openContextMenu, notify, setWindowTitle } = useOS();
+  const { activeWindowId,vfs,openVfsNode,closeWindow, openContextMenu, notify, setWindowTitle } = useOS();
 
   const initialUrl = (win.payload?.initialUrl as string) || 'chrome://newtab';
   const [tabs, setTabs] = useState<Tab[]>([
@@ -48,6 +65,9 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
     { title: '百度', url: 'https://www.baidu.com/', time: '07:05' },
   ]);
 
+  const [marks,saveMarks]=useState(loadMarks),[markName,rename]=useState("")
+  const address=useRef<HTMLInputElement>(null)
+  const content=useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null);
   const bookmarkRef = useRef<HTMLDivElement>(null);
 
@@ -74,6 +94,52 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
     return () => document.removeEventListener('mousedown', onDown);
   }, []);
 
+  const marked=marks.find(m=>m.url===currentUrl)
+  function bookmark(add:boolean){
+   const list=marks.filter(m=>m.url!==currentUrl)
+   if(add)list.unshift({title:markName.trim()||activeTab.title,url:currentUrl})
+   saveMarks(list)
+   try{localStorage.setItem(markKey,JSON.stringify(list))}catch{notify("Google Chrome","书签未能保存。")}
+   setIsBookmarkOpen(false)
+  }
+  useEffect(()=>{
+   if(win.isMinimized||activeWindowId!==win.id)return
+   function keys(e:KeyboardEvent){
+    if(e.defaultPrevented||e.isComposing||(e.target as Element).closest("[id^=qq-],.fd-cover"))return
+    const k=e.key.toLowerCase()
+    if(e.altKey&&k==="arrowleft")handleBack()
+    else if(e.altKey&&k==="arrowright")handleForward()
+    else if((e.ctrlKey&&k==="l")||(e.altKey&&k==="d")){address.current?.focus();address.current?.select()}
+    else if(e.ctrlKey&&k==="t")handleNewTab()
+    else if(e.ctrlKey&&k==="f")setFindOpen(true)
+    else if(e.ctrlKey&&k==="j")handleNavigate("chrome://downloads")
+    else if(e.ctrlKey&&k==="h")handleNavigate("chrome://history")
+    else if(k==="f5")handleRefresh()
+    else if(k==="escape"){setFindOpen(false);setIsBookmarkOpen(false)}
+    else return
+    e.preventDefault()
+   }
+   window.addEventListener("keydown",keys)
+   return ()=>window.removeEventListener("keydown",keys)
+  })
+  function findOnPage(backwards:boolean){
+    const el=content.current
+    if(!el||!findQuery)return
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
+    const matches:Range[]=[]
+    const term=findQuery.toLowerCase()
+    while(walker.nextNode()){
+     const node=walker.currentNode
+     const value=(node.textContent||"").toLowerCase()
+     let pos=value.indexOf(term)
+     while(pos>=0){const r=document.createRange();r.setStart(node,pos);r.setEnd(node,pos+term.length);matches.push(r);pos=value.indexOf(term,pos+term.length)}
+    }
+    if(!matches.length){notify("Google Chrome","未找到 “"+findQuery+"”");return}
+    const selection=window.getSelection()
+    const i=matches.findIndex(r=>r.startContainer===selection.anchorNode&&r.startOffset===selection.anchorOffset)
+    const hit=matches[i<0?0:(i+(backwards?-1:1)+matches.length)%matches.length]
+    selection.removeAllRanges();selection.addRange(hit);hit.startContainer.parentElement.scrollIntoView({block:"center"})
+  }
   const getTitleForUrl = (url: string) => {
 
     if (url === 'chrome://newtab') return '新标签页';
@@ -145,7 +211,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
 
     window.setTimeout(() => {
       setTabs(prev =>
-        prev.map(t => (t.id === targetTabId ? { ...t, isLoading: false, title: getTitleForUrl(finalUrl) } : t))
+        prev.map(t => (t.id === targetTabId && t.history[t.currentIndex]===finalUrl ? { ...t, isLoading: false, title: getTitleForUrl(finalUrl) } : t))
       );
     }, 320);
   };
@@ -156,7 +222,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
     const u = activeTab.history[ni];
     setInputUrl(u === 'chrome://newtab' ? '' : u);
     setTabs(prev =>
-      prev.map(t => (t.id === activeTabId ? { ...t, currentIndex: ni, title: getTitleForUrl(u) } : t))
+      prev.map(t => (t.id === activeTabId ? { ...t, currentIndex: ni, isLoading:false,title: getTitleForUrl(u) } : t))
     );
   };
 
@@ -166,7 +232,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
     const u = activeTab.history[ni];
     setInputUrl(u === 'chrome://newtab' ? '' : u);
     setTabs(prev =>
-      prev.map(t => (t.id === activeTabId ? { ...t, currentIndex: ni, title: getTitleForUrl(u) } : t))
+      prev.map(t => (t.id === activeTabId ? { ...t, currentIndex: ni, isLoading:false,title: getTitleForUrl(u) } : t))
     );
   };
 
@@ -240,7 +306,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                 <div className="w-3.5 h-3.5 border-2 border-[#3b82f6] border-t-transparent rounded-full animate-spin flex-shrink-0" />
 
               ) : (
-                <img src={WIN7_ICONS.chrome} alt="" className="w-3.5 h-3.5 object-contain flex-shrink-0" />
+                <Fav url={tUrl}/>
               )}
               <span className="truncate text-[11.5px] font-normal text-[#111]">{tab.title}</span>
             </div>
@@ -372,7 +438,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
               currentUrl !== 'chrome://newtab' && <FileText size={13} className="text-gray-400 mr-1.5" />}
             <input
               type="text"
-              value={inputUrl}
+              ref={address} onFocus={e=>e.target.select()} value={inputUrl}
               onChange={e => setInputUrl(e.target.value)}
               placeholder="在 Google 上搜索，或者输入一个网址"
               className="flex-1 !bg-transparent !border-none !outline-none text-[13px] text-gray-800 !p-0"
@@ -383,32 +449,32 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
             <div className="relative" ref={bookmarkRef}>
               <button
                 type="button"
-                onClick={() => setIsBookmarkOpen(!isBookmarkOpen)}
+                onClick={() => {if(!resolveSite(currentUrl)&&!resolvePage(currentUrl))return notify("Google Chrome","无法将此页添加到书签。");rename(marked?.title||activeTab.title);setIsBookmarkOpen(!isBookmarkOpen)}}
                 className="!min-w-0 !p-1 !bg-transparent !border-none !shadow-none text-gray-500 hover:text-amber-500"
                 title="为此页添加书签"
               >
-                <Star size={15} />
+                <Star size={15} fill={marked?"#fbbc05":"none"}/>
               </button>
 
               {isBookmarkOpen && (
                 <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-gray-300 shadow-xl rounded p-4 z-50 text-black">
-                  <h3 className="text-[14px] font-semibold mb-3 mt-0">已添加书签</h3>
+                  <h3 className="text-[14px] font-semibold mb-3 mt-0">{marked?"修改书签":"添加书签"}</h3>
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-2">
                       <label className="w-12 text-[12px] text-gray-600">名称</label>
-                      <input type="text" className="flex-1" defaultValue={activeTab.title} />
+                      <input type="text" className="flex-1" value={markName} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();bookmark(true)}}} onChange={e=>rename(e.target.value)} />
                     </div>
                     <div className="flex items-center gap-2">
                       <label className="w-12 text-[12px] text-gray-600">文件夹</label>
                       <select className="flex-1">
                         <option>书签栏</option>
-                        <option>其他书签</option>
+
                       </select>
                     </div>
                   </div>
                   <div className="flex justify-end gap-2 mt-4">
-                    <button type="button" onClick={() => setIsBookmarkOpen(false)}>移除</button>
-                    <button type="button" className="default" onClick={() => setIsBookmarkOpen(false)}>完成</button>
+                    <button type="button" disabled={!marked} onClick={() => bookmark(false)}>移除</button>
+                    <button type="button" className="default" onClick={() => bookmark(true)}>完成</button>
                   </div>
                 </div>
               )}
@@ -479,22 +545,8 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
 
         {/* Bookmarks Bar */}
         <div className="chrome-bookmarks-bar">
-          <button
-            type="button"
-            onClick={() => handleNavigate('https://www.google.com/')}
-            className="chrome-bookmark-item !min-w-0 !bg-transparent !shadow-none !border-transparent"
-          >
-            <div className="w-3 h-3 bg-yellow-500 rounded-[2px] shadow-xs border border-yellow-600/30" />
-            <span>Google</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleNavigate('https://www.baidu.com/')}
-            className="chrome-bookmark-item !min-w-0 !bg-transparent !shadow-none !border-transparent"
-          >
-            <div className="w-3 h-3 bg-purple-500 rounded-[2px] shadow-xs border border-purple-600/30" />
-            <span>百度</span>
-          </button>
+          {[...quick,...marks].map((mark,i)=><button key={i} type="button" title={mark.url} onClick={()=>handleNavigate(mark.url)} className="chrome-bookmark-item !min-w-0 !bg-transparent !shadow-none !border-transparent">
+           <Fav url={mark.url}/><span className="truncate">{mark.title}</span></button>)}
         </div>
 
         {/* Find Bar */}
@@ -502,7 +554,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
           <div className="absolute right-6 top-[66px] z-30 bg-white border border-gray-300 rounded shadow-md px-2.5 py-1.5 flex items-center gap-2">
             <input
               type="text"
-              value={findQuery}
+              value={findQuery} onKeyDown={e=>{if(e.key==="Enter")findOnPage(e.shiftKey)}}
               onChange={e => setFindQuery(e.target.value)}
               placeholder="在页面中查找..."
               autoFocus
@@ -515,7 +567,7 @@ export const ChromeWindowApp: React.FC<{ win: WinWindow }> = ({ win }) => {
         )}
 
         {/* Content Viewport */}
-        <div className="flex-1 relative bg-white overflow-hidden flex flex-col">
+        <div ref={content} style={{zoom:zoom/100}} className="flex-1 relative bg-white overflow-hidden flex flex-col">
           {renderContent()}
         </div>
       </div>

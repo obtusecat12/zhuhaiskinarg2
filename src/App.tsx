@@ -216,7 +216,7 @@ const DesktopShell: React.FC = () => {
     const target = e.target as Element;
     if (
       target.closest('.win7-desktop-icon') ||
-      target.closest('.window,.win7-aero-window,.fd-cover,.g-ball,.g-notice,.win7-tb-preview') ||
+      target.closest('[id^=qq-],.window,.win7-aero-window,.fd-cover,.g-ball,.g-notice,.win7-tb-preview') ||
       target.closest('.win7-superbar') ||
       target.closest('.win7-gadget-wrap') ||
       target.closest('[role="menu"]')
@@ -235,7 +235,7 @@ const DesktopShell: React.FC = () => {
     const target = e.target as Element;
     if (
       target.closest('.win7-desktop-icon') ||
-      target.closest('.window,.win7-aero-window,.fd-cover,.g-ball,.g-notice,.win7-tb-preview') ||
+      target.closest('[id^=qq-],.window,.win7-aero-window,.fd-cover,.g-ball,.g-notice,.win7-tb-preview') ||
       target.closest('.win7-superbar') ||
       target.closest('.win7-gadget-wrap')
     ) {

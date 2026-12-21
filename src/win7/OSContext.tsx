@@ -502,6 +502,27 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
   const record=useCallback((log:LogEntry)=>setSystem(prev=>appendEvent(prev,log)),[])
   const [windows, setWindows] = useState<WinWindow[]>([]);
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
+  useEffect(() => {
+    // Keep both the caption buttons and the restored window inside the work area.
+    const resize = () => {
+      const fit = (b: Pick<WinWindow,'x'|'y'|'width'|'height'>) => {
+        const width = Math.min(b.width, innerWidth);
+        const height = Math.min(b.height, Math.max(1, innerHeight - 40));
+        return {
+          width, height,
+          x: Math.max(0, Math.min(b.x, innerWidth - width)),
+          y: Math.max(0, Math.min(b.y, innerHeight - 40 - height)),
+        };
+      };
+      setWindows(prev => prev.map(w => {
+        if (w.appId !== 'chrome' && w.appId !== 'ie') return w;
+        if (w.isMaximized && w.prevBounds) return {...w,prevBounds:fit(w.prevBounds)};
+        return {...w, ...fit(w)};
+      }));
+    };
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
   const zCounter = useRef(200);
   const cascadeOffset = useRef(0);
 

@@ -455,3 +455,66 @@
     padding-left: 25px;
   }
 }
+.retro-tips .selected {
+  background: #eef3f9;
+}
+.retro-search.results {
+  --offset: 132px;
+}
+.retro-search.results .retro-tabs {
+  padding-left: var(--offset);
+}
+.retro-search.results article:not(.photo-results) {
+  margin-left: var(--offset);
+}
+.retro-search .retro-view a {
+  color: #acd4ff;
+}
+@container (max-width:735px) {
+  .retro-search.results .retro-tabs {
+    padding-left: 24px;
+  }
+  .retro-search.results article:not(.photo-results) {
+    margin-left: 24px;
+  }
+  .retro-search.results form {
+    min-width: 0;
+  }
+  .retro-query {
+    min-width: 0;
+  }
+}
+.chrome-bookmarks-bar {
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: none;
+}
+.chrome-bookmarks-bar .chrome-bookmark-item {
+  flex: none;
+  max-width: 155px;
+  font:
+    12px/16px Arial,
+    "Microsoft YaHei";
+  height: 22px;
+}
+.f-hao,
+.f-google,
+.f-baidu {
+  flex: none;
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+}
+.f-hao {
+  color: white;
+  border-radius: 3px;
+  text-align: center;
+  font: bold italic 15px/15px Arial;
+  background: #18ae64;
+}
+.f-google {
+  background: url(/edition/google.png) 0 0/56px auto no-repeat;
+}
+.f-baidu {
+  background: url(/edition/baidu.png) 50% 46%/48px auto no-repeat;
+}
