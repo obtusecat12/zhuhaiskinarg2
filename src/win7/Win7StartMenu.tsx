@@ -1,3 +1,4 @@
+import {descendants} from "./cmd/files";
 import {utilities} from './maintenance'
 import {adminApps} from './admin/model'
 import React, { useState, useMemo } from 'react';
@@ -21,6 +22,8 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
   const {system}=useOS()
   const removed=system.maintenance.removed
   const { openApp, openVfsNode, vfs, setPowerMode, notify } = useOS();
+  const [resultIndex,highlight]=useState(0)
+  const hidden=useMemo(()=>descendants(vfs,"root_recycle"),[vfs])
   const [search, setSearch] = useState('');
   const [allProgramsMode, setAllProgramsMode] = useState(false);
   const [expandedFolder, setExpandedFolder] = useState<string | null>('accessories');
@@ -93,18 +96,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
         name: '记事本',
         icon: WIN7_ICONS.notepad,
         action: () => openApp('notepad'),
-        jumpItems: [
-          {
-            label: '冲印尺寸.txt',
-            icon: WIN7_ICONS.notepadDoc,
-            action: () => openApp('notepad', { fileId: 'list_print', fileName: '冲印尺寸.txt' }),
-          },
-          {
-            label: '新建文本文档.txt',
-            icon: WIN7_ICONS.notepadDoc,
-            action: () => openApp('notepad', { fileId: 'doc_readme', fileName: '新建文本文档.txt' }),
-          },
-        ],
+        jumpItems:vfs.filter(n=>n.type==="text"&&!hidden.has(n.id)).sort((a,b)=>b.modifiedAt.localeCompare(a.modifiedAt)).slice(0,7).map(n=>({label:n.name,icon:WIN7_ICONS.notepadDoc,action:()=>openVfsNode(n)}))
       },
       {
         id: 'wmp',
@@ -121,7 +113,7 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
       { id: 'cmd', name: '命令提示符', icon: WIN7_ICONS.cmd, action: () => openApp('cmd') },
       { id: 'snipping', name: '截图工具', icon: WIN7_ICONS.snipping, action: () => openApp('snipping') },
     ],
-    [openApp]
+    [openApp,vfs,hidden,openVfsNode]
   );
 
   const fullList: { id: string; name: string; icon: string; appId?: AppId; onClick?: () => void }[] = useMemo(
@@ -182,10 +174,10 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
       { id: 'display', name: '屏幕分辨率', icon: WIN7_ICONS.display, action: () => openApp('display') },
       { id: 'taskmgr', name: '任务管理器', icon: WIN7_ICONS.performance, action: () => openApp('taskmgr') },
       { id: 'run', name: '运行 (Run)', icon: WIN7_ICONS.runDialog, action: () => openApp('run') },
-    ].filter((a, i, arr) => arr.findIndex(x => x.id === a.id) === i && (a.name.toLowerCase().includes(q)||[...adminApps,...utilities].some(app=>app.id===a.id&&app.command.includes(q))));
+    ].filter((a, i, arr) => arr.findIndex(x => x.id === a.id) === i && (a.name.toLowerCase().includes(q)||a.id===q.replace(/\.exe$/,"")||[...adminApps,...utilities].some(app=>app.id===a.id&&app.command.includes(q))));
 
     const matchedFiles = vfs
-      .filter(n => n.parentId !== 'root_recycle' && n.name.toLowerCase().includes(q))
+      .filter(n => !hidden.has(n.id) && (n.name.toLowerCase().includes(q)||(n.type==="text"&&n.content?.slice(0,65536).toLowerCase().includes(q))))
       .slice(0, 8);
 
     return { matchedApps, matchedFiles };
@@ -270,10 +262,10 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
               <div className="text-[11px] font-semibold text-[#1e395b] px-2 py-1 border-b border-[#d8e6f4] mb-1">
                 程序 ({searchResults.matchedApps.length})
               </div>
-              {searchResults.matchedApps.map(a => (
+              {searchResults.matchedApps.map((a,i) => (
                 <div
                   key={a.id}
-                  className="win7-start-item cursor-pointer"
+                  className={"win7-start-item cursor-pointer "+(resultIndex===i?"start-match":"")}
                   onClick={() => launch(a.action)}
                 >
                   <img src={a.icon} alt="" className="w-5 h-5 object-contain" />
@@ -285,10 +277,10 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
                   <div className="text-[11px] font-semibold text-[#1e395b] px-2 py-1 border-b border-[#d8e6f4] mt-2 mb-1">
                     文件 ({searchResults.matchedFiles.length})
                   </div>
-                  {searchResults.matchedFiles.map(n => (
+                  {searchResults.matchedFiles.map((n,i) => (
                     <div
                       key={n.id}
-                      className="win7-start-item cursor-pointer"
+                      className={"win7-start-item cursor-pointer "+(resultIndex===i+searchResults.matchedApps.length?"start-match":"")}
                       onClick={() => launch(() => openVfsNode(n))}
                     >
                       <img src={n.icon} alt="" className="w-5 h-5 object-contain" />
@@ -429,7 +421,24 @@ export const Win7StartMenu: React.FC<Win7StartMenuProps> = ({ onClose }) => {
               <input
                 type="search"
                 value={search}
-                onChange={e => setSearch(e.target.value)}
+                onChange={e => {setSearch(e.target.value);highlight(0)}}
+                onKeyDown={e=>{
+                  if(e.nativeEvent.isComposing)return
+                  if(e.key==="Escape"){e.preventDefault();if(search)setSearch("");else onClose();return}
+                  if(!searchResults)return
+                  const {matchedFiles,matchedApps}=searchResults
+                  const total=matchedFiles.length+matchedApps.length
+                  if(!total)return
+                  if(e.key==="Enter"){
+                    e.preventDefault()
+                    const file=matchedFiles[resultIndex-matchedApps.length]
+                    if(matchedApps[resultIndex])launch(matchedApps[resultIndex].action)
+                    else if(file)launch(()=>openVfsNode(file))
+                  }else if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+                    e.preventDefault();highlight((resultIndex+(e.key==="ArrowDown"?1:-1)+total)%total)
+                    requestAnimationFrame(()=>document.querySelector(".start-match")?.scrollIntoView({block:"nearest"}))
+                  }
+                }}
                 placeholder="搜索程序和文件"
                 autoFocus
                 className="w-full !h-[22px] !text-[12px] !pr-6 italic placeholder:italic"

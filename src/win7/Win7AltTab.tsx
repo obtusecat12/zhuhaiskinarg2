@@ -1,3 +1,4 @@
+import { AeroPreview } from "./AeroPreview";
 import React from 'react';
 import { useOS } from './OSContext';
 
@@ -34,9 +35,7 @@ export const Win7AltTab: React.FC = () => {
                     : 'bg-white/25 border-white/40 hover:bg-white/50'
                 }`}
               >
-                <div className="w-full h-[68px] bg-white/90 rounded-[2px] border border-black/25 flex items-center justify-center">
-                  <img src={w.icon} alt="" className="w-9 h-9 object-contain" />
-                </div>
+                <AeroPreview win={w}/>
                 <span className="text-[11px] text-black truncate w-full text-center font-medium">
                   {w.title}
                 </span>

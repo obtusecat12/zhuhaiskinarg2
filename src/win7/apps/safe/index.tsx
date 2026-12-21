@@ -1,3 +1,5 @@
+import { workingSet, simulatedMemory } from "../../processes";
+import { WIN7_ICONS as icons } from "../../assets";
 import { sprites } from "./sprites";
 import React, { useEffect, useRef, useState } from "react";
 import { Win7Window } from "../../Win7Window";
@@ -12,7 +14,7 @@ function memory() {
       memory?: { usedJSHeapSize: number; totalJSHeapSize: number };
     }
   ).memory;
-  if (!m?.totalJSHeapSize)
+  if (!m?.totalJSHeapSize || !Number.isFinite(m.usedJSHeapSize))
     return { pct: "--", text: "此浏览器未提供 JS 堆数据" };
   const mb = (bytes: number) => (bytes / 1048576).toFixed(1);
   return {
@@ -54,83 +56,230 @@ const tabs = [
   "软件管家",
   "游戏管家",
 ];
+type BallPage = "加速" | "网速" | "清理";
+function clampBall(x: number, y: number) {
+  return {
+    x: Math.max(0, Math.min(innerWidth - 108, x)),
+    y: Math.max(0, Math.min(innerHeight - 96, y)),
+  };
+}
+const ballKey = "desktop2016.ball.2";
+function ballPrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(ballKey) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
 export function GuardBall() {
-  const { openApp, openContextMenu, powerMode, notify, windows } = useOS();
+  const {
+    openApp,
+    openContextMenu,
+    powerMode,
+    notify,
+    windows,
+    focusWindow,
+    isQQLoggedIn,
+    system,
+    settings,
+  } = useOS();
   const mem = useMemory();
-  const [rate, setRate] = useState("0");
+  const pct =
+    mem.pct === "--" ? simulatedMemory(windows, isQQLoggedIn) : Number(mem.pct);
+  const source = mem.pct === "--" ? "虚拟系统内存估算" : mem.text;
+  const [prefs] = useState(ballPrefs);
+  const [skin, setSkin] = useState(
+    prefs.skin === 1 || prefs.skin === 2 ? prefs.skin : 0,
+  );
+  const [pos, move] = useState(() =>
+    clampBall(
+      Number.isFinite(prefs.x) ? prefs.x : innerWidth - 129,
+      Number.isFinite(prefs.y) ? prefs.y : innerHeight - 207,
+    ),
+  );
+  const [visible, show] = useState(prefs.visible !== false),
+    [speeds, speed] = useState(prefs.speeds !== false);
+  const [expanded, expand] = useState(false),
+    [flying, fly] = useState(false),
+    [page, tab] = useState<BallPage>("加速");
+  const [rates, record] = useState<number[]>([0]),
+    [log, setLog] = useState("");
+  const rate = rates[rates.length - 1];
+  const drag = useRef<number[]>(null),
+    moved = useRef(false),
+    timer = useRef(0),
+    peek = useRef(0);
+  const cleanup = () => {
+    const info = clean();
+    setLog(info);
+    return info;
+  };
+  const boost = () => {
+    if (timer.current) return;
+    const info = cleanup();
+    fly(true);
+    expand(false);
+    timer.current = window.setTimeout(() => {
+      notify("360加速球 · 加速完成", info, logo);
+      fly(false);
+      timer.current = 0;
+    }, 1150);
+  };
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          ballKey,
+          JSON.stringify({ ...pos, visible, speeds, skin }),
+        );
+      } catch {}
+    }, 160);
+    return () => clearTimeout(id);
+  }, [pos, visible, speeds, skin]);
   useEffect(() => {
     let last = performance.now();
     const tick = setInterval(() => {
       const now = performance.now();
-      const bytes = performance.getEntriesByType("resource").reduce((n, r) => {
-        const res = r as PerformanceResourceTiming;
-        return n + (res.responseEnd > last ? res.transferSize : 0);
-      }, 0);
-      setRate(String(Math.round((bytes * 1000) / 1024 / (now - last))));
+      const bytes = performance
+        .getEntriesByType("resource")
+        .reduce(
+          (n, r) =>
+            n +
+            ((r as PerformanceResourceTiming).responseEnd > last
+              ? (r as PerformanceResourceTiming).transferSize
+              : 0),
+          0,
+        );
+      const value = Math.round(
+        ((bytes || 0) * 1000) / 1024 / Math.max(1, now - last),
+      );
+      record((old) => [...old.slice(-39), value]);
       last = now;
     }, 1500);
-    return () => clearInterval(tick);
-  }, []);
-  const [visible, show] = useState(true),
-    [expanded, expand] = useState(false),
-    [flying, fly] = useState(false);
-  const [pos, move] = useState({ x: innerWidth - 129, y: innerHeight - 207 });
-  const drag = useRef<number[] | null>(null),
-    timer = useRef<number>(0);
-  const place = (x: number, y: number) =>
-    move({
-      x: Math.max(0, Math.min(innerWidth - 108, x)),
-      y: Math.max(0, Math.min(innerHeight - 97, y)),
-    });
-  const boost = () => {
-    if (timer.current) return;
-    const info = clean();
-    fly(true);
-    expand(false);
-    timer.current = window.setTimeout(() => {
-      notify("360加速球 · 网页内存", info, logo);
-      fly(false);
-      timer.current = 0;
-    }, 1050);
-  };
-  useEffect(() => {
+    const resize = () => move((p) => clampBall(p.x, p.y));
     const toggle = () => {
       show((v) => !v);
       expand(false);
     };
-    const resize = () => {
-      move((p) => ({
-        x: Math.max(0, Math.min(innerWidth - 108, p.x)),
-        y: Math.max(0, Math.min(innerHeight - 97, p.y)),
-      }));
-    };
     const outside = (e: PointerEvent) => {
-      if (!(e.target as Element).closest(".g-ball")) expand(false);
+      if (!(e.target as Element).closest(".g-ball")) {
+        clearTimeout(peek.current);
+        expand(false);
+      }
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") expand(false);
     };
     document.addEventListener("pointerdown", outside, true);
+    window.addEventListener("keydown", escape);
+    window.addEventListener("resize", resize);
     window.addEventListener("guard:toggle", toggle);
     window.addEventListener("guard:boost", boost);
-    window.addEventListener("resize", resize);
     return () => {
+      clearInterval(tick);
+      clearTimeout(timer.current);
+      clearTimeout(peek.current);
       document.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("resize", resize);
       window.removeEventListener("guard:toggle", toggle);
       window.removeEventListener("guard:boost", boost);
-      window.removeEventListener("resize", resize);
-      clearTimeout(timer.current);
     };
   }, []);
-  if (!visible || powerMode !== "desktop") return null;
+  if (powerMode !== "desktop" || !visible) return null;
+  const apps = windows.map((w) => ({
+    name: w.title,
+    icon: w.icon,
+    size: workingSet(w),
+    click: () => focusWindow(w.id),
+  }));
+  const services = [
+    {
+      name: "Windows 资源管理器",
+      icon: icons.explorer,
+      size: 48216,
+      click: () => openApp("explorer"),
+    },
+    {
+      name: "桌面窗口管理器",
+      icon: icons.personalize,
+      size: 36840,
+      click: () => openApp("personalize"),
+    },
+    {
+      name: "360 安全卫士",
+      icon: logo,
+      size: 40112,
+      click: () => openApp("guard"),
+    },
+    ...(!system.maintenance.removed.includes("sogou")
+      ? [
+          {
+            name: "搜狗输入法",
+            icon: "/edition/s.png",
+            size: 28912,
+            click: () => window.dispatchEvent(new Event("sogou:show")),
+          },
+        ]
+      : []),
+    ...(isQQLoggedIn
+      ? [
+          {
+            name: "腾讯 QQ",
+            icon: icons.qq,
+            size: 104280,
+            click: () => (window as any).toggleQQMainPanel?.(),
+          },
+        ]
+      : []),
+  ];
+  const rows = (list: typeof apps) =>
+    list.map((a, i) => (
+      <button
+        key={i}
+        className="g-proc"
+        title={a.name}
+        onClick={() => {
+          expand(false);
+          a.click();
+        }}
+      >
+        <img src={a.icon} />
+        <span>{a.name}</span>
+        <small>{(a.size / 1024).toFixed(1)}MB</small>
+        <i>›</i>
+      </button>
+    ));
+  const top = Math.max(
+    -pos.y,
+    Math.min(innerHeight - 518 - pos.y, pos.y >= 478 ? -478 : 57),
+  );
   return (
     <div
-      className="g-ball"
+      data-skin={skin}
+      className={"g-ball" + (flying ? " flying" : "")}
       style={{ left: pos.x, top: pos.y }}
-      onPointerDown={(e) => e.stopPropagation()}
+      onPointerDown={(e) => {
+        clearTimeout(peek.current);
+        e.stopPropagation();
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        expand(false);
         openContextMenu(e.clientX, e.clientY, [
-          { label: "一键加速", onClick: boost, bold: true },
-          { label: "打开360安全卫士", onClick: () => openApp("guard") },
+          { label: "一键加速", bold: true, onClick: boost },
+          {
+            label: "打开360安全卫士",
+            icon: logo,
+            onClick: () => openApp("guard"),
+          },
+          { label: "打开任务管理器", onClick: () => openApp("taskmgr") },
+          { label: "显示网速", checked: speeds, onClick: () => speed(!speeds) },
+          {
+            label: "恢复默认位置",
+            onClick: () => move(clampBall(innerWidth - 129, innerHeight - 207)),
+          },
           { label: "隐藏加速球", onClick: () => show(false) },
         ]);
       }}
@@ -139,14 +288,39 @@ export function GuardBall() {
         <aside
           style={{
             left: Math.min(innerWidth - 296 - pos.x, Math.max(-pos.x, -192)),
-            top: Math.max(
-              -pos.y,
-              Math.min(innerHeight - 508 - pos.y, pos.y >= 480 ? -480 : 56),
-            ),
+            top,
           }}
         >
-          <header>
-            <Picture caption id="ballTitle" label="360加速球" />
+          <header title={source}>
+            <Picture
+              caption
+              id="ballTitle"
+              label="360加速球"
+              onClick={() => {
+                expand(false);
+                openApp("guard");
+              }}
+            />
+            <img className="g-charm" src="/guard/charm.png" alt="" />
+            <button
+              className="g-shirt"
+              title="更换皮肤"
+              aria-label="更换皮肤"
+              onClick={() => setSkin((skin + 1) % 3)}
+            />
+            <button
+              className="g-help"
+              title="使用说明"
+              aria-label="使用说明"
+              onClick={() => {
+                expand(false);
+                notify(
+                  "360加速球 · 使用说明",
+                  "拖动调整位置，双击清理网页资源，右键设置网速栏。" + source,
+                  logo,
+                );
+              }}
+            />
             <Picture
               caption
               id="ballClose"
@@ -155,79 +329,214 @@ export function GuardBall() {
             />
             <Picture caption id="ballBoost" label="一键加速" onClick={boost} />
             <b>
-              {mem.pct}
+              {pct}
               <small>%</small>
             </b>
-            <div>{mem.text}</div>
+            <em>已用</em>
+            <div>{pct >= 75 ? "内存占用较高" : "电脑充满活力"}</div>
+            <button
+              className="g-manager"
+              onClick={() => {
+                expand(false);
+                openApp("taskmgr");
+              }}
+            >
+              任务管理器　»
+            </button>
           </header>
-          <p>正在运行的程序　{windows.length}</p>
           <section>
-            {windows.map((w) => (
-              <div key={w.id}>
-                <img src={w.icon} />
-                {w.title}
-              </div>
-            ))}
-            {!windows.length && "当前没有打开的窗口"}
+            {page === "加速" ? (
+              <>
+                {apps.length > 0 && (
+                  <>
+                    <p>
+                      正在运行的程序 <small>{apps.length} 个窗口</small>
+                    </p>
+                    {rows(apps)}
+                  </>
+                )}
+                <p>
+                  后台进程 <small>模拟占用</small>
+                </p>
+                {rows(services)}
+                <p>内存使用情况</p>
+                <article>
+                  {source}
+                  <div className="g-usage">
+                    <i style={{ width: pct + "%" }} />
+                  </div>
+                </article>
+              </>
+            ) : page === "网速" ? (
+              <>
+                <p>
+                  网络流量监控{" "}
+                  <small>{settings.wifiConnected ? "已连接" : "已断开"}</small>
+                </p>
+                <article>
+                  当前下载速度　<strong>{rate} KB/s</strong>
+                  <svg className="g-graph" viewBox="0 0 260 82">
+                    <polyline
+                      stroke="#1bb28a"
+                      strokeWidth="2"
+                      fill="none"
+                      points={rates
+                        .map((r, i) =>
+                          [
+                            (40 - rates.length + i) * 6.63,
+                            80 - (r / Math.max(1, ...rates)) * 74,
+                          ].join(","),
+                        )
+                        .join(" ")}
+                    />
+                  </svg>
+                  最近一分钟峰值　{Math.max(...rates)} KB/s
+                  <br />
+                  按网页实际载入的资源估算
+                </article>
+                <button
+                  className="g-action"
+                  onClick={() => openApp("networkcenter")}
+                >
+                  网络和共享中心
+                </button>
+              </>
+            ) : (
+              <>
+                <p>清理可释放的网页资源</p>
+                <article>
+                  资源计时记录　
+                  {performance.getEntriesByType("resource").length} 条<br />
+                  闲置的音频播放器
+                  <br />
+                  {log}
+                </article>
+                <button
+                  className="g-action"
+                  onClick={() =>
+                    notify("360安全卫士 · 清理完成", cleanup(), logo)
+                  }
+                >
+                  立即清理
+                </button>
+              </>
+            )}
           </section>
           <footer>
-            <Picture caption id="ballLaunch" label="加速" onClick={boost} />
-            <Picture
-              caption
-              id="ballSpeed"
-              label="网速"
-              title="当前网页资源下载速率"
-              onClick={() => notify("网页下载速率", rate + " K/s", logo)}
-            />
-            <Picture
-              caption
-              id="ballClean"
-              label="清理"
-              onClick={() => notify("360安全卫士 · 网页清理", clean(), logo)}
-            />
+            {(["加速", "网速", "清理"] as const).map((s, i) => (
+              <Picture
+                key={i}
+                caption
+                id={["ballLaunch", "ballSpeed", "ballClean"][i]}
+                label={s}
+                active={page === s}
+                onClick={() => tab(s)}
+              />
+            ))}
           </footer>
         </aside>
       )}
-      <button
-        className="g-rate"
-        title="网页资源下载估算，上传不可用"
-        onClick={() => expand(!expanded)}
-      >
-        <span>-- K/s</span>
-        <span>{rate} K/s</span>
-      </button>
+      {speeds && (
+        <button
+          className="g-rate"
+          title="网页下载速率，上传数据不可用"
+          onClick={() => {
+            tab("网速");
+            expand(true);
+          }}
+        >
+          <span>-- K/s</span>
+          <span>
+            {rate >= 1024 ? (rate / 1024).toFixed(1) + " M/s" : rate + " K/s"}
+          </span>
+        </button>
+      )}
       <button
         className={
-          "g-orb " + (flying ? "launch " : "") + (+mem.pct >= 75 ? "busy" : "")
+          "g-orb " + (flying ? "launch " : "") + (pct >= 75 ? "busy" : "")
         }
-        title={mem.text + "　双击加速"}
+        title={source + "　双击加速"}
         aria-label="360加速球"
+        aria-expanded={expanded}
+        onPointerEnter={(e) => {
+          if (!expanded && !flying && !e.buttons && e.pointerType === "mouse")
+            peek.current = window.setTimeout(() => {
+              tab("加速");
+              expand(true);
+            }, 680);
+        }}
+        onPointerLeave={() => clearTimeout(peek.current)}
         onPointerDown={(e) => {
-          drag.current = [e.clientX - pos.x, e.clientY - pos.y];
+          if (e.button) return;
+          moved.current = false;
+          drag.current = [
+            e.clientX - pos.x,
+            e.clientY - pos.y,
+            e.clientX,
+            e.clientY,
+          ];
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
-          if (drag.current)
-            place(e.clientX - drag.current[0], e.clientY - drag.current[1]);
+          const d = drag.current;
+          if (!d) return;
+          if (Math.hypot(e.clientX - d[2], e.clientY - d[3]) > 3)
+            moved.current = true;
+          if (moved.current) {
+            expand(false);
+            move(clampBall(e.clientX - d[0], e.clientY - d[1]));
+          }
         }}
         onLostPointerCapture={() => (drag.current = null)}
-        onDoubleClick={boost}
-        onClick={() => expand(!expanded)}
+        onDoubleClick={() => {
+          if (!moved.current) boost();
+        }}
+        onClick={() => {
+          if (moved.current) return;
+          tab("加速");
+          expand(!expanded);
+        }}
       >
-        <i style={{ height: mem.pct === "--" ? "0%" : mem.pct + "%" }} />
-        <span>{mem.pct}%</span>
+        <i style={{ height: pct + "%" }} />
+        <span>
+          {pct}
+          <small>%</small>
+        </span>
       </button>
       {flying && (
-        <svg viewBox="0 0 40 76">
-          <path fill="#16ae73" d="M11 25Q1 38 3 49L19 40L37 49Q37 33 29 25Z" />
+        <svg className="g-rocket" viewBox="0 0 48 100">
+          <defs>
+            <linearGradient id="rocketHull">
+              <stop stopColor="#c9e7ed" />
+              <stop offset=".45" stopColor="#fff" />
+              <stop offset="1" stopColor="#8cbdc9" />
+            </linearGradient>
+          </defs>
           <path
-            fill="white"
-            stroke="#20ba87"
-            strokeWidth="2"
-            d="M20 1Q3 19 14 44H26Q38 20 20 1Z"
+            fill="#10a75d"
+            stroke="#08754e"
+            d="M17 28Q2 36 4 58L24 46L44 58Q46 36 31 28Z"
           />
-          <circle fill="#22c09c" cx="20" cy="22" r="5" />
-          <path fill="#ffca31" d="M14 46H26L20 74Z" />
+          <path
+            fill="url(#rocketHull)"
+            stroke="#37ad89"
+            d="M24 1Q4 21 17 51H31Q44 21 24 1Z"
+          />
+          <path fill="#2fcd79" d="M24 1Q17 9 15 16H33Q31 9 24 1" />
+          <circle
+            fill="#2498b5"
+            stroke="#fff"
+            strokeWidth="2"
+            cx="24"
+            cy="26"
+            r="6"
+          />
+          <path fill="#1c885e" d="M16 48H32V54H16Z" />
+          <g className="g-flame">
+            <path fill="#ff6516" d="M15 55H33L24 96Z" />
+            <path fill="#ffda39" d="M17 55H31L24 82Z" />
+            <path fill="#fff" d="M20 55H28L24 70Z" />
+          </g>
         </svg>
       )}
     </div>
@@ -427,20 +736,30 @@ function Toolbox({ open }: { open: (s: string) => void }) {
   );
 }
 export const Guard: React.FC<{ win: WinWindow }> = ({ win }) => {
-  const { windows, vfs, openApp, notify, openContextMenu, settings } = useOS();
+  const {
+    windows,
+    vfs,
+    openApp,
+    notify,
+    openContextMenu,
+    settings,
+    system,
+    openVfsNode,
+  } = useOS();
   const [tab, select] = useState(0),
     [progress, run] = useState(-1),
     [blue, theme] = useState(false),
     [strong, setStrong] = useState(false);
   const [excluded, toggle] = useState<string[]>([]);
   const mem = useMemory();
+  const [paused, pause] = useState(false);
   const scanning = progress >= 0 && progress < 100;
   useEffect(() => {
-    if (!scanning) return;
+    if (!scanning || paused) return;
     const t = setInterval(() => run((n) => Math.min(n + 4, 100)), 90);
     return () => clearInterval(t);
-  }, [scanning]);
-  const checks = [
+  }, [scanning, paused]);
+  const general = [
     ["网页内存", mem.text],
     ["资源记录", performance.getEntriesByType("resource").length + " 条可清理"],
     ["运行程序", windows.length + " 个窗口"],
@@ -448,6 +767,30 @@ export const Guard: React.FC<{ win: WinWindow }> = ({ win }) => {
     ["网络连接", settings.wifiConnected ? "已连接" : "未连接"],
     ["文件检查", vfs.length + " 个虚拟文件及目录"],
   ];
+  const summary = system.maintenance;
+  const custom: Record<string, string> = {
+    清理垃圾: performance.getEntriesByType("resource").length + " 条资源记录",
+    清理痕迹: "回收站 " + vfs.filter((n) => n.deletedAt).length + " 项（保留）",
+    清理注册表: "仅查看注册表，不自动修改",
+    清理插件: "未连接外部插件",
+    清理软件: summary.removed.length + " 项已卸载",
+    清理Cookies: "保留本机存档",
+    常规修复: "防火墙" + (summary[summary.profile] ? "已启用" : "未启用"),
+    漏洞修复: summary.updates.length + " 项更新已安装",
+    软件修复: summary.removed.length + " 项可重新安装",
+    驱动修复: "查看设备管理器",
+    开机加速:
+      system.services.filter((s) => s.status === "正在运行").length +
+      " 项服务运行中",
+    系统加速: windows.length + " 个窗口",
+    网络加速: settings.wifiConnected ? "已连接" : "未连接",
+    硬盘加速: vfs.filter((v) => v.type === "drive").length + " 个驱动器",
+  };
+  const checks = features[tab]?.length
+    ? features[tab]
+        .filter((k) => !excluded.includes(k))
+        .map((k) => [k, custom[k]])
+    : general;
   const demo = "复刻界面，仅演示虚拟桌面，不代表本机安全状态。";
   const open = (s: string) => {
     if (s === "更多" || s === "新功能尝鲜") {
@@ -456,8 +799,41 @@ export const Guard: React.FC<{ win: WinWindow }> = ({ win }) => {
     } else if (["断网急救箱", "免费WiFi", "宽带测速器"].includes(s))
       openApp("networkcenter");
     else if (s === "默认软件") openApp("controlpanel");
-    else if (s === "启动项" || s === "流量防火墙") openApp("taskmgr");
-    else if (s === "桌面助手") window.dispatchEvent(new Event("guard:toggle"));
+    else if (s === "启动项" || s === "开机加速") openApp("services");
+    else if (["防护中心", "流量防火墙", "常规修复"].includes(s))
+      openApp("firewall");
+    else if (["软件管家", "清理软件", "软件修复"].includes(s))
+      openApp("programs");
+    else if (["驱动管理", "驱动大师", "驱动修复"].includes(s))
+      openApp("devmgmt");
+    else if (["漏洞管理", "漏洞修复"].includes(s)) openApp("update");
+    else if (["系统盘瘦身", "硬盘加速"].includes(s)) openApp("diskmgmt");
+    else if (s === "清理注册表") openApp("regedit");
+    else if (s === "清理痕迹" || s === "回收站")
+      openApp("explorer", { folderId: "root_recycle" });
+    else if (["人工服务", "360问答"].includes(s)) openApp("help");
+    else if (["网络连接", "网络加速"].includes(s)) openApp("networkcenter");
+    else if (["运行程序", "系统加速", "网页内存", "游戏优化器"].includes(s))
+      openApp("taskmgr");
+    else if (["资源记录", "清理垃圾"].includes(s)) cleanup();
+    else if (s === "文件检查")
+      openApp("explorer", { folderId: "root_computer" });
+    else if (s === "查找大文件") {
+      const large = vfs
+        .filter((n) => !n.deletedAt && n.sizeBytes > 0 && !n.readonly)
+        .sort((a, b) => b.sizeBytes - a.sizeBytes)
+        .slice(0, 10);
+      openContextMenu(
+        Math.max(10, innerWidth / 2 - 80),
+        Math.max(20, innerHeight / 2 - 150),
+        large.map((n) => ({
+          label: n.name + "　" + (n.sizeBytes / 1048576).toFixed(2) + " MB",
+          icon: n.icon,
+          onClick: () => openVfsNode(n),
+        })),
+      );
+    } else if (s === "桌面助手")
+      window.dispatchEvent(new Event("guard:toggle"));
     else notify("360安全卫士 · " + s, demo, logo);
   };
   const disabled =
@@ -466,7 +842,10 @@ export const Guard: React.FC<{ win: WinWindow }> = ({ win }) => {
   const start = () => {
     if (features[tab].length && disabled === features[tab].length)
       notify(tabs[tab], "请先选择扫描项目", logo);
-    else run(0);
+    else {
+      pause(false);
+      run(0);
+    }
   };
   const cleanup = () => notify("360安全卫士 · 网页清理", clean(), logo);
   return (
@@ -609,7 +988,9 @@ export const Guard: React.FC<{ win: WinWindow }> = ({ win }) => {
               <section className="g-results">
                 {scanning ? (
                   <>
-                    <div className="g-radar">{progress}%</div>
+                    <div className={"g-radar" + (paused ? " hold" : "")}>
+                      {progress}%
+                    </div>
                     <article>
                       <h2>正在进行{tabs[tab]}…</h2>
                       <p>
@@ -620,16 +1001,27 @@ export const Guard: React.FC<{ win: WinWindow }> = ({ win }) => {
                           ][0]
                         }
                       </p>
-                      <button className="g-action" onClick={() => run(-1)}>
-                        停止体检
+                      <button
+                        className="g-action"
+                        onClick={() => pause(!paused)}
+                      >
+                        {paused ? "继续体检" : "暂停体检"}
                       </button>
+                      <button onClick={() => run(-1)}>停止体检</button>
                     </article>
                   </>
                 ) : (
                   <article>
-                    <h2>{tabs[tab]}完成　已检查虚拟桌面 6 项</h2>
+                    <h2>
+                      {tabs[tab]}完成　已检查虚拟桌面 {checks.length} 项
+                    </h2>
                     {checks.map(([s, x]) => (
-                      <p key={s}>
+                      <p
+                        key={s}
+                        className="g-audit"
+                        onClick={() => open(s)}
+                        title={"查看" + s}
+                      >
                         <b>✓</b>
                         {s}
                         <span>{x}</span>

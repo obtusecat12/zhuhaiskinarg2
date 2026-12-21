@@ -1,3 +1,4 @@
+import {AeroPreview} from "./AeroPreview";
 import React, { useState, useEffect, useRef } from 'react';
 import { APP_CONFIGS, useOS } from './OSContext';
 import { WIN7_ICONS } from './assets';
@@ -180,7 +181,7 @@ export const Win7Superbar: React.FC = () => {
       }
       return;
     }
-    const topWin = matching[matching.length - 1];
+    const topWin = matching.reduce((a,b)=>a.zIndex>b.zIndex?a:b);
     if (activeWindowId === topWin.id && !topWin.isMinimized) {
       minimizeWindow(topWin.id);
     } else {
@@ -326,8 +327,10 @@ export const Win7Superbar: React.FC = () => {
 
             return (
               <div
-                key={slot}
-                onClick={() => handleSlotClick(slot)}
+                key={slot} data-slot={slot}
+                onMouseMove={e=>e.currentTarget.style.setProperty('--glow-x',e.clientX-e.currentTarget.getBoundingClientRect().left+'px')}
+                onAuxClick={e=>{if(e.button===1&&!isQQ)openApp(slot)}}
+                onClick={e=>{if(e.shiftKey&&!isQQ)openApp(slot);else handleSlotClick(slot);setHoverPreview(null)}}
                 onContextMenu={e => handleSlotContextMenu(e, slot)}
                 onMouseEnter={e => {
                   if (previewCloseTimer.current) window.clearTimeout(previewCloseTimer.current);
@@ -505,7 +508,7 @@ export const Win7Superbar: React.FC = () => {
       </div>
 
       {/* Aero Peek Taskbar Hover Thumbnail Preview */}
-      {hoverPreview && !popup && (
+      {hoverPreview && !popup && windows.some(w=>w.appId===hoverPreview.appKey) && (
         <div
           className="win7-tb-preview"
           style={{ left: hoverPreview.left }}
@@ -514,7 +517,7 @@ export const Win7Superbar: React.FC = () => {
           }}
           onMouseLeave={() => setHoverPreview(null)}
         >
-          {hoverPreview.wins.map(w => (
+          {windows.filter(w=>w.appId===hoverPreview.appKey).map(w => (
             <div
               key={w.id}
               className="win7-tb-preview-card cursor-pointer"
@@ -543,12 +546,7 @@ export const Win7Superbar: React.FC = () => {
                   ×
                 </button>
               </div>
-              <div className="h-[96px] rounded-[2px] bg-white/95 border border-black/40 shadow-inner flex flex-col items-center justify-center gap-1.5 overflow-hidden p-2">
-                <img src={w.icon} alt="" className="w-10 h-10 object-contain opacity-90" />
-                <span className="text-[10.5px] text-gray-600 truncate max-w-full">
-                  {w.isMinimized ? '已最小化 · 点击还原' : '正在运行 · 点击切换'}
-                </span>
-              </div>
+              <AeroPreview win={w}/>
             </div>
           ))}
         </div>

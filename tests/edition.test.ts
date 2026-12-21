@@ -1,3 +1,6 @@
+import { simulatedMemory, workingSet } from "../src/win7/processes";
+import { WIN7_ICONS } from "../src/win7/assets";
+import type { WinWindow } from "../src/win7/types";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
@@ -175,4 +178,27 @@ test("WinRAR 覆盖策略、文件时间与不解压路径", () => {
   assert.equal(new Disk(orig.nodes, parent).path("模板.txt").content, "初稿");
   assert.throws(() => run(opts, [replace, file("../错误.txt", "出错", time)]));
   assert.equal(new Disk(orig.nodes, parent).path("模板.txt").content, "初稿");
+});
+
+test("加速球缺少堆数据时计入虚拟进程，最小化保留占用，关闭后回落", () => {
+  const chrome = { appId: "chrome" } as WinWindow;
+  const idle = simulatedMemory([], false);
+  const running = simulatedMemory([chrome], false);
+  assert.ok(running > idle);
+  assert.ok(simulatedMemory([chrome], true) > running);
+  assert.equal(simulatedMemory([{ ...chrome, isMinimized: true }], false), running);
+  assert.equal(simulatedMemory(Array(100).fill(chrome), true), 99);
+  assert.ok(workingSet(chrome) > workingSet({ ...chrome, appId: "notepad" }));
+});
+
+test("文本文档与记事本程序使用不同的图标，托盘皮肤资源随包提供", () => {
+  assert.notEqual(WIN7_ICONS.notepad, WIN7_ICONS.notepadDoc);
+  const docs = INITIAL_VFS.filter(n => n.type === "text" && n.name.endsWith(".txt"));
+  assert.ok(docs.length > 0);
+  for (const doc of docs) assert.equal(doc.icon, WIN7_ICONS.notepadDoc, doc.name);
+  const png = readFileSync("public" + WIN7_ICONS.notepadDoc);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [256, 256]);
+  for (const name of ["charm", "glass", "tray", "guard", "ui11"]) {
+    assert.ok(statSync("public/guard/" + name + ".png").size);
+  }
 });

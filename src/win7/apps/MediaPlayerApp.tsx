@@ -73,12 +73,12 @@ type RightPaneTab = 'play' | 'burn' | 'sync';
 type VizMode = 'bars' | 'alchemy' | 'album';
 
 export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
-  const { openContextMenu, notify, toggleMaximizeWindow } = useOS();
+  const { activeWindowId, settings, openContextMenu, notify, toggleMaximizeWindow } = useOS();
   const initialTrack = (win.payload?.trackId as string) || 'camera2014';
   const [mode, setMode] = useState<WmpMode>(win.payload?.trackId ? 'nowplaying' : 'library');
   const [activeId, setActiveId] = useState(initialTrack);
   const [playing, setPlaying] = useState(true);
-  const [elapsed, setElapsed] = useState(4);
+  const [elapsed, setElapsed] = useState(0);
   const [vol, setVol] = useState(75);
   const [muted, setMuted] = useState(false);
   const [shuffle, setShuffle] = useState(false);
@@ -98,41 +98,63 @@ export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
   useEffect(() => {
     if (win.payload?.trackId) {
       setActiveId(win.payload.trackId);
-      setElapsed(4);
+      setElapsed(0);
       setPlaying(true);
       setMode('nowplaying');
     }
   }, [win.payload?.trackId]);
 
-  useEffect(() => {
-    if (!playing) return;
-    const t = window.setInterval(() => {
-      setElapsed(e => {
-        if (e + 1 >= track.durationSec) {
-          return 0;
-        }
-        return e + 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(t);
-  }, [playing, track.durationSec]);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
+  useEffect(()=>{
+    if(!track.audioUrl)return
+    const audio=new Audio(track.audioUrl)
+    audioRef.current=audio
+    return ()=>{audio.pause();audioRef.current=null}
+  },[track.id])
+  useEffect(()=>{
+    const audio=audioRef.current
+    if(!audio)return
+    audio.muted=muted||settings.muted
+    audio.volume=Math.min(1,vol*settings.volume/10000)
+  },[track.id,muted,vol,settings.muted,settings.volume])
+  useEffect(()=>{
+    const audio=audioRef.current
+    if (playing) audio?.play().catch(()=>{}); else audio?.pause();
+  },[track.id,playing]);
+  useEffect(()=>{
+    if(!playing)return;
+    const audio=audioRef.current;
+    const timer=window.setInterval(()=>{
+      const time=audio&&!audio.paused?Math.floor(audio.currentTime):elapsed+1
+      if(audio?.ended||time>=track.durationSec){
+        if(repeat){setElapsed(0);if(audio){audio.currentTime=0;audio.play().catch(()=>{})}}
+        else playNext()
+      }else setElapsed(time)
+    },1000)
+    return ()=>window.clearInterval(timer)
+  },[track.id,playing,elapsed,repeat,shuffle])
+  function seekTo(value:number){
+    const next=Math.max(0,Math.min(track.durationSec,value))
+    if(audioRef.current)audioRef.current.currentTime=next
+    setElapsed(next)
+  }
+  useEffect(()=>{
+    if(activeWindowId!==win.id||win.isMinimized)return
+    const keyboard=(e:KeyboardEvent)=>{
+      if(e.defaultPrevented||(e.target as HTMLElement).closest('input,textarea,[contenteditable=true]')||document.querySelector('.fd-cover'))return
+      const key=e.key.toLowerCase()
+      if(key===" "||(e.ctrlKey&&key==="p"))setPlaying(v=>!v)
+      else if(e.ctrlKey&&key==="s"){setPlaying(false);seekTo(0)}
+      else if(e.ctrlKey&&key==="f")playNext()
+      else if(e.ctrlKey&&key==="b")playPrev()
+      else if(key==="arrowleft"||key==="arrowright")seekTo(elapsed+(key==="arrowright"?5:-5))
+      else if(key==="f8")setMuted(v=>!v)
+      else if(key==="f9"||key==="f10")setVol(v=>Math.max(0,Math.min(100,v+(key==="f9"?-5:5))))
+      else return
+      e.preventDefault()
     }
-    if (track.kind === 'audio' && track.audioUrl && playing && !muted) {
-      const a = new Audio(track.audioUrl);
-      a.volume = vol / 100;
-      a.play().catch(() => {});
-      audioRef.current = a;
-    }
-    return () => {
-      audioRef.current?.pause();
-    };
-  }, [track.id, playing, vol, muted]);
-
+    window.addEventListener("keydown",keyboard)
+    return ()=>window.removeEventListener("keydown",keyboard)
+  })
   // Real-time 2014 DV Video / Authentic WMP 12 Visualizer Canvas
   useEffect(() => {
     if (mode !== 'nowplaying') return;
@@ -291,7 +313,7 @@ export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
     e.stopPropagation();
     openContextMenu(e.clientX, e.clientY, [
       { label: playing ? '暂停(P)' : '播放(P)', bold: true, onClick: () => setPlaying(p => !p) },
-      { label: '停止(S)', onClick: () => { setPlaying(false); setElapsed(0); } },
+      { label: '停止(S)', onClick: () => { setPlaying(false); seekTo(0); } },
       { label: '上一项', onClick: playPrev },
       { label: '下一项', dividerAfter: true, onClick: playNext },
       { label: '显示列表窗格', checked: showListInNP, onClick: () => setShowListInNP(v => !v) },
@@ -392,7 +414,7 @@ export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
             min={0}
             max={track.durationSec}
             value={elapsed}
-            onChange={e => setElapsed(Number(e.target.value))}
+            onChange={e => seekTo(Number(e.target.value))}
             className="wmp12-seek-range absolute -top-[3px] left-0 right-0"
             title={`跳转进度 (${fmt(elapsed)} / ${fmt(track.durationSec)})`}
           />
@@ -451,7 +473,7 @@ export const MediaPlayerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
             style={{ position: 'absolute', left: '98px', top: '13px' }}
             onClick={() => {
               setPlaying(false);
-              setElapsed(0);
+              seekTo(0);
             }}
             title="停止 (Ctrl+S)"
           />

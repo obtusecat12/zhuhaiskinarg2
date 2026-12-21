@@ -16,7 +16,7 @@ const quick = [
   "folder_documents",
   "folder_pictures",
 ];
-function Frame({
+export function Frame({
   title,
   icon,
   close,
@@ -186,12 +186,16 @@ export function SaveDialog({
   setDraft,
   overwrite,
   decision,
+  textMode,
+  error,
   mode,
   submit,
 }: Place & {
   draft: string;
   overwrite?: string;
   decision: (yes: boolean) => void;
+  textMode?: "open" | "save";
+  error?: string;
   setDraft: (s: string) => void;
   mode: number;
   submit: (local: boolean) => void;
@@ -210,14 +214,19 @@ export function SaveDialog({
     }
   };
   const { vfs, folder, start, prompt } = useFolders(id, go);
-  const ext = ["docx", "xlsx", "pptx"][mode];
+  const ext = textMode ? "txt" : ["docx", "xlsx", "pptx"][mode];
   const rows = vfs.filter(
     (n) =>
       n.parentId === id &&
       n.name.toLowerCase().includes(query.toLowerCase()) &&
-      (n.type === "folder" || n.name.toLowerCase().endsWith("." + ext)),
+      (n.type === "folder" ||
+        (textMode
+          ? n.type === "text"
+          : n.name.toLowerCase().endsWith("." + ext))),
   );
-  const icon = "/office/" + ["wps", "et", "wpp"][mode] + ".png";
+  const icon = textMode
+    ? icons.notepad
+    : "/office/" + ["wps", "et", "wpp"][mode] + ".png";
   const jump = (n: number) => {
     index(idx + n);
     change(history[idx + n]);
@@ -229,7 +238,12 @@ export function SaveDialog({
     else submit(local);
   };
   return (
-    <Frame kind="fd-save" title="另存为" icon={icon} close={close}>
+    <Frame
+      kind="fd-save"
+      title={textMode === "open" ? "打开" : "另存为"}
+      icon={icon}
+      close={close}
+    >
       <div className="fd-address">
         <button
           className="win7-nav-orb"
@@ -371,7 +385,8 @@ export function SaveDialog({
                   "fd-columns file " + (n.name === draft ? "selected" : "")
                 }
                 onClick={() => {
-                  if (n.type === "document") setDraft(n.name);
+                  if (n.type === "document" || n.type === "text")
+                    setDraft(n.name);
                 }}
                 onDoubleClick={() =>
                   n.type === "folder" ? go(n.id) : submitName()
@@ -385,7 +400,9 @@ export function SaveDialog({
                 <span>
                   {n.type === "folder"
                     ? "文件夹"
-                    : "WPS " + ["文字", "表格", "演示"][mode] + " 文档"}
+                    : textMode
+                      ? "文本文档"
+                      : "WPS " + ["文字", "表格", "演示"][mode] + " 文档"}
                 </span>
                 <span>
                   {n.sizeBytes ? Math.ceil(n.sizeBytes / 1024) + " KB" : ""}
@@ -407,21 +424,41 @@ export function SaveDialog({
               if (e.key === "Enter") submitName();
             }}
           />
-          <label>保存类型(T):</label>
+          <label>{textMode === "open" ? "文件类型(T):" : "保存类型(T):"}</label>
           <select aria-label="保存类型">
             <option>
-              {["Word 文档", "Excel 工作簿", "PowerPoint 演示文稿"][mode]} (*.
+              {textMode
+                ? "文本文档"
+                : ["Word 文档", "Excel 工作簿", "PowerPoint 演示文稿"][
+                    mode
+                  ]}{" "}
+              (*.
               {ext})
             </option>
           </select>
         </div>
         <div className="fd-footer win7">
-          <button onClick={() => setLocal(!local)}>
-            {local ? "保存到虚拟磁盘" : "另存到本机"}
-          </button>
+          {textMode !== "open" && (
+            <button onClick={() => setLocal(!local)}>
+              {local ? "保存到虚拟磁盘" : "另存到本机"}
+            </button>
+          )}
           <span style={{ flex: 1 }} />
+          {error && (
+            <span role="alert" style={{ color: "#941900", marginRight: 15 }}>
+              {error}
+            </span>
+          )}
+          {textMode && (
+            <span style={{ marginRight: 30 }}>
+              编码(E):　
+              <select aria-label="编码">
+                <option>UTF-8</option>
+              </select>
+            </span>
+          )}
           <button className="default" onClick={submitName}>
-            {local ? "导出" : "保存(S)"}
+            {textMode === "open" ? "打开(O)" : local ? "导出" : "保存(S)"}
           </button>
           <button onClick={close}>取消</button>
         </div>

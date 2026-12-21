@@ -183,30 +183,40 @@ const DesktopShell: React.FC = () => {
     };
   }, [draggingId, dragOffset, selectionBox, iconPositions, desktopNodes, cellDims.w, cellDims.h, settings.alignToGrid]);
 
-  // F2 rename & Delete key for selected desktop icons
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
-      if (e.key === 'F2' && selectedIds.length === 1) {
-        const node = desktopNodes.find(n => n.id === selectedIds[0]);
-        if (node && !node.readonly) {
-          setRenamingId(node.id);
-          setRenameText(node.name);
-        }
-      } else if (e.key === 'Delete' && selectedIds.length > 0) {
-        selectedIds.forEach(id => deleteNode(id));
-        setSelectedIds([]);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selectedIds, desktopNodes, deleteNode]);
+  // Route desktop keys only while the desktop itself has keyboard focus.
+  const desktop=React.useRef<HTMLDivElement>(null)
+  const makeDesktopItem=(folder:boolean)=>{
+    const n=folder?createFolder("folder_desktop"):createTextFile("folder_desktop")
+    setSelectedIds([n.id]);setRenamingId(n.id);setRenameText(n.name)
+  }
+  const desktopKeys=(e:React.KeyboardEvent)=>{
+    if(e.target!==desktop.current)return
+    const key=e.key.toLowerCase()
+    const list=desktopNodes.filter(n=>selectedIds.includes(n.id))
+    const node=list[0]
+    if(key==="f2"&&node&&list.length===1&&!node.readonly){
+      setRenamingId(node.id);setRenameText(node.name)
+    }else if(key==="delete"){
+      list.forEach(n=>{if(!n.readonly)deleteNode(n.id)})
+      setSelectedIds([])
+    }else if(e.ctrlKey&&key==="a")setSelectedIds(desktopNodes.map(n=>n.id))
+    else if(e.ctrlKey&&["x","c"].includes(key))setClipboard({mode:key==="x"?"cut":"copy",nodeIds:list.filter(n=>!n.readonly).map(n=>n.id)})
+    else if(e.ctrlKey&&key==="v")pasteClipboard("folder_desktop")
+    else if(e.ctrlKey&&e.shiftKey&&key==="n")makeDesktopItem(true)
+    else if(key==="escape")setSelectedIds([])
+    else if(key==="f5")refreshDesktop()
+    else if(key==="enter"&&node){
+      if(e.altKey)openApp("properties",{nodeId:node.id,nodeName:node.name})
+      else openVfsNode(node)
+    }else return
+    e.preventDefault()
+  }
 
   const handleDesktopPointerDown = (e: React.PointerEvent) => {
     const target = e.target as Element;
     if (
       target.closest('.win7-desktop-icon') ||
-      target.closest('.window') ||
+      target.closest('.window,.win7-aero-window,.fd-cover,.g-ball,.g-notice,.win7-tb-preview') ||
       target.closest('.win7-superbar') ||
       target.closest('.win7-gadget-wrap') ||
       target.closest('[role="menu"]')
@@ -214,6 +224,7 @@ const DesktopShell: React.FC = () => {
       return;
     }
     if (e.button !== 0) return;
+    desktop.current?.focus({preventScroll:true});
     setSelectedIds([]);
     setRenamingId(null);
     closeContextMenu();
@@ -224,7 +235,7 @@ const DesktopShell: React.FC = () => {
     const target = e.target as Element;
     if (
       target.closest('.win7-desktop-icon') ||
-      target.closest('.window') ||
+      target.closest('.window,.win7-aero-window,.fd-cover,.g-ball,.g-notice,.win7-tb-preview') ||
       target.closest('.win7-superbar') ||
       target.closest('.win7-gadget-wrap')
     ) {
@@ -260,8 +271,8 @@ const DesktopShell: React.FC = () => {
         label: '新建(W)',
         dividerAfter: true,
         submenu: [
-          { label: '文件夹(F)', icon: WIN7_ICONS.folder, onClick: () => createFolder('folder_desktop') },
-          { label: '文本文档(T)', icon: WIN7_ICONS.notepadDoc, onClick: () => createTextFile('folder_desktop') },
+          { label: '文件夹(F)', icon: WIN7_ICONS.folder, onClick: () => makeDesktopItem(true) },
+          { label: '文本文档(T)', icon: WIN7_ICONS.notepadDoc, onClick: () => makeDesktopItem(false) },
         ],
       },
       { label: '屏幕分辨率(C)', icon: WIN7_ICONS.display, onClick: () => openApp('display') },
@@ -351,7 +362,7 @@ const DesktopShell: React.FC = () => {
   return (
     <div
       className="fixed inset-0 overflow-hidden select-none"
-      style={bgStyle}
+      ref={desktop} tabIndex={-1} onKeyDown={desktopKeys} style={{...bgStyle,outline:"none"}}
       onPointerDown={handleDesktopPointerDown}
       onContextMenu={handleDesktopContextMenu}
     >
@@ -390,18 +401,20 @@ const DesktopShell: React.FC = () => {
                   left: pos.x,
                   top: pos.y,
                   width: cellDims.w,
+                  opacity:clipboard?.mode==="cut"&&clipboard.nodeIds.includes(node.id) ? .55 : 1,
                   zIndex: draggingId === node.id ? 60 : 1,
                 }}
                 onPointerDown={e => {
                   if (e.button !== 0 || isRen) return;
                   e.stopPropagation();
+                  desktop.current?.focus({preventScroll:true})
+                  if(e.ctrlKey){setSelectedIds(prev=>prev.includes(node.id)?prev.filter(x=>x!==node.id):[...prev,node.id]);return}
                   setSelectedIds([node.id]);
                   setDraggingId(node.id);
                   setDragOffset({ x: e.clientX - pos.x, y: e.clientY - pos.y });
                 }}
                 onClick={e => {
                   e.stopPropagation();
-                  setSelectedIds([node.id]);
                   closeContextMenu();
                 }}
                 onDoubleClick={e => {
@@ -500,10 +513,15 @@ const DesktopShell: React.FC = () => {
       />}
 
       {/* Windows 7 Tray Balloon Toast Notification */}
-      {activeToast && (
+      {activeToast && (activeToast.icon==="/guard/guard.png" ?
+        <div key={activeToast.id} role="status" className="g-notice">
+          <header><img src="/guard/tray.png" alt=""/>360安全卫士<button aria-label="关闭提示" onClick={dismissToast}>×</button></header>
+          <div><img src="/guard/guard.png" alt=""/><article><b>{activeToast.title.split(" · ").pop()}</b><p>{activeToast.message}</p></article></div>
+          <footer><button onClick={()=>{dismissToast();openApp('guard')}}>打开安全卫士</button></footer>
+        </div> :
         <div
           role="tooltip"
-          className="is-top is-right fixed bottom-[54px] right-[18px] z-[9500] max-w-[300px] cursor-pointer shadow-lg"
+          className="desktop-notice is-top is-right fixed bottom-[54px] right-[18px] z-[9500] max-w-[300px] cursor-pointer shadow-lg"
           onClick={dismissToast}
         >
           <div className="flex items-start gap-2.5">

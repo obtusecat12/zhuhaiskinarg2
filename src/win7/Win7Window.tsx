@@ -43,6 +43,27 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
   const windowRef = useRef<HTMLDivElement>(null);
   const resizeRafRef = useRef<number | null>(null);
 
+  const lastBox=useRef<{max:boolean;min:boolean;box:DOMRect}>()
+  React.useLayoutEffect(()=>{
+    const el=windowRef.current
+    if(!el)return
+    // Layout coordinates exclude the current opening / restore transform.
+    const box=new DOMRect(el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight),last=lastBox.current
+    const max=win.isMaximized,min=win.isMinimized
+    if(!min)lastBox.current={box,max,min}
+    else if(last)lastBox.current={...last,min}
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const target=document.querySelector<HTMLElement>('[data-slot="'+win.appId+'"]')?.getBoundingClientRect()
+    if(min&&target&&last){
+      el.style.setProperty('--dock-x',target.x+target.width/2-last.box.x-last.box.width/2+'px')
+      el.style.setProperty('--dock-y',target.y+target.height/2-last.box.y-last.box.height/2+'px')
+    }
+    if(!last&&!min)el.animate([{opacity:.25,transform:'scale(.92) translateY(9px)'},{opacity:1,transform:'none'}],{duration:160,easing:'ease-out'})
+    else if(!min&&last&&!last.min&&max!==last.max&&!isInteracting){
+      const start=last.box
+      el.animate([{transformOrigin:'0 0',transform:'translate('+(start.x-box.x)+'px,'+(start.y-box.y)+'px) scale('+start.width/box.width+','+start.height/box.height+')'},{transformOrigin:'0 0',transform:'none'}],{duration:185,easing:'cubic-bezier(.17,.7,.25,1)'})
+    }
+  },[win.x,win.y,win.width,win.height,win.isMinimized,win.isMaximized])
   const dragState = useRef<{
     startX: number;
     startY: number;
@@ -245,7 +266,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
 
   return (
     <div
-      ref={windowRef}
+      ref={windowRef} id={win.id}
       data-program={win.appId} className={`win7-aero-window win7-managed-window ${isActive ? 'active' : ''} ${win.isMinimized ? 'win7-minimized' : ''} ${win.isMaximized ? 'win7-maximized' : ''} ${isInteracting ? 'win7-no-transition' : ''} ${!settings.glassTransparency ? 'win7-no-glass' : ''} ${win.customTitleBar ? 'win7-chrome-window' : ''}`}
       style={{
         left: win.isMaximized ? 0 : win.x,

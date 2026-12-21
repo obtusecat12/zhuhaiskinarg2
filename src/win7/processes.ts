@@ -47,3 +47,12 @@ export const SYSTEM_PROCESSES = [
 
 export const exeName=(w:WinWindow)=>w.appId==='wps'?['wps.exe','et.exe','wpp.exe'][w.payload?.mode??0]:APP_EXE_MAP[w.appId]||w.appId+'.exe'
 export const criticalProcess=(pid:number)=>[296,412,488,524,580,596].includes(pid);
+
+// Virtual working set estimates, shared by the task manager and the accelerator.
+export function workingSet(w: WinWindow) {
+  return ({chrome:142800,ie:84200,mail:68400,wps:78600,notepad:3476,paint:19264,guard:40112,taskmgr:9124} as Record<string,number>)[w.appId] ?? 24600;
+}
+export function simulatedMemory(windows: WinWindow[], qq: boolean) {
+  const used = 2580 + (qq?102:0) + windows.reduce((sum,w)=>sum+workingSet(w)/1024,0);
+  return Math.min(99,Math.round(used/8192*100));
+}

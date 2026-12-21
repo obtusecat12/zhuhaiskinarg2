@@ -405,7 +405,7 @@ interface OSContextValue {
   openApp: (appId: AppId, payload?: Record<string, any>) => string;
   openVfsNode: (node: VfsNode) => void;
   focusWindow: (id: string) => void;
-  closeWindow: (id: string) => void;
+  closeWindow: (id: string, force?: boolean) => void;
   minimizeWindow: (id: string) => void;
   toggleMaximizeWindow: (id: string) => void;
   updateWindowBounds: (id: string, bounds: Partial<Pick<WinWindow, 'x' | 'y' | 'width' | 'height'>>) => void;
@@ -748,7 +748,8 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     [openApp]
   );
 
-  const closeWindow = useCallback((id: string) => {
+  const closeWindow = useCallback((id: string, force = false) => {
+    if (!force && !window.dispatchEvent(new CustomEvent('desktop:closing',{detail:id,cancelable:true}))) return;
     setWindows(prev => {
       const next = prev.filter(w => w.id !== id);
       setActiveWindowId(cur => {
@@ -1089,6 +1090,9 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         e.preventDefault();
         openApp('run');
       }
+      if(e.altKey&&e.key==="F4"&&activeWindowId){
+        e.preventDefault();closeWindow(activeWindowId);
+      }
       if (e.altKey && e.key === 'Tab') {
         e.preventDefault();
         setAltTabOpen(prev => !prev);
@@ -1100,7 +1104,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openApp, powerMode]);
+  }, [openApp, powerMode, activeWindowId, closeWindow]);
 
   // Keep recycle bin icon in sync (empty vs full)
   const recycleHasItems = vfs.some(n => n.parentId === 'root_recycle');

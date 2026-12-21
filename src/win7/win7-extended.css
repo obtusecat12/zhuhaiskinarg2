@@ -254,7 +254,7 @@ input[type="number"], input[type="url"], input:not([type]), textarea, [contented
 .win7-managed-window.win7-minimized {
   opacity: 0 !important;
   pointer-events: none !important;
-  transform: scale(0.88) translateY(36px) !important;
+  transform: translate(var(--dock-x,0px),var(--dock-y,36px)) scale(.085,.05) !important;
 }
 
 .win7-managed-window.win7-maximized {
@@ -2148,3 +2148,39 @@ html.win7-aero-peek .win7-managed-window:not(.win7-minimized) > * {
 .win7-refresh-flash {
   animation: win7DesktopRefresh 0.22s ease-out;
 }
+.win7-tb-item:hover:after{content:"";pointer-events:none;position:absolute;inset:1px;border-radius:3px;background:radial-gradient(ellipse 36px 19px at var(--glow-x,50%) 105%,#a8e5ffee,transparent)}
+.win7-tb-preview{max-width:calc(100vw - 16px);overflow-x:auto}
+.win7-tb-preview-card{flex:none}
+.aero-sample{position:relative;overflow:hidden;pointer-events:none;isolation:isolate;width:100%;height:96px}
+.w-\[144px\] .aero-sample{height:72px}
+.win7-managed-window.win7-minimized{transition:transform .22s cubic-bezier(.25,.48,.39,1),opacity .14s .06s}
+.fd-cover .fd{animation:dialogIn .14s ease-out}
+@keyframes dialogIn{from{opacity:.35;scale:.95}}
+@media(prefers-reduced-motion:reduce){
+ .win7-managed-window,.win7-tb-preview,.g-ball *,.g-ball:after,.g-notice,.fd-cover .fd,.desktop-notice{transition:none!important;animation:none!important}
+ .g-rocket{display:none}
+}
+.ex-list{white-space:nowrap;border:none;font:12px/21px "Segoe UI","Microsoft YaHei",sans-serif;text-align:left}
+.ex-list td,.ex-list th{font-weight:400;padding:0 7px}
+.ex-list th{height:24px;position:sticky;top:0;text-align:left;border-right:1px solid #e3e8ed;background:linear-gradient(#fff,#f6f9fc);border-bottom:1px solid #dae2ec;color:#445c76;z-index:1}
+.ex-list th:hover{background:linear-gradient(#e8f6ff,#cae7fc)}
+.ex-list td:nth-child(n+2){color:#676767}
+.ex-list tbody tr:hover,.ex-list tr.highlighted{background:linear-gradient(#ecf7ff,#cfe9fe);outline:1px solid #9ac5ef;outline-offset:-1px}
+.ex-preview{width:30%;max-width:370px;min-width:132px;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;border-left:1px solid #dbe2ea;box-shadow:inset 2px 0 6px #7490aa18;font-size:12px;color:#53657b;text-align:center}
+.ex-preview img{max-width:100%;max-height:100%;object-fit:contain;margin:0 auto 8px}
+.ex-preview pre{height:100%;white-space:pre-wrap;word-break:break-all;color:#111;font:13px/1.5 SimSun,monospace;width:100%;text-align:left;user-select:text}
+.ex-confirm{position:absolute;inset:0;display:grid;place-items:center;z-index:3;background:#0001}
+.ex-confirm>.window{width:340px}
+.ex-confirm .window-body{text-align:right;padding:12px}
+.ex-confirm p{padding:10px 0 18px 52px;text-align:left;overflow-wrap:anywhere}
+.ex-confirm img{float:left}
+@media(prefers-reduced-motion:no-preference){
+ [data-photo-frame],.ex-preview img,.ex-preview pre{animation:picture-enter .19s ease-out}
+ @keyframes picture-enter{from{opacity:.25}}
+ .win7-desktop-icon{transition:opacity .12s,background-color .1s}
+ .win7-desktop-icon:active img{filter:brightness(.95)}
+}
+.win7-start-item.start-match{background:linear-gradient(#edf7ff,#d6edff);box-shadow:inset 0 0 0 1px #9ac7e8}
+.ex-list th:first-child{min-width:170px}
+.ex-list td{padding-right:10px}
+.ex-list td:first-child{max-width:240px}

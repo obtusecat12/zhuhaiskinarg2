@@ -7,7 +7,7 @@ import { win7Sound } from '../sounds';
 
 export const PhotoViewerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
   const {
-    vfs,
+    vfs,activeWindowId,
     updateSettings,
     notify,
     openApp,
@@ -100,11 +100,24 @@ export const PhotoViewerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
   }, [slideshow, slideshowPaused, images.length]);
 
   useEffect(() => {
-    if (!slideshow) return;
+    if ((!slideshow&&activeWindowId!==win.id)||win.isMinimized) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSlideshow(false);
-      else if (e.key === 'ArrowRight' || e.key === ' ') goNext();
-      else if (e.key === 'ArrowLeft') goPrev();
+      if(e.defaultPrevented||(e.target as HTMLElement).closest('input,textarea,[contenteditable=true]')||document.querySelector('.fd-cover'))return
+      if(e.key==='Escape'){setConfirmDelete(false);setSlideshow(false);setZoomOpen(false)}
+      else if(confirmDelete)return
+      else if(e.key==='ArrowRight'||e.key==='PageDown')goNext()
+      else if(e.key==='ArrowLeft'||e.key==='PageUp')goPrev()
+      else if(e.key===' '){if(slideshow)setSlideshowPaused(v=>!v);else goNext()}
+      else if(e.key==='F11'){setSlideshow(true);setSlideshowPaused(false)}
+      else if(e.key==='Delete'&&!slideshow&&cur)setConfirmDelete(true)
+      else if(e.key==='Home')setIdx(0)
+      else if(e.key==='End')setIdx(Math.max(0,images.length-1))
+      else if(e.key==='0'||e.key==='*'){setZoom(100);setPan({x:0,y:0});setActualSize(false)}
+      else if(['+','=','-'].includes(e.key)){setZoom(z=>Math.min(400,Math.max(25,z+(e.key==='-'?-15:15))));setActualSize(true)}
+      else if(e.ctrlKey&&e.key==='.')setRotate(r=>r+90)
+      else if(e.ctrlKey&&e.key===',')setRotate(r=>r-90)
+      else return
+      e.preventDefault()
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -299,7 +312,7 @@ export const PhotoViewerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
       >
         {cur ? (
           <img
-            src={cur.mediaUrl}
+            key={cur.id} data-photo-frame="" src={cur.mediaUrl}
             alt={cur.name}
             className="max-w-full max-h-full object-contain border border-white shadow-[0_2px_10px_rgba(24,42,68,0.22)] transition-transform duration-150"
             style={{
@@ -507,7 +520,7 @@ export const PhotoViewerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
             onClick={() => setSlideshow(false)}
           >
             <img
-              src={cur.mediaUrl}
+              key={cur.id} data-photo-frame="" src={cur.mediaUrl}
               alt={cur.name}
               className="max-w-full max-h-full object-contain"
               draggable={false}
