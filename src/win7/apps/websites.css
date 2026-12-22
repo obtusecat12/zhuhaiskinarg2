@@ -623,12 +623,10 @@
   border-right: 1px dashed #b3d5e8;
   color: #466177;
 }
-.w-week img {
-  width: 76px;
-  height: 74px;
-  object-fit: contain;
-  margin: 12px auto;
+.w-forecast-icon {
+  display:flex;flex-direction:column;gap:12px;align-items:center;margin:12px auto
 }
+.w-forecast-icon i {width:30px;height:30px;background-repeat:no-repeat}
 .w-week strong {
   display: block;
   font: 20px/2 Arial;
@@ -807,9 +805,7 @@
     width: 98px;
     font-size: 14px;
   }
-  .w-week img {
-    width: 50px;
-  }
+
   .w-banner {
     gap: 10px;
     padding: 10px;
@@ -821,3 +817,63 @@
     padding: 25px;
   }
 }
+
+.web16 .w-logo {max-width:min(24cqw,225px);max-height:53px;object-fit:contain}
+.web16 header strong img{display:block}
+.web16 .w-hero{width:100%;display:block;max-height:368px;object-fit:cover;margin:12px 0}
+.web16.software .w-hero{cursor:pointer}
+.web16 .w-icons i,.web16 .w-face{
+ background:#459ede;color:white;display:grid;place-items:center;
+ font:bold 12px/17px Arial,"Microsoft Yahei";border-radius:3px;
+ width:17px;height:17px;box-shadow:inset 0 -6px 10px #0001,inset 0 1px #fff5
+}
+.web16 .w-face{width:55px;height:55px;margin:6px auto;font:26px/55px KaiTi,serif;border:3px solid white;outline:1px solid #d9dfe6}
+.web16 .w-strip{gap:6px;justify-content:center}
+.web16 .w-strip button{padding:2px 8px;background:#f3f4f6;border:1px solid #ddd;color:#555}
+.web16 .w-strip button.active{background:var(--brand);color:white}
+.w-tiles{display:flex;flex-wrap:wrap;gap:5px}
+.w-tiles img{cursor:zoom-in;width:calc(50% - 3px);height:74px;object-fit:cover}
+.w-tiles img:only-child,.w-tiles img.expanded{width:100%;height:auto}
+.w-tiles img.expanded{cursor:zoom-out}
+.w-source{margin-top:12px}
+.w-source>div,.w-source small{color:#888;font:12px/26px Arial,SimSun;overflow-wrap:anywhere}
+.w-source nav{display:flex;flex-wrap:wrap;height:auto;padding:4px 10px;justify-content:start}
+.web16 .w-source nav a{padding:0 12px;line-height:29px;flex:none}
+.w-source>section{margin:18px 0;display:flex;align-items:flex-start;gap:24px}
+.w-source>section>div{width:51%;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.w-source>section>div:empty{display:none}
+.w-source img{cursor:zoom-in;max-width:100%;max-height:240px;object-fit:contain}
+.w-source img.expanded{width:100%;max-height:none;cursor:zoom-out}
+.w-source article{flex:1;min-width:0}
+.w-source article a{font:14px/29px Arial,SimSun;display:block;border-bottom:1px dotted #ddd}
+.w-source article a:first-child{font-weight:bold;font-size:16px}
+.web16 .w-headlines a{line-height:1.6}
+.web16 .w-week b{font-size:13px}
+@container(max-width:640px){
+ .web16 .w-top{height:auto;flex-wrap:wrap;gap:0 12px}
+ .w-source>section{flex-direction:column}
+ .w-source>section>div{width:100%}
+}
+
+.web16 .product-menu{height:76px;justify-content:flex-start;gap:0;overflow-x:auto}
+.web16 .product-menu img{margin-right:32px}
+.web16 .product-menu a{flex:none;padding:0 18px;color:#333;font:16px/76px "Microsoft Yahei",sans-serif}
+.web16 .product-menu small{margin-left:auto;color:#707070;white-space:nowrap}
+.web16 .product-menu a:hover,.web16 .product-menu a:first-of-type{color:#fff;background:var(--brand);text-decoration:none}
+.web16.software .w-hero{margin:0;object-fit:contain;max-height:none}
+.web16.software .w-soft{margin:0;padding:30px 20px;background:#f5f8fb;border-bottom:1px solid #d1dce2;color:#555;gap:28px}
+.web16.software .w-soft img{width:76px;max-height:80px;object-fit:contain}
+.web16.software .w-soft h1{font-size:24px;color:#333}
+.web16.software .w-soft button{margin-top:14px}
+.web16 .product-links,.web16 .product-icons{display:flex;justify-content:space-around;margin:24px 0;gap:10px;flex-wrap:wrap}
+.web16 .product-icons img{width:40px;display:block;margin:0 auto 5px}
+.web16 .rar-tips{display:grid;grid-template-columns:1fr 1fr;line-height:34px;margin:20px 0}
+.web16[data-site="11"]{--brand:#12b7f5}
+.web16[data-site="12"]{--brand:#3186e8}
+.web16[data-site="13"]{--brand:#223d66}
+.web16[data-site="24"]{--brand:#38b438}
+.web16[data-site="24"] .w-soft{background:linear-gradient(145deg,#eff9e7,#fff);padding:60px}
+.web16[data-site="24"] .w-soft img{width:138px;max-height:none}
+.web16[data-site="11"] .w-soft button{background:#12afe7;border-radius:30px}
+.web16[data-site="13"] .w-soft button{background:linear-gradient(#bad77b,#7ba535);border:1px solid #70962f;border-radius:6px}
+@container(max-width:700px){.web16 .product-menu a{padding:0 9px;font-size:14px}.web16 .product-menu small{display:none}}

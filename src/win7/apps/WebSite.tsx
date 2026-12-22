@@ -1,7 +1,37 @@
+import { sites } from "./archive2016.json";
+import {
+  art,
+  logo,
+  banner,
+  Highlights,
+  ArchivePage,
+  snapshot,
+} from "./Archive";
 import React, { useEffect, useState } from "react";
 import { Page, byId, siteUrl, results, home, Engine } from "./search";
 import { useOS } from "../OSContext";
 import "./websites.css";
+const beijing = sites["www.weather.com.cn-22"];
+// Original China Weather sprite. One 30px icon at the origin of each 80px cell.
+function ForecastIcon({ day, night }: { day: number; night: number }) {
+  return (
+    <span className="w-forecast-icon" aria-hidden="true">
+      {[day, night].map((code, index) => (
+        <i
+          key={index}
+          style={{
+            backgroundImage: "url(" + art(205) + ")",
+            backgroundPosition:
+              -80 * (code % 12) +
+              "px " +
+              -80 * (Math.floor(code / 12) + index * 4) +
+              "px",
+          }}
+        />
+      ))}
+    </span>
+  );
+}
 const channels: [string, number[]][] = [
   ["新闻", [30, 31, 22, 19, 8, 33]],
   ["图片", [1, 2, 15, 16, 17, 18]],
@@ -157,6 +187,9 @@ export function WebSite({
     [zoom, view] = useState(false),
     [portion, serve] = useState(2);
   const [provider, switchTo] = useState(engine);
+  const [archive, showArchive] = useState(false);
+  const lookup = (text: string) => go(results(provider, text));
+  const data = snapshot(page);
   const saved = favorites.includes(page.id);
   const visit = (n: number) => go(siteUrl(n));
   const link = (n: number, title?: string) => (
@@ -192,6 +225,9 @@ export function WebSite({
         <a onClick={() => visit(30)}>新闻</a>
       </div>
       <div>
+        <a onClick={() => showArchive(!archive)}>
+          {archive ? "返回网页" : "网页快照"}
+        </a>
         <a onClick={() => show(!showFav)}>我的收藏 ({favorites.length})</a>
         <a
           onClick={() =>
@@ -261,41 +297,33 @@ export function WebSite({
               ["晚餐", 28],
               ["厨房故事", 33],
             ]
-          : [11, 12, 13, 24].includes(id)
+          : gallery.includes(id)
             ? [
-                ["腾讯 QQ", 11],
-                ["WPS Office", 12],
-                ["WinRAR", 13],
-                ["360 安全卫士", 24],
-                ["系统技巧", 25],
+                ["壁纸首页", 1],
+                ["自然风光", 15],
+                ["清新", 18],
+                ["花卉", 17],
+                ["城市", 33],
+                ["摄影", 2],
+                ["图标", 14],
               ]
-            : gallery.includes(id)
+            : [30, 31].includes(id)
               ? [
-                  ["壁纸首页", 1],
-                  ["自然风光", 15],
-                  ["清新", 18],
-                  ["花卉", 17],
-                  ["城市", 33],
-                  ["摄影", 2],
-                  ["图标", 14],
+                  ["首页", 30],
+                  ["社会", 31],
+                  ["体育", 9],
+                  ["数码", 20],
+                  ["科技", 10],
+                  ["图片", 32],
+                  ["天气", 22],
                 ]
-              : [30, 31].includes(id)
-                ? [
-                    ["首页", 30],
-                    ["社会", 31],
-                    ["体育", 9],
-                    ["数码", 20],
-                    ["科技", 10],
-                    ["图片", 32],
-                    ["天气", 22],
-                  ]
-                : [
-                    ...channels.map(([name, ids]): [string, number] => [
-                      name,
-                      ids[0],
-                    ]),
-                    ["网址大全", 29],
-                  ];
+              : [
+                  ...channels.map(([name, ids]): [string, number] => [
+                    name,
+                    ids[0],
+                  ]),
+                  ["网址大全", 29],
+                ];
   const nav = (
     <nav>
       {sections.map(([name, n]) => (
@@ -305,7 +333,37 @@ export function WebSite({
       ))}
     </nav>
   );
-  const mast = (
+  const softwarePanel = React.useRef<HTMLElement>(null);
+  const productNav: Record<number, number[]> = {
+    11: [0, 1, 2, 4, 5],
+    12: [6, 7, 8, 9, 10, 13, 16],
+    13: [0, 2, 3, 4, 6, 8],
+    24: [2, 3, 4, 6, 7, 8, 9],
+  };
+  const mast = productNav[id] ? (
+    <header className="product-menu">
+      <img className="w-logo" src={logo(id)} alt={brand} />
+      {productNav[id].map((i, index) => (
+        <a
+          key={i}
+          onClick={() => {
+            if (!index) {
+              showArchive(true);
+              return;
+            }
+            if (data.nav[i].includes("下载")) {
+              softwarePanel.current?.scrollIntoView({ block: "nearest" });
+              return;
+            }
+            lookup(data.nav[i]);
+          }}
+        >
+          {data.nav[i]}
+        </a>
+      ))}
+      {id === 11 && <small>{data.stories[1]}</small>}
+    </header>
+  ) : (
     <>
       <header>
         <strong
@@ -313,7 +371,11 @@ export function WebSite({
             visit(id === 31 ? 30 : id === 34 ? 4 : id === 35 ? 9 : 29)
           }
         >
-          {brand}
+          {logo(id) ? (
+            <img className="w-logo" src={logo(id)} alt={brand} />
+          ) : (
+            brand
+          )}
         </strong>
         <span>
           {[4, 34].includes(id) ? "猫吧" : id === 1 ? "桌面壁纸" : ""}
@@ -323,30 +385,43 @@ export function WebSite({
       {nav}
     </>
   );
-  const grid = (ids: number[]) => (
+  const grid = (cards: [number, string, number][]) => (
     <div className="w-grid">
-      {ids.map((i) => (
-        <a key={i} onClick={() => visit(i)}>
-          <img src={i === 11 ? "/win7/icons/qq.png" : byId(i).src} />
-          <span>{byId(i).title.split("_")[0]}</span>
+      {cards.map(([pic, title, dest]) => (
+        <a key={pic} onClick={() => visit(dest)}>
+          <img src={art(pic)} />
+          <span>{title}</span>
         </a>
       ))}
     </div>
   );
-  const carousel = [31, 2, 17, 32];
+  const carousel: [number, string, number][] =
+    id === 29
+      ? [
+          [129, "城市掠影 · 冬日的街头", 22],
+          [127, "查干湖冬捕拉开序幕", 22],
+          [128, "枝头一抹迎春黄", 22],
+          [125, "世界上千奇百怪的斑马线", 22],
+        ]
+      : [
+          [50, "莆田东庄豪宅林立", 31],
+          [56, "碳酸饮料千万别冷冻", 30],
+          [60, "广州：闯红灯醉驾等影响贷款", 30],
+          [63, "聚焦海岛风光", 19],
+        ];
   useEffect(() => {
     if (id !== 29 && id !== 30) return;
     const timer = setInterval(() => next((n) => (n + 1) % 4), 4800);
     return () => clearInterval(timer);
   }, [id]);
-  const cover = byId(carousel[slide]);
+  const [cover, caption, target] = carousel[slide];
   const slider = (
     <div className="w-slider">
-      <img src={cover.src} onClick={() => visit(Number(cover.id))} />
-      <div>{link(Number(cover.id), cover.title.split("_")[0])}</div>
+      <img src={art(cover)} onClick={() => visit(target)} />
+      <div>{link(target, caption)}</div>
       {carousel.map((n, i) => (
         <button
-          key={n}
+          key={n[0]}
           className={slide === i ? "on" : ""}
           onClick={() => next(i)}
         >
@@ -355,9 +430,7 @@ export function WebSite({
       ))}
     </div>
   );
-  const headline = (ids: number[]) => (
-    <div className="w-headlines">{ids.map((n) => link(n))}</div>
-  );
+
   const portal = id === 29,
     news = id === 30,
     forum = [4, 9, 14, 34, 35].includes(id),
@@ -367,7 +440,7 @@ export function WebSite({
   const photo = (
     <img
       className="w-photo"
-      src={page.src}
+      src={zoom ? undefined : page.src}
       alt={page.title}
       onClick={() => view(true)}
     />
@@ -410,7 +483,7 @@ export function WebSite({
     <>
       {[4, 34].includes(id) && (
         <div className="w-banner">
-          <img src="/edition/1.jpg" />
+          <img src={art(id === 4 ? 75 : 77)} />
           <div>
             <b>猫吧</b>　关注　<em>562,139</em>　贴子　<em>8,503,781</em>
             <br />
@@ -427,13 +500,20 @@ export function WebSite({
         {[page.body, ...comments, ...replies].map((line, i) => (
           <div key={i} className="w-floor">
             <aside>
-              <img
-                src={
-                  "/edition/" +
-                  (i > comments.length ? 3 : [2, 6, 8, 4][i]) +
-                  ".jpg"
-                }
-              />
+              <span
+                className="w-face"
+                style={{
+                  backgroundColor: [
+                    "#85a2c8",
+                    "#d19780",
+                    "#78aaa4",
+                    "#85a06b",
+                    "#897ea7",
+                  ][(id + i) % 5],
+                }}
+              >
+                {i > comments.length ? "随" : ["纸", "夜", "木", "路"][i]}
+              </span>
               {i > comments.length
                 ? "随便看看"
                 : ["一只纸飞机", "夜猫子丶", "木吉他", "路过看看"][i]}
@@ -485,13 +565,9 @@ export function WebSite({
       </h3>
       {related
         .filter((n) => n !== id)
-        .slice(0, 5)
-        .map((i) => (
-          <a key={i} onClick={() => visit(i)}>
-            <img src={byId(i).src} />
-            {byId(i).title.split("_")[0]}
-          </a>
-        ))}
+        .slice(0, 4)
+        .map((i) => link(i, byId(i).title.split("_")[0]))}
+      <Highlights page={page} search={lookup} />
     </aside>
   );
   const ingredients =
@@ -540,14 +616,19 @@ export function WebSite({
               : "还没有收藏的网页"}
           </section>
         )}
-        {portal ? (
+        {archive ? (
+          <ArchivePage
+            page={page}
+            search={lookup}
+            back={() => showArchive(false)}
+          />
+        ) : portal ? (
           <>
             <header>
               <strong>
-                hao<span>123</span>
-                <small>上网从这里开始</small>
+                <img src={art(104)} alt="hao123" width={168} />
               </strong>
-              <a onClick={() => visit(22)}>北京　多云　-5 ~ 4℃</a>
+              <a onClick={() => visit(22)}>北京　晴转多云　-6 ~ 3℃</a>
               <span>12月22日　星期四</span>
             </header>
             {form}
@@ -565,8 +646,21 @@ export function WebSite({
             <div className="w-icons">
               {shortcuts.map(([name, i]) => (
                 <a key={i} onClick={() => visit(i)}>
-                  <img src={i === 11 ? "/win7/icons/qq.png" : byId(i).src} />
-                  {name}
+                  <i
+                    aria-hidden="true"
+                    style={{
+                      backgroundColor: [
+                        "#116dbc",
+                        "#ed6b26",
+                        "#12a887",
+                        "#dc3348",
+                        "#7662a8",
+                      ][i % 5],
+                    }}
+                  >
+                    {name[0]}
+                  </i>
+                  <span>{name}</span>
                 </a>
               ))}
             </div>
@@ -594,10 +688,24 @@ export function WebSite({
                 <h1 className="w-lead">{link(31)}</h1>
                 <div className="w-columns">
                   {slider}
-                  {headline([10, 19, 21, 22, 27, 35, 8])}
+                  <div className="w-headlines">
+                    {data.stories
+                      .filter((t) => t.length > 11)
+                      .slice(0, 7)
+                      .map((t) => (
+                        <a key={t} onClick={() => lookup(t)}>
+                          {t}
+                        </a>
+                      ))}
+                  </div>
                 </div>
                 <h3>图片频道　/　视觉故事</h3>
-                {grid([15, 16, 2, 32])}
+                {grid([
+                  [53, "庭审现场", 31],
+                  [61, "海外报道", 30],
+                  [65, "身边趣事", 23],
+                  [64, "关注孩子成长", 30],
+                ])}
               </>
             ) : id === 22 ? (
               <>
@@ -613,52 +721,83 @@ export function WebSite({
                   ))}
                 </div>
                 <h2>
-                  {place}天气预报　<small>2016-12-22 18:00 发布</small>
+                  {place}天气预报　
+                  <small>
+                    {city === 0 ? "2016-12-23" : "2016-12-22 18:00"} 发布
+                  </small>
                 </h2>
                 <div className="w-week">
-                  {["多云", "晴", "晴", "阴", "小雨", "多云", "晴"].map(
-                    (s, i) => (
-                      <div key={i}>
-                        <b>
-                          {22 + i}日 (
-                          {
-                            [
-                              "今天",
-                              "明天",
-                              "周六",
-                              "周日",
-                              "周一",
-                              "周二",
-                              "周三",
-                            ][i]
-                          }
-                          )
-                        </b>
-                        <img
-                          src={
-                            "/win7/gadgets/weather/" +
-                            [30, 32, 32, 7, 12, 30, 32][i] +
-                            ".png"
-                          }
-                        />
-                        {s}
-                        <strong>
-                          {high + [0, 2, 1, -1, -2, 0, 1][i]}° / {low + (i % 3)}
-                          °
-                        </strong>
-                        北风　{2 + (i % 2)}级
-                      </div>
-                    ),
-                  )}
+                  {city === 0
+                    ? beijing.stories.slice(0, 7).map((t, i) => {
+                        const [day, weather, hi, , lo, wind] = t.split(" ");
+                        return (
+                          <div key={day}>
+                            <b>{day}</b>
+                            <ForecastIcon
+                              day={[0, 1, 33, 2, 0, 1, 0][i]}
+                              night={[1, 1, 33, 1, 1, 0, 1][i]}
+                            />
+                            {weather}
+                            <strong>
+                              {hi} / {lo}
+                            </strong>
+                            {wind}
+                          </div>
+                        );
+                      })
+                    : ["多云", "晴", "晴", "阴", "小雨", "多云", "晴"].map(
+                        (s, i) => (
+                          <div key={i}>
+                            <b>
+                              {22 + i}日 (
+                              {
+                                [
+                                  "今天",
+                                  "明天",
+                                  "周六",
+                                  "周日",
+                                  "周一",
+                                  "周二",
+                                  "周三",
+                                ][i]
+                              }
+                              )
+                            </b>
+                            <ForecastIcon
+                              day={[1, 0, 0, 2, 7, 1, 0][i]}
+                              night={[1, 0, 0, 2, 7, 1, 0][i]}
+                            />
+                            {s}
+                            <strong>
+                              {high + [0, 2, 1, -1, -2, 0, 1][i]}° /{" "}
+                              {low + (i % 3)}°
+                            </strong>
+                            北风　{2 + (i % 2)}级
+                          </div>
+                        ),
+                      )}
                 </div>
                 <h3>冬日出行　/　城市随拍</h3>
-                {grid([8, 16, 19, 31])}
+                {grid([
+                  [130, "雨后彩虹", 8],
+                  [133, "冬季候鸟", 19],
+                  [135, "雪后雾凇", 16],
+                  [136, "农业气象", 28],
+                ])}
               </>
             ) : forum ? (
               thread
             ) : soft ? (
               <>
-                <section className="w-soft">
+                {banner(id) && (
+                  <img
+                    className="w-hero"
+                    src={banner(id)}
+                    onClick={app}
+                    alt={brand}
+                  />
+                )}
+                <section className="w-soft" ref={softwarePanel}>
                   <img src={page.src} />
                   <div>
                     <h1>{page.title}</h1>
@@ -666,12 +805,59 @@ export function WebSite({
                     <button onClick={app}>打开已安装的程序</button>
                   </div>
                 </section>
+                {id === 24 && (
+                  <div className="product-icons">
+                    {[87, 88, 89, 90, 92, 94].map((n, i) => (
+                      <a
+                        key={n}
+                        onClick={() =>
+                          lookup(
+                            [
+                              "安全卫士",
+                              "安全浏览器",
+                              "360杀毒",
+                              "360云盘",
+                              "360加密邮",
+                              "电脑救援",
+                            ][i],
+                          )
+                        }
+                      >
+                        <img src={art(n)} />
+                        {
+                          [
+                            "安全卫士",
+                            "安全浏览器",
+                            "360杀毒",
+                            "360云盘",
+                            "360加密邮",
+                            "电脑救援",
+                          ][i]
+                        }
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {id === 13 && (
+                  <div className="rar-tips">
+                    {data.stories.map((t) => (
+                      <a key={t} onClick={() => lookup(t)}>
+                        {t}
+                      </a>
+                    ))}
+                  </div>
+                )}
                 <h3>常用软件</h3>
-                {grid([11, 12, 13, 24])}
+                <div className="product-links">
+                  {[11, 12, 13, 24].filter((n) => n !== id).map((n) => link(n))}
+                </div>
               </>
             ) : (
               <div className="w-story">
                 <article>
+                  {banner(id) && (
+                    <img className="w-hero" src={banner(id)} alt={brand} />
+                  )}
                   <h1>{page.title.split("_")[0]}</h1>
                   <div className="w-meta">
                     {bookmark}
@@ -711,13 +897,14 @@ export function WebSite({
                       </div>
                       <div className="w-strip">
                         {gallery.map((n) => (
-                          <img
+                          <button
                             key={n}
                             onClick={() => visit(n)}
-                            src={byId(n).src}
                             title={byId(n).title}
                             className={id === n ? "active" : ""}
-                          />
+                          >
+                            {gallery.indexOf(n) + 1}
+                          </button>
                         ))}
                       </div>
                     </>

@@ -1,3 +1,4 @@
+import {fitWindow, windowLayer} from "./workArea";
 import React, { useRef, useState } from 'react';
 import { WinWindow } from './types';
 import { useOS } from './OSContext';
@@ -27,7 +28,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
 }) => {
   const {
     activeWindowId,
-    focusWindow,
+    focusWindow, windows, toggleAlwaysOnTop,
     closeWindow,
     minimizeWindow,
     toggleMaximizeWindow,
@@ -85,6 +86,25 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
     origH: number;
   } | null>(null);
 
+  React.useEffect(() => {
+    const cancel = () => {
+      if (dragState.current || resizeState.current) {
+        if (windowRef.current) windowRef.current.style.transform = '';
+        dragState.current = null;
+        resizeState.current = null;
+        setIsInteracting(false);
+        setSnapPreview(null);
+      }
+      if (resizeRafRef.current !== null) cancelAnimationFrame(resizeRafRef.current);
+      resizeRafRef.current = null;
+    };
+    window.addEventListener('resize', cancel);
+    return () => {
+      window.removeEventListener('resize', cancel);
+      if (resizeRafRef.current !== null) cancelAnimationFrame(resizeRafRef.current);
+    };
+  }, [setSnapPreview]);
+
   const handleTitlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     if ((e.target as HTMLElement).closest('.title-bar-controls') || (e.target as HTMLElement).closest('.win7-no-drag')) {
@@ -115,8 +135,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
       const restW = win.prevBounds?.width || 880;
       const restH = win.prevBounds?.height || 560;
       const ratio = e.clientX / window.innerWidth;
-      const nextX = Math.round(e.clientX - restW * ratio);
-      const nextY = Math.max(0, e.clientY - 14);
+      const {x: nextX,y: nextY}=fitWindow({x: Math.round(e.clientX - restW * ratio), y:e.clientY - 14, width:restW,height:restH});
       st.wasMaximized = false;
       st.origX = nextX;
       st.origY = nextY;
@@ -126,9 +145,9 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
       st.curDy = 0;
       updateWindowBounds(win.id, { x: nextX, y: nextY, width: restW, height: restH });
     } else if (!st.wasMaximized) {
-      const clampedY = Math.max(-4, Math.min(window.innerHeight - 72, st.origY + dy));
-      st.curDx = dx;
-      st.curDy = clampedY - st.origY;
+      const pos=fitWindow({...win,x:st.origX+dx,y:st.origY+dy});
+      st.curDx = pos.x - st.origX;
+      st.curDy = pos.y - st.origY;
       // Direct GPU transform — zero React context re-renders during drag!
       if (windowRef.current) {
         windowRef.current.style.transform = `translate3d(${st.curDx}px, ${st.curDy}px, 0)`;
@@ -153,7 +172,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
     if (windowRef.current) {
       windowRef.current.style.transform = '';
     }
-    if (st.snapTarget) {
+    if (st.snapTarget && e.type !== "pointercancel") {
       snapWindow(win.id, st.snapTarget);
     } else if (!st.wasMaximized && (st.curDx !== 0 || st.curDy !== 0)) {
       updateWindowBounds(win.id, {
@@ -201,15 +220,15 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
     let width = st.origW;
     let height = st.origH;
 
-    if (st.dir.includes('e')) width = Math.max(minW, st.origW + dx);
-    if (st.dir.includes('s')) height = Math.max(minH, st.origH + dy);
+    if (st.dir.includes('e')) width = Math.min(innerWidth-x,Math.max(minW, st.origW + dx));
+    if (st.dir.includes('s')) height = Math.min(innerHeight-40-y,Math.max(minH, st.origH + dy));
     if (st.dir.includes('w')) {
-      const nw = Math.max(minW, st.origW - dx);
+      const nw = Math.min(st.origX+st.origW, Math.max(minW, st.origW - dx));
       x = st.origX + (st.origW - nw);
       width = nw;
     }
     if (st.dir.includes('n')) {
-      const nh = Math.max(minH, st.origH - dy);
+      const nh = Math.min(st.origY+st.origH, Math.max(minH, st.origH - dy));
       y = Math.max(0, st.origY + (st.origH - nh));
       height = nh;
     }
@@ -226,6 +245,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
     if (resizeRafRef.current !== null) {
       cancelAnimationFrame(resizeRafRef.current);
       resizeRafRef.current = null;
+      if(e.type !== 'pointercancel') handleResizeMove(e);
     }
     resizeState.current = null;
     setIsInteracting(false);
@@ -256,6 +276,10 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
         onClick: () => toggleMaximizeWindow(win.id),
       },
       {
+        label: '总在最前(A)', checked: !!win.alwaysOnTop, shortcut: 'Ctrl+Alt+T',
+        disabled:win.appId === "osk", dividerAfter:true, onClick: () => toggleAlwaysOnTop(win.id),
+      },
+      {
         label: '关闭(C)',
         shortcut: 'Alt+F4',
         bold: true,
@@ -266,14 +290,14 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
 
   return (
     <div
-      ref={windowRef} id={win.id}
+      ref={windowRef} id={win.id} data-topmost={!!win.alwaysOnTop}
       data-program={win.appId} className={`win7-aero-window win7-managed-window ${isActive ? 'active' : ''} ${win.isMinimized ? 'win7-minimized' : ''} ${win.isMaximized ? 'win7-maximized' : ''} ${isInteracting ? 'win7-no-transition' : ''} ${!settings.glassTransparency ? 'win7-no-glass' : ''} ${win.customTitleBar ? 'win7-chrome-window' : ''}`}
       style={{
         left: win.isMaximized ? 0 : win.x,
         top: win.isMaximized ? 0 : win.y,
         width: win.isMaximized ? '100vw' : win.width,
         height: win.isMaximized ? 'calc(100vh - 40px)' : win.height,
-        zIndex: win.appId==='osk'?9900:win.zIndex,
+        zIndex: windowLayer(win,windows),
         willChange: isInteracting ? 'transform' : 'auto',
       }}
       onPointerDown={() => {
@@ -288,7 +312,7 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
         className={`win7-aero-titlebar ${customTitleBarContent ? 'has-custom' : ''} ${titleBarClassName}`}
         onPointerDown={handleTitlePointerDown}
         onPointerMove={handleTitlePointerMove}
-        onPointerUp={handleTitlePointerUp}
+        onPointerUp={handleTitlePointerUp} onPointerCancel={handleTitlePointerUp}
         onDoubleClick={e => {
           if ((e.target as HTMLElement).closest('.win7-no-drag') || (e.target as HTMLElement).closest('.title-bar-controls')) return;
           if (win.canMaximize) toggleMaximizeWindow(win.id);
@@ -353,14 +377,14 @@ export const Win7Window: React.FC<Win7WindowProps> = ({
       {/* 8-Direction Resize Handles */}
       {win.resizable && !win.isMaximized && (
         <>
-          <div className="win7-resize-n cursor-ns-resize" onPointerDown={handleResizeDown('n')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} />
-          <div className="win7-resize-s cursor-ns-resize" onPointerDown={handleResizeDown('s')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} />
-          <div className="win7-resize-w cursor-ew-resize" onPointerDown={handleResizeDown('w')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} />
-          <div className="win7-resize-e cursor-ew-resize" onPointerDown={handleResizeDown('e')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} />
-          <div className="win7-resize-nw cursor-nwse-resize" onPointerDown={handleResizeDown('nw')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} />
-          <div className="win7-resize-ne cursor-nesw-resize" onPointerDown={handleResizeDown('ne')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} />
-          <div className="win7-resize-sw cursor-nesw-resize" onPointerDown={handleResizeDown('sw')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} />
-          <div className="win7-resize-se cursor-nwse-resize" onPointerDown={handleResizeDown('se')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} />
+          <div className="win7-resize-n cursor-ns-resize" onPointerDown={handleResizeDown('n')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} onPointerCancel={handleResizeUp} />
+          <div className="win7-resize-s cursor-ns-resize" onPointerDown={handleResizeDown('s')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} onPointerCancel={handleResizeUp} />
+          <div className="win7-resize-w cursor-ew-resize" onPointerDown={handleResizeDown('w')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} onPointerCancel={handleResizeUp} />
+          <div className="win7-resize-e cursor-ew-resize" onPointerDown={handleResizeDown('e')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} onPointerCancel={handleResizeUp} />
+          <div className="win7-resize-nw cursor-nwse-resize" onPointerDown={handleResizeDown('nw')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} onPointerCancel={handleResizeUp} />
+          <div className="win7-resize-ne cursor-nesw-resize" onPointerDown={handleResizeDown('ne')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} onPointerCancel={handleResizeUp} />
+          <div className="win7-resize-sw cursor-nesw-resize" onPointerDown={handleResizeDown('sw')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} onPointerCancel={handleResizeUp} />
+          <div className="win7-resize-se cursor-nwse-resize" onPointerDown={handleResizeDown('se')} onPointerMove={handleResizeMove} onPointerUp={handleResizeUp} onPointerCancel={handleResizeUp} />
         </>
       )}
     </div>

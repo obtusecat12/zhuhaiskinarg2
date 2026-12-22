@@ -1,3 +1,4 @@
+import { art } from "./Archive";
 import { WebSite } from "./WebSite";
 import React, { useState } from "react";
 import { useOS } from "../OSContext";
@@ -52,6 +53,7 @@ export function SearchPage({
   if (dest && settings.wifiConnected && !denied)
     return (
       <WebSite
+        key={dest.id}
         page={dest}
         go={go}
         engine={browser === "ie" ? "baidu" : "google"}
@@ -106,7 +108,7 @@ export function SearchPage({
     <img
       className="retro-logo"
       onClick={() => go(home(engine))}
-      src={"/edition/" + engine + ".png"}
+      src={art(bd ? 96 : 99)}
       alt={bd ? "百度" : "Google"}
     />
   );
@@ -346,7 +348,11 @@ export function SearchPage({
               <strong>{bd ? "相关图片" : q + "的图片搜索结果"}</strong>
               <div>
                 {found.slice(0, 4).map((x) => (
-                  <img key={x.id} src={x.src} onClick={() => view(x)} />
+                  <img
+                    key={x.id}
+                    src={preview?.id === x.id ? undefined : x.src}
+                    onClick={() => view(x)}
+                  />
                 ))}
               </div>
               <a onClick={() => search(q, true)}>更多{q}图片 ›</a>
@@ -377,7 +383,7 @@ export function SearchPage({
                 {found.slice(start, start + size).map((x) =>
                   images ? (
                     <div key={x.id} onClick={() => view(x)}>
-                      <img src={x.src} />
+                      <img src={preview?.id === x.id ? undefined : x.src} />
                       <small>{x.title}</small>
                     </div>
                   ) : (

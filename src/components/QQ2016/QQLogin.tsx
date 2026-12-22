@@ -106,8 +106,9 @@ export default function QQLogin({ onLoginSuccess, onClose }: QQLoginProps) {
       style={{
         width: "430px",
         height: "345px",
-        left: `${position.x}px`,
-        top: `${position.y}px`,
+        left: `clamp(0px,${position.x}px,100vw - 430px)`,
+        top: `clamp(0px,${position.y}px,100vh - 385px)`,
+        maxHeight:"calc(100vh - 40px)",maxWidth:"100vw",overflow:"auto",
         zIndex: 6400,
         borderRadius: "4px",
         boxShadow: "0 10px 30px rgba(0,0,0,0.22), 0 0 1px rgba(0,0,0,0.3)",

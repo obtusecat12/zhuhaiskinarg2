@@ -33,6 +33,7 @@ export type AppId = import('./maintenance').ToolID | import('./admin/model').Con
   | 'help';
 
 export interface WinWindow {
+  alwaysOnTop?: boolean;
   pid: number;
   id: string;
   appId: AppId;
@@ -100,6 +101,8 @@ export interface ContextMenuItem {
 }
 
 export interface DesktopSettings {
+  pinNewWindows?: boolean;
+  disableAds?: boolean;
   wallpaperId: string;
   wallpaperFit: 'cover' | 'contain' | 'stretch' | 'tile' | 'center';
   aeroColorId: string;

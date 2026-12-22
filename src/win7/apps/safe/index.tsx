@@ -94,7 +94,7 @@ export function GuardBall() {
   const [pos, move] = useState(() =>
     clampBall(
       Number.isFinite(prefs.x) ? prefs.x : innerWidth - 129,
-      Number.isFinite(prefs.y) ? prefs.y : innerHeight - 207,
+      Number.isFinite(prefs.y) ? prefs.y : innerHeight - (innerHeight<420?148:207),
     ),
   );
   const [visible, show] = useState(prefs.visible !== false),
@@ -156,7 +156,13 @@ export function GuardBall() {
       record((old) => [...old.slice(-39), value]);
       last = now;
     }, 1500);
-    const resize = () => move((p) => clampBall(p.x, p.y));
+    let width=innerWidth,height=innerHeight;
+    const resize = () => {
+      const dx=innerWidth-width,dy=innerHeight-height;
+      width=innerWidth;height=innerHeight;
+      move(p=>clampBall(p.x+dx,p.y+dy));
+      expand(false);
+    };
     const toggle = () => {
       show((v) => !v);
       expand(false);
@@ -278,7 +284,7 @@ export function GuardBall() {
           { label: "显示网速", checked: speeds, onClick: () => speed(!speeds) },
           {
             label: "恢复默认位置",
-            onClick: () => move(clampBall(innerWidth - 129, innerHeight - 207)),
+            onClick: () => move(clampBall(innerWidth - 129, innerHeight - (innerHeight<420?148:207))),
           },
           { label: "隐藏加速球", onClick: () => show(false) },
         ]);

@@ -97,7 +97,7 @@ export const Win7Superbar: React.FC = () => {
     windows,
     activeWindowId,
     openApp,
-    focusWindow,
+    focusWindow, toggleAlwaysOnTop,
     minimizeWindow,
     closeWindow,
     toggleShowDesktop,
@@ -211,6 +211,7 @@ export const Win7Superbar: React.FC = () => {
       return;
     }
     const matching = windows.filter(w => w.appId === slot);
+    const recent = matching.sort((a,b)=>b.zIndex-a.zIndex)[0];
     const cfg = APP_CONFIGS[slot];
     openContextMenu(e.clientX, e.clientY, [
       {
@@ -226,6 +227,10 @@ export const Win7Superbar: React.FC = () => {
       },
       ...(matching.length > 0
         ? [
+            {
+              label: "总在最前(A)", checked: !!recent.alwaysOnTop, disabled: recent.appId === "osk",
+              onClick: () => toggleAlwaysOnTop(recent.id),
+            },
             {
               label: matching.length > 1 ? `关闭所有窗口 (${matching.length})` : '关闭窗口',
               onClick: () => matching.forEach(w => closeWindow(w.id)),

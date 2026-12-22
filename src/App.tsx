@@ -1,3 +1,4 @@
+import { AdPopup } from "./win7/AdPopup";
 import { exportFile } from './win7/keepsakes';
 import React, { useState, useEffect, useMemo } from 'react';
 import { OSProvider, useOS, getWallpaperUrl } from './win7/OSContext';
@@ -45,13 +46,29 @@ const DesktopShell: React.FC = () => {
     [vfs]
   );
 
-  const cellDims =
+  const [viewport, resize] = useState(() => ({width:innerWidth,height:innerHeight-40}));
+  React.useLayoutEffect(() => {
+    const update = () => {
+      resize({width:innerWidth,height:innerHeight-40});
+      setDraggingId(null);
+      setSelectionBox(null);
+    };
+    window.addEventListener('resize',update);
+    return () => window.removeEventListener('resize',update);
+  },[]);
+  const compact=viewport.height < 405 || viewport.width < 460;
+  const cellDims = compact ? {w:69,h:65,img:33,box:34} :
     settings.iconSize === 'large'
       ? { w: 94, h: 104, img: 58, box: 60 }
       : settings.iconSize === 'small'
       ? { w: 74, h: 74, img: 32, box: 34 }
       : { w: 80, h: 90, img: 46, box: 48 };
 
+  const rows = Math.max(1, Math.floor((viewport.height-8) / cellDims.h));
+  const cols = Math.max(1, Math.floor((viewport.width-8) / cellDims.w));
+  function cell(index:number){
+    return {x:8+(Math.floor(index/rows)%cols)*cellDims.w,y:8+(index%rows)*cellDims.h};
+  }
   const {positions:iconPositions,setPositions:setIconPositions,save}=useOS()
   const restored=React.useRef(Object.keys(iconPositions).length>0)
 
@@ -76,33 +93,32 @@ const DesktopShell: React.FC = () => {
     else if (mode === 'type') ordered.sort((a, b) => a.type.localeCompare(b.type));
     else if (mode === 'date') ordered.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
 
-    const maxRows = Math.max(1, Math.floor((window.innerHeight - 64) / cellDims.h));
     const next: Record<string, { x: number; y: number }> = {};
-    ordered.forEach((n, idx) => {
-      const col = Math.floor(idx / maxRows);
-      const row = idx % maxRows;
-      next[n.id] = { x: 8 + col * cellDims.w, y: 8 + row * cellDims.h };
-    });
+    ordered.forEach((n, idx) => {next[n.id]=cell(idx)});
     setIconPositions(next);
   };
 
-  // Ensure every desktop node has a valid position
-  useEffect(() => {
+  // Preserve valid user placements. Re-home only icons outside the work area or colliding after rotation.
+  React.useLayoutEffect(() => {
     setIconPositions(prev => {
-      const next = { ...prev };
-      const maxRows = Math.max(1, Math.floor((window.innerHeight - 64) / cellDims.h));
-      let changed = false;
-      desktopNodes.forEach((n, idx) => {
-        if (!next[n.id] || settings.autoArrange) {
-          const col = Math.floor(idx / maxRows);
-          const row = idx % maxRows;
-          next[n.id] = { x: 8 + col * cellDims.w, y: 8 + row * cellDims.h };
-          changed = true;
-        }
+      const next: Record<string,{x:number,y:number}> = {};
+      const free=(pos:{x:number,y:number})=>Object.values(next).every(other=>
+          Math.abs(pos.x-other.x)>=cellDims.w-2 || Math.abs(pos.y-other.y)>=cellDims.h-2);
+      for(const n of desktopNodes){
+        const pos=prev[n.id];
+        if(!settings.autoArrange && pos && pos.x>=0 && pos.y>=0 &&
+           pos.x+cellDims.w<=viewport.width && pos.y+cellDims.h<=viewport.height && free(pos)) next[n.id]=pos;
+      }
+      desktopNodes.forEach((n,i)=>{
+        if(next[n.id])return;
+        let index=0;
+        while(index<rows*cols && !free(cell(index)))index++;
+        next[n.id]=cell(index<rows*cols?index:i);
       });
-      return changed ? next : prev;
+      return Object.keys(prev).length===desktopNodes.length && desktopNodes.every(({id})=>
+        prev[id]?.x===next[id].x && prev[id]?.y===next[id].y) ? prev : next;
     });
-  }, [desktopNodes, cellDims.w, cellDims.h, settings.autoArrange]);
+  }, [desktopNodes, viewport,cellDims.w,cellDims.h,settings.autoArrange]);
 
   // Re-layout cleanly on sort or icon size change
   useEffect(() => {
@@ -143,15 +159,15 @@ const DesktopShell: React.FC = () => {
         setIconPositions(prev => {
           const pos = prev[draggingId];
           if (!pos) return prev;
-          let col = Math.max(0, Math.round((pos.x - 8) / cellDims.w));
+          let col = Math.min(cols-1, Math.max(0, Math.round((pos.x - 8) / cellDims.w)));
           let row = Math.max(0, Math.round((pos.y - 8) / cellDims.h));
-          const maxRows = Math.max(1, Math.floor((window.innerHeight - 64) / cellDims.h));
+          const maxRows = rows;
           if (row >= maxRows) row = maxRows - 1;
           let sx = 8 + col * cellDims.w;
           let sy = 8 + row * cellDims.h;
 
           let guard = 0;
-          while (guard < 40) {
+          while (guard < rows*cols) {
             const clash = Object.keys(prev).find(
               id =>
                 id !== draggingId &&
@@ -162,7 +178,7 @@ const DesktopShell: React.FC = () => {
             row++;
             if (row >= maxRows) {
               row = 0;
-              col++;
+              col=(col+1)%cols;
             }
             sx = 8 + col * cellDims.w;
             sy = 8 + row * cellDims.h;
@@ -177,11 +193,13 @@ const DesktopShell: React.FC = () => {
 
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onUp);
     return () => {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
     };
-  }, [draggingId, dragOffset, selectionBox, iconPositions, desktopNodes, cellDims.w, cellDims.h, settings.alignToGrid]);
+  }, [draggingId, dragOffset, selectionBox, iconPositions, desktopNodes, rows,cols,cellDims.w, cellDims.h, settings.alignToGrid]);
 
   // Route desktop keys only while the desktop itself has keyboard focus.
   const desktop=React.useRef<HTMLDivElement>(null)
@@ -264,6 +282,8 @@ const DesktopShell: React.FC = () => {
           { label: '修改日期', radio: sortKey === 'date', onClick: () => setSortKey('date') },
         ],
       },
+      {label:'新窗口自动置顶',checked:!!settings.pinNewWindows,onClick:()=>updateSettings({pinNewWindows:!settings.pinNewWindows})},
+      {label:'显示弹窗广告',checked:!settings.disableAds,onClick:()=>updateSettings({disableAds:!settings.disableAds})},
       { label: '刷新(E)', dividerAfter: true, onClick: refreshDesktop },
       { label: '粘贴(P)', disabled: !clipboard, onClick: () => pasteClipboard('folder_desktop') },
       { label: '粘贴快捷方式(S)', disabled: true, dividerAfter: true },
@@ -361,7 +381,7 @@ const DesktopShell: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 overflow-hidden select-none"
+      className="win7-desktop fixed inset-0 select-none"
       ref={desktop} tabIndex={-1} onKeyDown={desktopKeys} style={{...bgStyle,outline:"none"}}
       onPointerDown={handleDesktopPointerDown}
       onContextMenu={handleDesktopContextMenu}
@@ -387,7 +407,7 @@ const DesktopShell: React.FC = () => {
       {settings.showDesktopIcons && (
         <div
           key={desktopRefreshTick}
-          className={`fixed top-0 left-0 right-0 bottom-[40px] z-[10] ${desktopRefreshTick > 0 ? 'win7-refresh-flash' : ''}`}
+          className={`win7-icon-plane fixed top-0 left-0 right-0 bottom-[40px] z-[10] ${desktopRefreshTick > 0 ? 'win7-refresh-flash' : ''}`}
         >
           {desktopNodes.map(node => {
             const pos = iconPositions[node.id] || { x: 10, y: 10 };
@@ -472,7 +492,7 @@ const DesktopShell: React.FC = () => {
                     className="win7-desktop-icon-label pointer-events-none"
                     style={{
                       display: '-webkit-box',
-                      WebkitLineClamp: 2,
+                      WebkitLineClamp: compact ? 1 : 2,
                       WebkitBoxOrient: 'vertical',
                       overflow: 'hidden',
                     }}
@@ -512,6 +532,7 @@ const DesktopShell: React.FC = () => {
         onChatStateChange={isOpen => setIsQQChatOpen(isOpen)}
       />}
 
+      <AdPopup />
       {/* Windows 7 Tray Balloon Toast Notification */}
       {activeToast && (activeToast.icon==="/guard/guard.png" ?
         <div key={activeToast.id} role="status" className="g-notice">

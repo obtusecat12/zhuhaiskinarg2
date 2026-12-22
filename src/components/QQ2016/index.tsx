@@ -61,8 +61,10 @@ export default function QQ2016Controller({
     }
   }, []);
 
+  const {focusQQ,activeWindowId,settings,notify}=useOS();
   useEffect(() => {
     (window as any).openQQApplet = () => {
+      focusQQ();
       if (window.QQ_LOGGED_IN) {
         // Logged in before: directly open Main Panel
         setShowMain(true);
@@ -81,6 +83,7 @@ export default function QQ2016Controller({
     };
 
     (window as any).toggleQQMainPanel = () => {
+      focusQQ();
       if (window.QQ_LOGGED_IN) {
         setShowMain((prev) => !prev);
       }
@@ -90,7 +93,7 @@ export default function QQ2016Controller({
       delete (window as any).openQQApplet;
       delete (window as any).toggleQQMainPanel;
     };
-  }, [showLogin, showMain]);
+  }, [focusQQ]);
 
   const handleLoginSuccess = () => {
     window.QQ_LOGGED_IN = true;
@@ -100,14 +103,6 @@ export default function QQ2016Controller({
 
     win7Sound.play("notify");
   };
-  const { settings, notify, activeWindowId } = useOS();
-  // QQ is an independent panel. Get out of the way when a system app comes forward.
-  useEffect(() => {
-    if (activeWindowId && window.QQ_LOGGED_IN) {
-      setShowMain(false);
-      if (showChat) hide(true);
-    }
-  }, [activeWindowId]);
   const [typing, setTyping] = useState<Record<string, boolean>>({});
   const [minimized, minimize] = useState(false);
   const [historyOpen, history] = useState(false);
@@ -143,6 +138,8 @@ export default function QQ2016Controller({
   }, [contacts]);
   useEffect(() => {
     const toggle = () => {
+      focusQQ();
+      if (activeWindowId && (showChat||showMain)) return;
       if (showChat) {
         hide(true);
       } else if (minimized && activeContactId)
@@ -151,7 +148,7 @@ export default function QQ2016Controller({
     };
     window.addEventListener("qq:task", toggle);
     return () => window.removeEventListener("qq:task", toggle);
-  }, [showChat, minimized, activeContactId]);
+  }, [showChat, minimized, activeContactId, activeWindowId, showMain, focusQQ]);
   function hide(toTray: boolean) {
     minimize(toTray);
     setShowChat(false);
@@ -244,7 +241,7 @@ export default function QQ2016Controller({
   };
 
   return (
-    <>
+    <div onPointerDownCapture={focusQQ} style={{position:"absolute",inset:"0 0 40px",zIndex:activeWindowId?140:6600}} className="qq-layer">
       {/* 1. Login Panel (Independent) */}
       {showLogin && (
         <QQLogin
@@ -305,7 +302,7 @@ export default function QQ2016Controller({
           onSendMessage={handleProfileSendMessage}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -383,8 +380,9 @@ function ProfileCard({
       style={{
         width: "340px",
         height: "430px",
-        left: `${position.x}px`,
-        top: `${position.y}px`,
+        left: `clamp(0px,${position.x}px,100vw - 340px)`,
+        top: `clamp(0px,${position.y}px,100vh - 470px)`,
+        maxHeight:"calc(100vh - 40px)",maxWidth:"100vw",overflow:"auto",
         zIndex: 6660,
         borderRadius: "5px",
         borderColor: "rgba(0, 145, 227, 0.4)",

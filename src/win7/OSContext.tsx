@@ -1,3 +1,4 @@
+import {fitWindow} from "./workArea";
 import { adminApps, newSystem, available, appendEvent, entry, type SystemData, type LogEntry } from './admin/model'
 import {useBoot,useAutoSave,type Snapshot,type Positions} from './admin/save'
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
@@ -404,6 +405,8 @@ interface OSContextValue {
   activeWindowId: string | null;
   openApp: (appId: AppId, payload?: Record<string, any>) => string;
   openVfsNode: (node: VfsNode) => void;
+  toggleAlwaysOnTop: (id: string) => void;
+  focusQQ: () => void;
   focusWindow: (id: string) => void;
   closeWindow: (id: string, force?: boolean) => void;
   minimizeWindow: (id: string) => void;
@@ -505,20 +508,10 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
   useEffect(() => {
     // Keep both the caption buttons and the restored window inside the work area.
     const resize = () => {
-      const fit = (b: Pick<WinWindow,'x'|'y'|'width'|'height'>) => {
-        const width = Math.min(b.width, innerWidth);
-        const height = Math.min(b.height, Math.max(1, innerHeight - 40));
-        return {
-          width, height,
-          x: Math.max(0, Math.min(b.x, innerWidth - width)),
-          y: Math.max(0, Math.min(b.y, innerHeight - 40 - height)),
-        };
-      };
-      setWindows(prev => prev.map(w => {
-        if (w.appId !== 'chrome' && w.appId !== 'ie') return w;
-        if (w.isMaximized && w.prevBounds) return {...w,prevBounds:fit(w.prevBounds)};
-        return {...w, ...fit(w)};
-      }));
+      setWindows(prev => prev.map(w => ({
+        ...w, ...fitWindow(w),
+        prevBounds: w.prevBounds && fitWindow(w.prevBounds),
+      })));
     };
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
@@ -632,6 +625,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     setContextMenu(null);
   }, []);
 
+  const focusQQ = useCallback(()=>setActiveWindowId(null), []);
   const focusWindow = useCallback((id: string) => {
     zCounter.current += 1;
     const nextZ = zCounter.current;
@@ -641,25 +635,33 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     setActiveWindowId(id);
   }, []);
 
+  const toggleAlwaysOnTop = useCallback((id:string) => {
+    const zIndex = ++zCounter.current;
+    setWindows(prev => prev.map(w => w.id === id
+      ? {...w, alwaysOnTop: !w.alwaysOnTop, isMinimized: false, zIndex}
+      : w));
+    setActiveWindowId(id);
+  }, []);
+
   const openApp = useCallback((appId: AppId, payload?: Record<string, any>): string => {
     const cfg = APP_CONFIGS[appId];
     if(system.maintenance.removed.includes(appId)){notify('Windows',cfg.title+' 已卸载。可在“程序和功能”中重新安装。');return ''}
     const pid = appId === 'taskmgr' ? 2680 : (nextPid.current += 4);
     const candidateId = `win_${appId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     let targetId = candidateId;
+    const nextZ = ++zCounter.current;
 
     setWindows(prev => {
       if (cfg.singleton) {
         const existing = prev.find(w => w.appId === appId);
         if (existing) {
-          zCounter.current += 1;
           targetId = existing.id;
           return prev.map(w =>
             w.id === existing.id
               ? {
                   ...w,
                   isMinimized: false,
-                  zIndex: zCounter.current,
+                  zIndex: nextZ,
                   payload: payload ? { ...w.payload, ...payload } : w.payload,
                 }
               : w
@@ -667,7 +669,6 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         }
       }
 
-      zCounter.current += 1;
       const offset = (cascadeOffset.current % 7) * 26;
       cascadeOffset.current += 1;
 
@@ -702,6 +703,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
       const newWin: WinWindow = {
         id: candidateId,
         pid,
+        alwaysOnTop: !!settings.pinNewWindows,
         appId,
         title,
         icon,
@@ -711,7 +713,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         height: h,
         minWidth: cfg.minWidth,
         minHeight: cfg.minHeight,
-        zIndex: zCounter.current,
+        zIndex: nextZ,
         isMinimized: false,
         isMaximized: false,
         resizable: cfg.resizable !== false,
@@ -726,7 +728,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     queueMicrotask(() => setActiveWindowId(targetId));
     win7Sound.play('navStart');
     return targetId;
-  }, [system.maintenance.removed,notify]);
+  }, [system.maintenance.removed,notify,settings.pinNewWindows]);
 
   const openVfsNode = useCallback(
     (node: VfsNode) => {
@@ -777,7 +779,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         if (cur !== id) return cur;
         const visible = next.filter(w => !w.isMinimized);
         if (visible.length === 0) return null;
-        visible.sort((a, b) => b.zIndex - a.zIndex);
+        visible.sort((a, b) => Number(!!b.alwaysOnTop) - Number(!!a.alwaysOnTop) || b.zIndex - a.zIndex);
         return visible[0].id;
       });
       return next;
@@ -792,7 +794,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         if (cur !== id) return cur;
         const visible = next.filter(w => !w.isMinimized);
         if (visible.length === 0) return null;
-        visible.sort((a, b) => b.zIndex - a.zIndex);
+        visible.sort((a, b) => Number(!!b.alwaysOnTop) - Number(!!a.alwaysOnTop) || b.zIndex - a.zIndex);
         return visible[0].id;
       });
       return next;
@@ -806,7 +808,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         if (w.isMaximized) {
           win7Sound.play('restore');
           const b = w.prevBounds || { x: 100, y: 60, width: 820, height: 540 };
-          return { ...w, isMaximized: false, ...b };
+          return { ...w, isMaximized: false, ...fitWindow(b) };
         }
         return {
           ...w,
@@ -823,7 +825,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
 
   const updateWindowBounds = useCallback(
     (id: string, bounds: Partial<Pick<WinWindow, 'x' | 'y' | 'width' | 'height'>>) => {
-      setWindows(prev => prev.map(w => (w.id === id ? { ...w, ...bounds, isMaximized: false } : w)));
+      setWindows(prev => prev.map(w => (w.id === id ? { ...w, ...fitWindow({...w, ...bounds}), isMaximized: false } : w)));
     },
     []
   );
@@ -881,10 +883,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         return {
           ...w,
           isMaximized: false,
-          x,
-          y,
-          width: Math.min(w.width, window.innerWidth - 180),
-          height: Math.min(w.height, window.innerHeight - 140),
+          ...fitWindow({x, y, width: Math.min(w.width, innerWidth - 48), height: Math.min(w.height, innerHeight - 80)}),
           zIndex: zCounter.current,
         };
       });
@@ -896,7 +895,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
       const visible = prev.filter(w => !w.isMinimized);
       if (visible.length === 0) return prev;
       const vh = window.innerHeight - 40;
-      const eachH = Math.max(180, Math.floor(vh / visible.length));
+      const eachH = Math.max(1, Math.floor(vh / visible.length));
       let idx = 0;
       return prev.map(w => {
         if (w.isMinimized) return w;
@@ -913,7 +912,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
       if (visible.length === 0) return prev;
       const vw = window.innerWidth;
       const vh = window.innerHeight - 40;
-      const eachW = Math.max(260, Math.floor(vw / visible.length));
+      const eachW = Math.max(1, Math.floor(vw / visible.length));
       let idx = 0;
       return prev.map(w => {
         if (w.isMinimized) return w;
@@ -1111,6 +1110,10 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         e.preventDefault();
         openApp('run');
       }
+      if (e.ctrlKey && e.altKey && e.code === 'KeyT' && activeWindowId && !e.repeat) {
+        e.preventDefault();
+        toggleAlwaysOnTop(activeWindowId);
+      }
       if(e.altKey&&e.key==="F4"&&activeWindowId){
         e.preventDefault();closeWindow(activeWindowId);
       }
@@ -1125,7 +1128,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openApp, powerMode, activeWindowId, closeWindow]);
+  }, [openApp, powerMode, activeWindowId, closeWindow, toggleAlwaysOnTop]);
 
   // Keep recycle bin icon in sync (empty vs full)
   const recycleHasItems = vfs.some(n => n.parentId === 'root_recycle');
@@ -1143,7 +1146,9 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         activeWindowId,
         openApp,
         openVfsNode,
+        focusQQ,
         focusWindow,
+        toggleAlwaysOnTop,
         closeWindow,
         minimizeWindow,
         toggleMaximizeWindow,

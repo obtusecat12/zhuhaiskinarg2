@@ -2,6 +2,23 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ContextMenuItem } from './types';
 import { useOS } from './OSContext';
 
+// The outer menu may scroll on a short landscape screen. Place flyouts in
+// viewport coordinates so they can still open in either direction.
+function alignSubmenu(e: React.SyntheticEvent<HTMLLIElement>) {
+  const row=e.currentTarget;
+  const menu=row.querySelector<HTMLElement>(':scope > ul');
+  if (!menu) return;
+  const anchor=row.getBoundingClientRect();
+  menu.style.setProperty('position','fixed','important');
+  menu.style.setProperty('right','auto','important');
+  menu.style.setProperty('bottom','auto','important');
+  const width=menu.offsetWidth||166;
+  const x=anchor.right+width<innerWidth ? anchor.right-2 : anchor.left-width+2;
+  const y=Math.min(anchor.top-2,innerHeight-44-menu.offsetHeight);
+  menu.style.setProperty('left',Math.max(2,x)+'px','important');
+  menu.style.setProperty('top',Math.max(2,y)+'px','important');
+}
+
 const MenuList: React.FC<{ items: ContextMenuItem[]; onClose: () => void; isSub?: boolean }> = ({
   items,
   onClose,
@@ -19,6 +36,8 @@ const MenuList: React.FC<{ items: ContextMenuItem[]; onClose: () => void; isSub?
                 role="menuitem"
                 tabIndex={0}
                 aria-haspopup="true"
+                onPointerEnter={alignSubmenu}
+                onFocus={alignSubmenu}
                 aria-disabled={item.disabled ? 'true' : undefined}
               >
                 {item.icon && <img src={item.icon} alt="" />}
@@ -74,7 +93,7 @@ export const Win7ContextMenu: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
 
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!contextMenu) return;
     // Measure and clamp inside viewport
     const el = ref.current;
@@ -95,9 +114,11 @@ export const Win7ContextMenu: React.FC = () => {
     };
     const onBlur = () => closeContextMenu();
     document.addEventListener('mousedown', onDown, true);
+    window.addEventListener('resize', onBlur);
     window.addEventListener('blur', onBlur);
     return () => {
       document.removeEventListener('mousedown', onDown, true);
+      window.removeEventListener('resize', onBlur);
       window.removeEventListener('blur', onBlur);
     };
   }, [contextMenu, closeContextMenu]);

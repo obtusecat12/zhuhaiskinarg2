@@ -137,11 +137,16 @@ export function Sogou() {
     return true;
   };
   useEffect(() => {
-    const resize = () =>
+    let width=innerWidth,height=innerHeight;
+    const resize = () => {
+      const dx=innerWidth-width,dy=innerHeight-height;
+      width=innerWidth;height=innerHeight;
       move((p) => ({
-        x: clamp(p.x, innerWidth - 142),
-        y: clamp(p.y, innerHeight - 72),
+        x: clamp(p.x+dx, innerWidth - 142),
+        y: clamp(p.y+dy, innerHeight - 72),
       }));
+      show("");
+    };
     const restore = () => hide(false);
     const outside = (e: Event) => {
       if (!(e.target as Element)?.closest?.(".sg16, .osk7")) {

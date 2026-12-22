@@ -2184,3 +2184,47 @@ html.win7-aero-peek .win7-managed-window:not(.win7-minimized) > * {
 .ex-list th:first-child{min-width:170px}
 .ex-list td{padding-right:10px}
 .ex-list td:first-child{max-width:240px}
+
+/* The shell must never become a focus-scroll container. App panes scroll independently. */
+html,body,#root,.win7-desktop {
+  position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;
+  overscroll-behavior:none;overflow:hidden;overflow:clip;
+}
+.win7-icon-plane,.win7-aero-titlebar,[class^="win7-resize-"] {touch-action:none}
+.win7-icon-plane {overflow:clip}
+.win7-managed-window[data-topmost=true] .win7-aero-titlebar {
+  box-shadow:inset 0 2px #eeb950;
+}
+.win7-promo {
+ position:fixed;bottom:44px;right:5px;z-index:7750;width:min(306px,94vw);
+ background:#fff;border:1px solid #aaa;box-shadow:0 2px 12px #0005;
+ color:#444;font:12px/22px "Microsoft YaHei",sans-serif;
+ animation:promo-up .4s ease-out;
+}
+@keyframes promo-up {from{opacity:.3;transform:translateY(100%)}}
+.win7-promo header,.win7-promo footer {background:linear-gradient(#fff,#f2f2f2);padding-left:9px}
+.win7-promo small {border:1px solid #ccc;color:#888;padding:0 2px;margin-left:4px}
+.win7-promo button {cursor:pointer;border:0;box-shadow:none;background:transparent;min-width:0;font:inherit;color:inherit;padding:0 7px}
+.win7-promo header button {float:right;font:19px/22px Arial}
+.win7-promo header button:hover{color:white;background:#dd382c}
+.win7-promo .promo-art {width:100%;padding:0;display:block;height:auto;color:#d02012;font-size:15px;line-height:32px}
+.win7-promo img {display:block;width:100%;height:min(128px,34vh);object-fit:contain;background:#fafafa}
+.win7-promo footer {text-align:right;color:#888}
+.win7-promo footer button:hover,.win7-promo strong:hover{text-decoration:underline}
+.qq-layer {pointer-events:none}
+.qq-layer > * {pointer-events:auto}
+.win7-start-menu {max-height:calc(100vh - 44px);max-width:100vw}
+@media(max-height:545px) {
+ .win7-start-menu .win7-start-right {overflow:auto;min-height:0;padding-top:2px}
+ .win7-start-menu .win7-start-right>div:first-child {display:none}
+ .win7-context-menu-portal ul[role="menu"] {max-height:calc(100vh - 50px);overflow-y:auto}
+ .win7-gadget-strip{right:14px;max-height:calc(100vh - 94px);gap:6px}
+ .win7-gadget-strip .win7-gadget-host {flex-shrink:0}
+ .win7-gadget-strip .win7-gadget-host:nth-child(n+3){display:none}
+}
+@media(max-height:415px) {
+ .win7-gadget-strip .win7-gadget-host:nth-child(n+2){display:none}
+}
+@media(max-height:355px) {
+ .win7-gadget-strip {display:none}
+}
