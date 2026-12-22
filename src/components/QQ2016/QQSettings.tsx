@@ -148,9 +148,10 @@ export default function QQSettings({ onClose }: QQSettingsProps) {
       style={{
         width: "680px",
         height: "480px",
-        left: `${position.x}px`,
-        top: `${position.y}px`,
-        zIndex: 6500,
+        left: `clamp(0px,${position.x}px,100vw - 680px)`,
+        top: `clamp(0px,${position.y}px,100vh - 520px)`,
+        maxHeight:"calc(100vh - 40px)",maxWidth:"100vw",overflow:"auto",
+        zIndex: 6670,
         boxShadow: "0 16px 48px rgba(0,0,0,0.3)",
         borderRadius: "5px",
       }}

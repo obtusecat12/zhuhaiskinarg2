@@ -1,4 +1,9 @@
-import { openBundledFile } from '../../keepsakes';
+import type { VfsNode } from "../../types";
+import {SaveDialog} from "../FileDialogs";
+import { Disk } from "../../cmd/files";
+import { writeFile } from "../../storage";
+import { exportFile } from "../../keepsakes";
+import { openBundledFile } from "../../keepsakes";
 import { writeParagraphs } from "./word";
 import React, { useState, useRef, useEffect } from "react";
 import { Win7Window } from "../../Win7Window";
@@ -83,6 +88,15 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
   const word = mode === 0,
     et = mode === 1,
     ppt = mode === 2;
+  const { vfs, commitFiles } = useOS();
+  const latest = useRef(vfs);
+  latest.current = vfs;
+  const [bound, bind] = useState<string>(),
+    [folder, dest] = useState<string>(
+      win.payload?.folderId || "folder_documents",
+    ),
+    [draft, setDraft] = useState("");
+  const saving = useRef(false);
   const { openApp, closeWindow, setWindowTitle, notify } = useOS();
   const [filename, name] = useState(firstNames[mode]),
     [tab, choose] = useState("开始"),
@@ -178,10 +192,11 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
     status(s);
     notify(programs[mode], s, icons[mode]);
   };
-  async function load(file: File) {
+  async function load(file: File, fileId?: string) {
     try {
       const next = await read(file, mode);
       change(next);
+      bind(fileId);
       slide(0);
       setId("A1");
       style({});
@@ -201,21 +216,80 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
     }
   }
   useEffect(() => {
-    if (win.payload?.resource) return openBundledFile(win.payload.resource, win.payload.fileName, file => load(file), () => speak('无法载入文档。'));
-  }, [win.payload?.resource]);
-  const download = async () => {
+    const data = win.payload;
+    if (data?.bytes) {
+      load(new File([data.bytes], data.fileName), data.fileId);
+      return;
+    }
+    if (data?.resource)
+      return openBundledFile(
+        data.resource,
+        data.fileName,
+        (file) => load(file, data.fileId),
+        () => speak("无法载入文档。"),
+      );
+  }, [win.payload]);
+  const [overwrite, askOverwrite] = useState<VfsNode | undefined>();
+  const finishSave = () => {
+    askOverwrite(undefined);
     popup("");
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body)
+        (editor.current ?? root.current)?.focus({ preventScroll: true });
+    });
+  };
+  const showSave = () => {
+    setDraft(filename);
+    popup("另存为");
+  };
+  const download = async (as = false, local = false, accepted?: VfsNode) => {
+    if (saving.current) return;
+    const origin = vfs.find((n) => n.id === bound);
+    if (!as && (!origin || origin.deletedAt)) return showSave();
+    const folderId = as ? folder : origin.parentId;
+    const stem = (as ? draft : origin.name)
+      .trim()
+      .replace(/\.(docx|pptx|xlsx)$/i, "");
+    const full = stem + "." + extensions[mode];
+    if (!stem) return speak("请填写文件名。");
+    const old = new Disk(vfs, folderId).child(folderId, full);
+    if (!local && old && old.id !== bound) {
+      if (!as || old.type !== "document") return speak("未替换同名文件。");
+      if (accepted !== old) return askOverwrite(old);
+    }
+    askOverwrite(undefined);
+    saving.current = true;
     try {
-      await save(
+      const data = await save(
         { ...book, text: editor.current?.innerText || "" },
         mode,
-        filename,
         word ? writeParagraphs(editor.current) : undefined,
       );
+      const d = new Disk(latest.current, folderId);
+      if (local) {
+        exportFile({
+          ...vfs[0],
+          mediaUrl: undefined,
+          name: full,
+          bytes: new Uint8Array(data),
+        });
+        return;
+      }
+      if (old && old !== d.byId(old.id))
+        throw Error("目标已改变，请重新保存。");
+      const file = writeFile(d, folderId, full, data, old?.id);
+      commitFiles(d.nodes);
+      bind(file.id);
+      dest(folderId);
+      name(stem);
       mark(false);
-      status("已导出 " + filename + "." + extensions[mode] + "（基础内容）");
-    } catch {
-      speak("保存失败，请检查文件内容。");
+      if (as) finishSave();
+      else popup("");
+      status("已保存 " + full);
+    } catch (e) {
+      speak(String(e));
+    } finally {
+      saving.current = false;
     }
   };
   const format = (cmd: string, value?: string) => {
@@ -338,7 +412,7 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
         choose("设计");
         return;
       case 29:
-        return popup("另存为");
+        return showSave();
     }
   }
   function tool(n: number, big = false, caption = "", disabled = false) {
@@ -651,9 +725,9 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
       e.preventDefault();
       play();
     }
-    if (e.ctrlKey && ["s", "o", "f"].includes(e.key)) {
+    if (e.ctrlKey && ["s", "o", "f"].includes(e.key.toLowerCase())) {
       e.preventDefault();
-      act({ s: 2, o: 1, f: 25 }[e.key]);
+      act({ s: e.shiftKey ? 29 : 2, o: 1, f: 25 }[e.key.toLowerCase()]);
     }
   };
   function doFind(all = false) {
@@ -755,6 +829,7 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
         className={"o-main o" + mode}
         style={theme}
         ref={root}
+        tabIndex={-1}
         onKeyDown={navigate}
         onPointerDown={() => {
           if (menu === "文件") popup("");
@@ -1040,19 +1115,15 @@ export const Office: React.FC<{ win: WinWindow }> = ({ win }) => {
             ))}
           </div>
         )}
-        {menu && menu !== "文件" && menu !== "编号" && (
+        {menu==="另存为" && <SaveDialog id={folder} change={dest} close={finishSave}
+          overwrite={overwrite?.name}
+          decision={yes=>yes ? download(true,false,overwrite) : askOverwrite(undefined)}
+          draft={draft} setDraft={setDraft} mode={mode} submit={local=>download(true,local)}/>}
+        {menu && menu !== "另存为" && menu !== "文件" && menu !== "编号" && (
           <div className="o-shade">
             <div className="o-box win7">
               <strong>{menu}</strong>
-              {menu === "另存为" ? (
-                <>
-                  <input
-                    value={filename}
-                    onChange={(e) => name(e.target.value)}
-                  />
-                  .{extensions[mode]} <button onClick={download}>保存</button>
-                </>
-              ) : menu === "筛选" ? (
+              {menu === "筛选" ? (
                 <>
                   <label>
                     第 {column} 列包含

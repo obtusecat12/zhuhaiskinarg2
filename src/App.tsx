@@ -1,3 +1,4 @@
+import { AdPopup } from "./win7/AdPopup";
 import { exportFile } from './win7/keepsakes';
 import React, { useState, useEffect, useMemo } from 'react';
 import { OSProvider, useOS, getWallpaperUrl } from './win7/OSContext';
@@ -36,7 +37,7 @@ const DesktopShell: React.FC = () => {
     dismissToast,
     pinnedApps,
     togglePinApp,
-    setIsQQLoggedIn,
+    system,setIsQQLoggedIn,
     setIsQQChatOpen,
   } = useOS();
 
@@ -45,13 +46,29 @@ const DesktopShell: React.FC = () => {
     [vfs]
   );
 
-  const cellDims =
+  const [viewport, resize] = useState(() => ({width:innerWidth,height:innerHeight-40}));
+  React.useLayoutEffect(() => {
+    const update = () => {
+      resize({width:innerWidth,height:innerHeight-40});
+      setDraggingId(null);
+      setSelectionBox(null);
+    };
+    window.addEventListener('resize',update);
+    return () => window.removeEventListener('resize',update);
+  },[]);
+  const compact=viewport.height < 405 || viewport.width < 460;
+  const cellDims = compact ? {w:69,h:65,img:33,box:34} :
     settings.iconSize === 'large'
       ? { w: 94, h: 104, img: 58, box: 60 }
       : settings.iconSize === 'small'
       ? { w: 74, h: 74, img: 32, box: 34 }
       : { w: 80, h: 90, img: 46, box: 48 };
 
+  const rows = Math.max(1, Math.floor((viewport.height-8) / cellDims.h));
+  const cols = Math.max(1, Math.floor((viewport.width-8) / cellDims.w));
+  function cell(index:number){
+    return {x:8+(Math.floor(index/rows)%cols)*cellDims.w,y:8+(index%rows)*cellDims.h};
+  }
   const {positions:iconPositions,setPositions:setIconPositions,save}=useOS()
   const restored=React.useRef(Object.keys(iconPositions).length>0)
 
@@ -76,33 +93,32 @@ const DesktopShell: React.FC = () => {
     else if (mode === 'type') ordered.sort((a, b) => a.type.localeCompare(b.type));
     else if (mode === 'date') ordered.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
 
-    const maxRows = Math.max(1, Math.floor((window.innerHeight - 64) / cellDims.h));
     const next: Record<string, { x: number; y: number }> = {};
-    ordered.forEach((n, idx) => {
-      const col = Math.floor(idx / maxRows);
-      const row = idx % maxRows;
-      next[n.id] = { x: 8 + col * cellDims.w, y: 8 + row * cellDims.h };
-    });
+    ordered.forEach((n, idx) => {next[n.id]=cell(idx)});
     setIconPositions(next);
   };
 
-  // Ensure every desktop node has a valid position
-  useEffect(() => {
+  // Preserve valid user placements. Re-home only icons outside the work area or colliding after rotation.
+  React.useLayoutEffect(() => {
     setIconPositions(prev => {
-      const next = { ...prev };
-      const maxRows = Math.max(1, Math.floor((window.innerHeight - 64) / cellDims.h));
-      let changed = false;
-      desktopNodes.forEach((n, idx) => {
-        if (!next[n.id] || settings.autoArrange) {
-          const col = Math.floor(idx / maxRows);
-          const row = idx % maxRows;
-          next[n.id] = { x: 8 + col * cellDims.w, y: 8 + row * cellDims.h };
-          changed = true;
-        }
+      const next: Record<string,{x:number,y:number}> = {};
+      const free=(pos:{x:number,y:number})=>Object.values(next).every(other=>
+          Math.abs(pos.x-other.x)>=cellDims.w-2 || Math.abs(pos.y-other.y)>=cellDims.h-2);
+      for(const n of desktopNodes){
+        const pos=prev[n.id];
+        if(!settings.autoArrange && pos && pos.x>=0 && pos.y>=0 &&
+           pos.x+cellDims.w<=viewport.width && pos.y+cellDims.h<=viewport.height && free(pos)) next[n.id]=pos;
+      }
+      desktopNodes.forEach((n,i)=>{
+        if(next[n.id])return;
+        let index=0;
+        while(index<rows*cols && !free(cell(index)))index++;
+        next[n.id]=cell(index<rows*cols?index:i);
       });
-      return changed ? next : prev;
+      return Object.keys(prev).length===desktopNodes.length && desktopNodes.every(({id})=>
+        prev[id]?.x===next[id].x && prev[id]?.y===next[id].y) ? prev : next;
     });
-  }, [desktopNodes, cellDims.w, cellDims.h, settings.autoArrange]);
+  }, [desktopNodes, viewport,cellDims.w,cellDims.h,settings.autoArrange]);
 
   // Re-layout cleanly on sort or icon size change
   useEffect(() => {
@@ -143,15 +159,15 @@ const DesktopShell: React.FC = () => {
         setIconPositions(prev => {
           const pos = prev[draggingId];
           if (!pos) return prev;
-          let col = Math.max(0, Math.round((pos.x - 8) / cellDims.w));
+          let col = Math.min(cols-1, Math.max(0, Math.round((pos.x - 8) / cellDims.w)));
           let row = Math.max(0, Math.round((pos.y - 8) / cellDims.h));
-          const maxRows = Math.max(1, Math.floor((window.innerHeight - 64) / cellDims.h));
+          const maxRows = rows;
           if (row >= maxRows) row = maxRows - 1;
           let sx = 8 + col * cellDims.w;
           let sy = 8 + row * cellDims.h;
 
           let guard = 0;
-          while (guard < 40) {
+          while (guard < rows*cols) {
             const clash = Object.keys(prev).find(
               id =>
                 id !== draggingId &&
@@ -162,7 +178,7 @@ const DesktopShell: React.FC = () => {
             row++;
             if (row >= maxRows) {
               row = 0;
-              col++;
+              col=(col+1)%cols;
             }
             sx = 8 + col * cellDims.w;
             sy = 8 + row * cellDims.h;
@@ -177,36 +193,48 @@ const DesktopShell: React.FC = () => {
 
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onUp);
     return () => {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
     };
-  }, [draggingId, dragOffset, selectionBox, iconPositions, desktopNodes, cellDims.w, cellDims.h, settings.alignToGrid]);
+  }, [draggingId, dragOffset, selectionBox, iconPositions, desktopNodes, rows,cols,cellDims.w, cellDims.h, settings.alignToGrid]);
 
-  // F2 rename & Delete key for selected desktop icons
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
-      if (e.key === 'F2' && selectedIds.length === 1) {
-        const node = desktopNodes.find(n => n.id === selectedIds[0]);
-        if (node && !node.readonly) {
-          setRenamingId(node.id);
-          setRenameText(node.name);
-        }
-      } else if (e.key === 'Delete' && selectedIds.length > 0) {
-        selectedIds.forEach(id => deleteNode(id));
-        setSelectedIds([]);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selectedIds, desktopNodes, deleteNode]);
+  // Route desktop keys only while the desktop itself has keyboard focus.
+  const desktop=React.useRef<HTMLDivElement>(null)
+  const makeDesktopItem=(folder:boolean)=>{
+    const n=folder?createFolder("folder_desktop"):createTextFile("folder_desktop")
+    setSelectedIds([n.id]);setRenamingId(n.id);setRenameText(n.name)
+  }
+  const desktopKeys=(e:React.KeyboardEvent)=>{
+    if(e.target!==desktop.current)return
+    const key=e.key.toLowerCase()
+    const list=desktopNodes.filter(n=>selectedIds.includes(n.id))
+    const node=list[0]
+    if(key==="f2"&&node&&list.length===1&&!node.readonly){
+      setRenamingId(node.id);setRenameText(node.name)
+    }else if(key==="delete"){
+      list.forEach(n=>{if(!n.readonly)deleteNode(n.id)})
+      setSelectedIds([])
+    }else if(e.ctrlKey&&key==="a")setSelectedIds(desktopNodes.map(n=>n.id))
+    else if(e.ctrlKey&&["x","c"].includes(key))setClipboard({mode:key==="x"?"cut":"copy",nodeIds:list.filter(n=>!n.readonly).map(n=>n.id)})
+    else if(e.ctrlKey&&key==="v")pasteClipboard("folder_desktop")
+    else if(e.ctrlKey&&e.shiftKey&&key==="n")makeDesktopItem(true)
+    else if(key==="escape")setSelectedIds([])
+    else if(key==="f5")refreshDesktop()
+    else if(key==="enter"&&node){
+      if(e.altKey)openApp("properties",{nodeId:node.id,nodeName:node.name})
+      else openVfsNode(node)
+    }else return
+    e.preventDefault()
+  }
 
   const handleDesktopPointerDown = (e: React.PointerEvent) => {
     const target = e.target as Element;
     if (
       target.closest('.win7-desktop-icon') ||
-      target.closest('.window') ||
+      target.closest('[id^=qq-],.window,.win7-aero-window,.fd-cover,.g-ball,.g-notice,.win7-tb-preview') ||
       target.closest('.win7-superbar') ||
       target.closest('.win7-gadget-wrap') ||
       target.closest('[role="menu"]')
@@ -214,6 +242,7 @@ const DesktopShell: React.FC = () => {
       return;
     }
     if (e.button !== 0) return;
+    desktop.current?.focus({preventScroll:true});
     setSelectedIds([]);
     setRenamingId(null);
     closeContextMenu();
@@ -224,7 +253,7 @@ const DesktopShell: React.FC = () => {
     const target = e.target as Element;
     if (
       target.closest('.win7-desktop-icon') ||
-      target.closest('.window') ||
+      target.closest('[id^=qq-],.window,.win7-aero-window,.fd-cover,.g-ball,.g-notice,.win7-tb-preview') ||
       target.closest('.win7-superbar') ||
       target.closest('.win7-gadget-wrap')
     ) {
@@ -253,6 +282,8 @@ const DesktopShell: React.FC = () => {
           { label: '修改日期', radio: sortKey === 'date', onClick: () => setSortKey('date') },
         ],
       },
+      {label:'新窗口自动置顶',checked:!!settings.pinNewWindows,onClick:()=>updateSettings({pinNewWindows:!settings.pinNewWindows})},
+      {label:'显示弹窗广告',checked:!settings.disableAds,onClick:()=>updateSettings({disableAds:!settings.disableAds})},
       { label: '刷新(E)', dividerAfter: true, onClick: refreshDesktop },
       { label: '粘贴(P)', disabled: !clipboard, onClick: () => pasteClipboard('folder_desktop') },
       { label: '粘贴快捷方式(S)', disabled: true, dividerAfter: true },
@@ -260,8 +291,8 @@ const DesktopShell: React.FC = () => {
         label: '新建(W)',
         dividerAfter: true,
         submenu: [
-          { label: '文件夹(F)', icon: WIN7_ICONS.folder, onClick: () => createFolder('folder_desktop') },
-          { label: '文本文档(T)', icon: WIN7_ICONS.notepadDoc, onClick: () => createTextFile('folder_desktop') },
+          { label: '文件夹(F)', icon: WIN7_ICONS.folder, onClick: () => makeDesktopItem(true) },
+          { label: '文本文档(T)', icon: WIN7_ICONS.notepadDoc, onClick: () => makeDesktopItem(false) },
         ],
       },
       { label: '屏幕分辨率(C)', icon: WIN7_ICONS.display, onClick: () => openApp('display') },
@@ -286,7 +317,7 @@ const DesktopShell: React.FC = () => {
       { label: '打开(O)', bold: true, onClick: () => openVfsNode(node) },
       ...(isComputer ? [{label:'管理(G)',icon:WIN7_ICONS.securityUac,onClick:()=>openApp('compmgmt')}] : []),
       ...(node.type === 'image' ? [{ label: '编辑(E)', onClick: () => openApp('paint', { imageUrl: node.mediaUrl, fileName: node.name }) }] : []),
-      ...(node.mediaUrl || node.type === 'text' ? [{ label: '另存到本机…', onClick: () => exportFile(node), dividerAfter: true }] : []),
+      ...(node.bytes || node.mediaUrl || node.type === 'text' ? [{ label: '另存到本机…', onClick: () => exportFile(node), dividerAfter: true }] : []),
       ...(isRecycle
         ? [
             {
@@ -350,8 +381,8 @@ const DesktopShell: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 overflow-hidden select-none"
-      style={bgStyle}
+      className="win7-desktop fixed inset-0 select-none"
+      ref={desktop} tabIndex={-1} onKeyDown={desktopKeys} style={{...bgStyle,outline:"none"}}
       onPointerDown={handleDesktopPointerDown}
       onContextMenu={handleDesktopContextMenu}
     >
@@ -376,7 +407,7 @@ const DesktopShell: React.FC = () => {
       {settings.showDesktopIcons && (
         <div
           key={desktopRefreshTick}
-          className={`fixed top-0 left-0 right-0 bottom-[40px] z-[10] ${desktopRefreshTick > 0 ? 'win7-refresh-flash' : ''}`}
+          className={`win7-icon-plane fixed top-0 left-0 right-0 bottom-[40px] z-[10] ${desktopRefreshTick > 0 ? 'win7-refresh-flash' : ''}`}
         >
           {desktopNodes.map(node => {
             const pos = iconPositions[node.id] || { x: 10, y: 10 };
@@ -390,18 +421,20 @@ const DesktopShell: React.FC = () => {
                   left: pos.x,
                   top: pos.y,
                   width: cellDims.w,
+                  opacity:clipboard?.mode==="cut"&&clipboard.nodeIds.includes(node.id) ? .55 : 1,
                   zIndex: draggingId === node.id ? 60 : 1,
                 }}
                 onPointerDown={e => {
                   if (e.button !== 0 || isRen) return;
                   e.stopPropagation();
+                  desktop.current?.focus({preventScroll:true})
+                  if(e.ctrlKey){setSelectedIds(prev=>prev.includes(node.id)?prev.filter(x=>x!==node.id):[...prev,node.id]);return}
                   setSelectedIds([node.id]);
                   setDraggingId(node.id);
                   setDragOffset({ x: e.clientX - pos.x, y: e.clientY - pos.y });
                 }}
                 onClick={e => {
                   e.stopPropagation();
-                  setSelectedIds([node.id]);
                   closeContextMenu();
                 }}
                 onDoubleClick={e => {
@@ -459,7 +492,7 @@ const DesktopShell: React.FC = () => {
                     className="win7-desktop-icon-label pointer-events-none"
                     style={{
                       display: '-webkit-box',
-                      WebkitLineClamp: 2,
+                      WebkitLineClamp: compact ? 1 : 2,
                       WebkitBoxOrient: 'vertical',
                       overflow: 'hidden',
                     }}
@@ -494,16 +527,22 @@ const DesktopShell: React.FC = () => {
       <Win7AppHost />
 
       {/* QQ 2016 Suite */}
-      <QQ2016Controller
+      {!system.maintenance.removed.includes('qq')&&<QQ2016Controller
         onLoggedStateChange={loggedIn => setIsQQLoggedIn(loggedIn)}
         onChatStateChange={isOpen => setIsQQChatOpen(isOpen)}
-      />
+      />}
 
+      <AdPopup />
       {/* Windows 7 Tray Balloon Toast Notification */}
-      {activeToast && (
+      {activeToast && (activeToast.icon==="/guard/guard.png" ?
+        <div key={activeToast.id} role="status" className="g-notice">
+          <header><img src="/guard/tray.png" alt=""/>360安全卫士<button aria-label="关闭提示" onClick={dismissToast}>×</button></header>
+          <div><img src="/guard/guard.png" alt=""/><article><b>{activeToast.title.split(" · ").pop()}</b><p>{activeToast.message}</p></article></div>
+          <footer><button onClick={()=>{dismissToast();openApp('guard')}}>打开安全卫士</button></footer>
+        </div> :
         <div
           role="tooltip"
-          className="is-top is-right fixed bottom-[54px] right-[18px] z-[9500] max-w-[300px] cursor-pointer shadow-lg"
+          className="desktop-notice is-top is-right fixed bottom-[54px] right-[18px] z-[9500] max-w-[300px] cursor-pointer shadow-lg"
           onClick={dismissToast}
         >
           <div className="flex items-start gap-2.5">
@@ -519,7 +558,7 @@ const DesktopShell: React.FC = () => {
       )}
 
       {/* Windows 7 Superbar Taskbar + Start Menu + Tray Flyouts */}
-      <Sogou />
+      {!system.maintenance.removed.includes('sogou')&&<Sogou />}
       <Win7Superbar />
 
       {/* Global Windows 7 7.css Right-Click Context Menu Portal */}

@@ -228,9 +228,9 @@ export const INITIAL_VFS: VfsNode[] = [
     readonly: true,
   },
   {
-    id: 'desk_school',
+    id: 'desk_misc',
     parentId: 'folder_desktop',
-    name: '学业',
+    name: '杂七杂八',
     type: 'folder',
     icon: WIN7_ICONS.folderStudy,
     sizeBytes: 0,
@@ -251,13 +251,13 @@ export const INITIAL_VFS: VfsNode[] = [
   {
     id: 'desk_video',
     parentId: 'folder_desktop',
-    name: '阜阳回忆2014.MP4',
+    name: 'MOV_20140819.MP4',
     type: 'video',
     icon: WIN7_ICONS.fileVideo,
     sizeBytes: 48291042,
     modifiedAt: '2014/08/19 21:06',
     targetApp: 'wmp',
-    targetPayload: { trackId: 'fuyang2014' },
+    targetPayload: { trackId: 'camera2014' },
   },
   {
     id: 'desk_chrome',
@@ -352,34 +352,35 @@ export const INITIAL_VFS: VfsNode[] = [
     targetApp: 'mail',
   },
 
-  // Standard clean files inside 桌面\学业
+  // Standard clean files inside 桌面\杂七杂八
   {
-    id: 'study_schedule',
-    parentId: 'desk_school',
-    name: '2016秋季课程表.txt',
+    id: 'list_print',
+    parentId: 'desk_misc',
+    name: '冲印尺寸.txt',
     type: 'text',
     icon: WIN7_ICONS.notepadDoc,
     sizeBytes: 620,
     modifiedAt: '2016/09/05 10:15',
-    content: `2016-2017 学年第一学期课程表
-周一：1-2节 高等数学 | 5-6节 大学英语
-周二：3-4节 数据结构与算法 | 7-8节 体育
-周三：1-2节 操作系统原理 | 5-6节 线性代数
-周四：3-4节 计算机网络 | 晚自习
-周五：1-2节 上机实验`,
+    content: `冲印尺寸备忘
+5寸  8.9 × 12.7
+6寸  10.2 × 15.2
+7寸  12.7 × 17.8
+
+不要自动裁切，留白边。`,
   },
   {
-    id: 'study_notes',
-    parentId: 'desk_school',
-    name: '期末复习提纲.txt',
+    id: 'notes_misc',
+    parentId: 'desk_misc',
+    name: '电脑小技巧.txt',
     type: 'text',
     icon: WIN7_ICONS.notepadDoc,
     sizeBytes: 480,
     modifiedAt: '2016/12/10 20:30',
-    content: `2016年秋季学期期末复习重点
-1. 操作系统：进程调度、死锁检测、虚拟内存分页置换算法
-2. 计算机网络：TCP 三次握手与四次挥手、子网划分
-3. 线性代数：特征值与特征向量、正交矩阵`,
+    content: `Win+D 回到桌面
+Win+E 打开计算机
+Ctrl+Shift+Esc 任务管理器
+
+拖文件时按住 Ctrl 可以复制。`,
   },
 
   // Standard clean files inside 文档
@@ -391,7 +392,7 @@ export const INITIAL_VFS: VfsNode[] = [
     icon: WIN7_ICONS.notepadDoc,
     sizeBytes: 128,
     modifiedAt: '2016/11/18 14:20',
-    content: 'Windows 7 记事本文档示例。\n可以在此输入并保存文本内容。',
+    content: '打印店  早上九点开门\n记得带 U 盘和读卡器',
   },
 
   // Standard Windows 7 Sample Pictures
@@ -466,13 +467,13 @@ export const INITIAL_VFS: VfsNode[] = [
   {
     id: 'vid_1',
     parentId: 'folder_videos',
-    name: '阜阳回忆2014.MP4',
+    name: 'MOV_20140819.MP4',
     type: 'video',
     icon: WIN7_ICONS.fileVideo,
     sizeBytes: 48291042,
     modifiedAt: '2014/08/19 21:06',
     targetApp: 'wmp',
-    targetPayload: { trackId: 'fuyang2014' },
+    targetPayload: { trackId: 'camera2014' },
   },
 
   // Downloads

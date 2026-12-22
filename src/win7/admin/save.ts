@@ -10,7 +10,7 @@ export interface Snapshot {
   pinnedApps: (AppId | "qq")[];
   positions: Positions;
 }
-const name = "zhuhaiskinarg2-win7-v1";
+const name = "desktop-standalone-2016-v1";
 let database: Promise<IDBDatabase> | undefined;
 function connect() {
   return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
@@ -100,6 +100,11 @@ export function useAutoSave(data: Snapshot, failed: boolean) {
     setResetting(true);
     try {
       await writeSnapshot();
+      try {
+        for (const key of Object.keys(sessionStorage)) if(key.startsWith("desktop2016.qq.draft."))sessionStorage.removeItem(key);
+        for (const key of Object.keys(localStorage))
+          if (/^desktop2016\.(qq\.|web\.|ball\.|notepad$)/.test(key)) localStorage.removeItem(key);
+      } catch {}
       window.location.reload();
     } catch {
       setError(true);

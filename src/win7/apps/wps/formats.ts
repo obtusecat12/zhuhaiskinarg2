@@ -198,7 +198,6 @@ async function putSlides(z: JSZip, slides: Slide[]) {
 export async function save(
   book: Book,
   mode: number,
-  filename: string,
   richText?: string,
 ) {
   const extension = extensions[mode];
@@ -235,12 +234,5 @@ export async function save(
         ),
     );
   } else await putSlides(z, book.slides);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    await z.generateAsync({ type: "blob", compression: "DEFLATE" }),
-  );
-  a.download =
-    filename.replace(/\.(docx|pptx|xlsx|txt)$/i, "") + "." + extension;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  return z.generateAsync({type:"uint8array",compression:"DEFLATE"})
 }

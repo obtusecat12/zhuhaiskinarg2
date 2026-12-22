@@ -1,3 +1,4 @@
+import {AeroPreview} from "./AeroPreview";
 import React, { useState, useEffect, useRef } from 'react';
 import { APP_CONFIGS, useOS } from './OSContext';
 import { WIN7_ICONS } from './assets';
@@ -96,13 +97,14 @@ export const Win7Superbar: React.FC = () => {
     windows,
     activeWindowId,
     openApp,
-    focusWindow,
+    focusWindow, toggleAlwaysOnTop,
     minimizeWindow,
     closeWindow,
     toggleShowDesktop,
     cascadeWindows,
     stackWindows,
     sideBySideWindows,
+    system,
     pinnedApps,
     togglePinApp,
     settings,
@@ -156,7 +158,7 @@ export const Win7Superbar: React.FC = () => {
 
   const openAppIds = Array.from(new Set(windows.map(w => w.appId)));
   const taskbarSlots: (AppId | 'qq')[] = [
-    ...pinnedApps,
+    ...pinnedApps.filter(id=>!system.maintenance.removed.includes(id)),
     ...openAppIds.filter(id => !pinnedApps.includes(id)),
   ];
 
@@ -164,7 +166,7 @@ export const Win7Superbar: React.FC = () => {
     setPopup(null);
     if (slot === 'qq') {
       if (isQQLoggedIn && (window as any).toggleQQMainPanel) {
-        (window as any).toggleQQMainPanel();
+        window.dispatchEvent(new Event("qq:task"));
       } else if ((window as any).openQQApplet) {
         (window as any).openQQApplet();
       }
@@ -179,7 +181,7 @@ export const Win7Superbar: React.FC = () => {
       }
       return;
     }
-    const topWin = matching[matching.length - 1];
+    const topWin = matching.reduce((a,b)=>a.zIndex>b.zIndex?a:b);
     if (activeWindowId === topWin.id && !topWin.isMinimized) {
       minimizeWindow(topWin.id);
     } else {
@@ -209,6 +211,7 @@ export const Win7Superbar: React.FC = () => {
       return;
     }
     const matching = windows.filter(w => w.appId === slot);
+    const recent = matching.sort((a,b)=>b.zIndex-a.zIndex)[0];
     const cfg = APP_CONFIGS[slot];
     openContextMenu(e.clientX, e.clientY, [
       {
@@ -224,6 +227,10 @@ export const Win7Superbar: React.FC = () => {
       },
       ...(matching.length > 0
         ? [
+            {
+              label: "总在最前(A)", checked: !!recent.alwaysOnTop, disabled: recent.appId === "osk",
+              onClick: () => toggleAlwaysOnTop(recent.id),
+            },
             {
               label: matching.length > 1 ? `关闭所有窗口 (${matching.length})` : '关闭窗口',
               onClick: () => matching.forEach(w => closeWindow(w.id)),
@@ -325,8 +332,10 @@ export const Win7Superbar: React.FC = () => {
 
             return (
               <div
-                key={slot}
-                onClick={() => handleSlotClick(slot)}
+                key={slot} data-slot={slot}
+                onMouseMove={e=>e.currentTarget.style.setProperty('--glow-x',e.clientX-e.currentTarget.getBoundingClientRect().left+'px')}
+                onAuxClick={e=>{if(e.button===1&&!isQQ)openApp(slot)}}
+                onClick={e=>{if(e.shiftKey&&!isQQ)openApp(slot);else handleSlotClick(slot);setHoverPreview(null)}}
                 onContextMenu={e => handleSlotContextMenu(e, slot)}
                 onMouseEnter={e => {
                   if (previewCloseTimer.current) window.clearTimeout(previewCloseTimer.current);
@@ -381,7 +390,7 @@ export const Win7Superbar: React.FC = () => {
             </svg>
           </div>
 
-          <button className="win7-tray-btn w-[22px]" title="360安全卫士" onClick={() => openApp('guard')}
+          {!system.maintenance.removed.includes("guard")&&<button className="win7-tray-btn w-[22px]" title="360安全卫士" onClick={() => openApp('guard')}
             onContextMenu={e => {
               e.preventDefault();
               e.stopPropagation();
@@ -392,13 +401,13 @@ export const Win7Superbar: React.FC = () => {
               ]);
             }}>
             <img src="/guard/tray.png" width="16" height="16" alt="" />
-          </button>
+          </button>}
 
           {/* QQ Tray Icon when logged in */}
-          {isQQLoggedIn && (
+          {!system.maintenance.removed.includes("qq")&&isQQLoggedIn && (
             <div
               className="win7-tray-btn w-[22px] cursor-pointer"
-              title="腾讯QQ 2016 - 在线 (482910542)"
+              title="腾讯QQ 2016 - 在线 (10****36)"
               onClick={() => {
                 if ((window as any).toggleQQMainPanel) (window as any).toggleQQMainPanel();
               }}
@@ -504,7 +513,7 @@ export const Win7Superbar: React.FC = () => {
       </div>
 
       {/* Aero Peek Taskbar Hover Thumbnail Preview */}
-      {hoverPreview && !popup && (
+      {hoverPreview && !popup && windows.some(w=>w.appId===hoverPreview.appKey) && (
         <div
           className="win7-tb-preview"
           style={{ left: hoverPreview.left }}
@@ -513,7 +522,7 @@ export const Win7Superbar: React.FC = () => {
           }}
           onMouseLeave={() => setHoverPreview(null)}
         >
-          {hoverPreview.wins.map(w => (
+          {windows.filter(w=>w.appId===hoverPreview.appKey).map(w => (
             <div
               key={w.id}
               className="win7-tb-preview-card cursor-pointer"
@@ -542,12 +551,7 @@ export const Win7Superbar: React.FC = () => {
                   ×
                 </button>
               </div>
-              <div className="h-[96px] rounded-[2px] bg-white/95 border border-black/40 shadow-inner flex flex-col items-center justify-center gap-1.5 overflow-hidden p-2">
-                <img src={w.icon} alt="" className="w-10 h-10 object-contain opacity-90" />
-                <span className="text-[10.5px] text-gray-600 truncate max-w-full">
-                  {w.isMinimized ? '已最小化 · 点击还原' : '正在运行 · 点击切换'}
-                </span>
-              </div>
+              <AeroPreview win={w}/>
             </div>
           ))}
         </div>
@@ -561,7 +565,7 @@ export const Win7Superbar: React.FC = () => {
         <div className="win7-tray-flyout right-[185px] w-[162px]">
           <div className="win7-tray-flyout-inner">
             <div className="grid grid-cols-3 gap-1.5 p-2.5">
-              <div
+              {!system.maintenance.removed.includes("qq")&&<div
                 className="flex flex-col items-center p-1.5 rounded hover:bg-[#e1f0fc] border border-transparent hover:border-[#b5d4f1] cursor-pointer"
                 title="打开腾讯QQ"
                 onClick={() => {
@@ -570,7 +574,7 @@ export const Win7Superbar: React.FC = () => {
                 }}
               >
                 <img src={WIN7_ICONS.qq} alt="QQ" className="w-5 h-5 object-contain" />
-              </div>
+              </div>}
               <div
                 className="flex flex-col items-center p-1.5 rounded hover:bg-[#e1f0fc] border border-transparent hover:border-[#b5d4f1] cursor-pointer"
                 title="Windows 安全中心"
@@ -611,7 +615,7 @@ export const Win7Superbar: React.FC = () => {
       {popup === 'ime' && (
         <div className="win7-tray-flyout right-[158px] w-[198px]">
           <div className="win7-tray-flyout-inner p-1.5 flex flex-col gap-0.5">
-            <div
+            {!system.maintenance.removed.includes('sogou')&&<div
               className={`px-2.5 py-1.5 rounded cursor-pointer flex items-center gap-2 ${
                 settings.imeMode === 'CH' ? 'bg-[#dcebfc] border border-[#7da2ce]' : 'hover:bg-[#eef6fe] border border-transparent'
               }`}
@@ -623,7 +627,7 @@ export const Win7Superbar: React.FC = () => {
             >
               <span className="font-bold text-[#1c5998] w-5">CH</span>
               <span>中文(简体) - 搜狗拼音</span>
-            </div>
+            </div>}
             <div
               className={`px-2.5 py-1.5 rounded cursor-pointer flex items-center gap-2 ${
                 settings.imeMode === 'EN' ? 'bg-[#dcebfc] border border-[#7da2ce]' : 'hover:bg-[#eef6fe] border border-transparent'

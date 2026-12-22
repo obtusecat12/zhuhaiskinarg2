@@ -1,4 +1,4 @@
-export type AppId = import('./admin/model').ConsoleID
+export type AppId = import('./maintenance').ToolID | import('./admin/model').ConsoleID
   | 'winrar'
   | 'chrome'
   | 'ie'
@@ -33,6 +33,7 @@ export type AppId = import('./admin/model').ConsoleID
   | 'help';
 
 export interface WinWindow {
+  alwaysOnTop?: boolean;
   pid: number;
   id: string;
   appId: AppId;
@@ -56,7 +57,7 @@ export interface WinWindow {
   payload?: Record<string, any>;
 }
 
-export type VfsNodeType = 'folder' | 'text' | 'image' | 'video' | 'audio' | 'shortcut' | 'system' | 'drive' | 'exe' | 'document' | 'archive';
+export type VfsNodeType = 'folder' | 'text' | 'image' | 'video' | 'audio' | 'shortcut' | 'system' | 'drive' | 'exe' | 'document' | 'archive' | 'binary';
 
 export interface VfsNode {
   id: string;
@@ -68,6 +69,7 @@ export interface VfsNode {
   sizeBytes: number;
   modifiedAt: string;
   content?: string;
+  bytes?: Uint8Array<ArrayBuffer>;
   mediaUrl?: string;
   targetApp?: AppId | 'qq';
   targetPayload?: Record<string, any>;
@@ -99,6 +101,8 @@ export interface ContextMenuItem {
 }
 
 export interface DesktopSettings {
+  pinNewWindows?: boolean;
+  disableAds?: boolean;
   wallpaperId: string;
   wallpaperFit: 'cover' | 'contain' | 'stretch' | 'tile' | 'center';
   aeroColorId: string;

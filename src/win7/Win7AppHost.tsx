@@ -10,6 +10,7 @@ import { ExplorerApp } from './apps/ExplorerApp';
 import { NotepadApp } from './apps/NotepadApp';
 import { CalculatorApp } from './apps/CalculatorApp';
 import { CmdApp } from './apps/CmdApp';
+import {Maintenance,Keyboard} from './apps/Maintenance'
 import { Guard, GuardBall } from './apps/safe';
 import { PaintApp } from './apps/PaintApp';
 import { MediaPlayerApp } from './apps/MediaPlayerApp';
@@ -42,11 +43,11 @@ import { WIN7_ICONS } from './assets';
 import { Search } from 'lucide-react';
 
 export const Win7AppHost: React.FC = () => {
-  const { windows, openApp } = useOS();
+  const { windows, openApp, system } = useOS();
 
   return (
     <>
-      <GuardBall />
+      {!system.maintenance.removed.includes('guard')&&<GuardBall />}
       {windows.map(win => {
         if (win.appId === 'chrome') {
           return <ChromeWindowApp key={win.id} win={win} />;
@@ -74,6 +75,8 @@ export const Win7AppHost: React.FC = () => {
 
         let content: React.ReactNode = null;
         switch (win.appId) {
+          case 'osk': content=<Keyboard/>; break;
+          case 'update':case 'firewall':case 'programs':return <Maintenance key={win.id} win={win} view={win.payload?.view} app={win.appId}/>;
           case 'notepad': content = <NotepadApp win={win} />; break;
           case 'winrar': content = <WinRAR win={win} />; break;
           case 'devmgmt': case 'eventvwr': case 'regedit': case 'diskmgmt': case 'services': case 'compmgmt':

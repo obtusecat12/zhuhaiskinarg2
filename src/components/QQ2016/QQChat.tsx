@@ -1,449 +1,674 @@
-import React, { useState, useRef, useEffect } from "react";
-import {
-  Search,
-  Phone,
-  Video,
-  Monitor,
-} from "lucide-react";
-import { Contact, USER_INFO } from "./types";
+import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { Contact, Message, USER_INFO } from "./types";
+import { faces, faceURL, preview } from "./conversations";
 import { useOS } from "../../win7/OSContext";
-import { WIN7_ICONS } from "../../win7/assets";
-
-interface QQChatProps {
+import { getNodePath } from "../../win7/vfs";
+import "./chat.css";
+interface Props {
+  onLaunch: () => void;
   contacts: Contact[];
   activeContactId: string | null;
-  onContactSelect: (contactId: string) => void;
-  onSendMessage: (contactId: string, text: string) => void;
+  onContactSelect: (id: string) => void;
+  onSendMessage: (id: string, text: string, info?: Partial<Message>) => boolean;
   onClose: () => void;
   onMinimize: () => void;
   isOpen: boolean;
   onOpenProfile: (contact: any) => void;
+  typing: Record<string, boolean>;
+  historyOpen: boolean;
 }
-
+const asset = (s: string) => "/win7/qq/" + s + ".png";
+const draftKey = (id: string) => "desktop2016.qq.draft." + id;
+function draft(id: string) {
+  try {
+    return sessionStorage.getItem(draftKey(id)) || "";
+  } catch {
+    return "";
+  }
+}
 export default function QQChat({
+  onLaunch,
   contacts,
   activeContactId,
   onContactSelect,
   onSendMessage,
   onClose,
   onMinimize,
-  isOpen,
   onOpenProfile,
-}: QQChatProps) {
-  const { openApp, openContextMenu, notify } = useOS();
-  const [sessionSearch, setSessionSearch] = useState("");
-  const [inputText, setInputText] = useState("");
-  const [isNudging, setIsNudging] = useState(false);
-  const [showEmoticonGrid, setShowEmoticonGrid] = useState(false);
-
-  const msgEndRef = useRef<HTMLDivElement>(null);
-
-  const [position, setPosition] = useState({
-    x: Math.max(80, window.innerWidth / 2 - 300),
-    y: Math.max(40, window.innerHeight / 2 - 280),
-  });
-  const isDragging = useRef(false);
-  const dragStart = useRef({ x: 0, y: 0 });
-  const posStart = useRef({ x: 0, y: 0 });
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest(".qq-no-drag")) return;
-    isDragging.current = true;
-    dragStart.current = { x: e.clientX, y: e.clientY };
-    posStart.current = { ...position };
-    e.currentTarget.setPointerCapture(e.pointerId);
+  typing,
+  historyOpen,
+}: Props) {
+  const { vfs, openVfsNode, openApp, openContextMenu, notify } = useOS();
+  const c = contacts.find((a) => a.id === activeContactId) || contacts[0];
+  const [text, write] = useState(() => draft(c.id)),
+    [filter, query] = useState(""),
+    [tab, setTab] = useState(0),
+    [search, find] = useState("");
+  const [popup, show] = useState(""),
+    [history, toggle] = useState(historyOpen),
+    [zoom, view] = useState(""),
+    [max, enlarge] = useState(false);
+  const [size, font] = useState(14),
+    [color, ink] = useState("#242424"),
+    [ctrl, control] = useState(false),
+    [shake, nudge] = useState(false);
+  const [pos, move] = useState(() => ({
+    x: Math.max(10, (innerWidth - 1072) / 2),
+    y: Math.max(10, (innerHeight - 612) / 2),
+  }));
+  const drag = useRef<number[] | null>(null),
+    body = useRef<HTMLDivElement>(null),
+    area = useRef<HTMLTextAreaElement>(null);
+  const bottom = () => {
+    const el = body.current;
+    if (el) el.scrollTop = el.scrollHeight;
   };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging.current) return;
-    setPosition({
-      x: posStart.current.x + (e.clientX - dragStart.current.x),
-      y: posStart.current.y + (e.clientY - dragStart.current.y),
+  useEffect(() => {
+    const clamp = () =>
+      move((p) => ({
+        x: Math.max(0, Math.min(innerWidth - 792, p.x)),
+        y: Math.max(0, Math.min(innerHeight - 606, p.y)),
+      }));
+    window.addEventListener("resize", clamp);
+    return () => window.removeEventListener("resize", clamp);
+  }, []);
+  useLayoutEffect(() => {
+    bottom();
+  }, [c.messages, history, max]);
+  useLayoutEffect(() => {
+    write(draft(c.id));
+    show("");
+    find("");
+    area.current?.focus();
+  }, [c.id]);
+  useEffect(() => toggle(historyOpen), [historyOpen]);
+  function update(value: string) {
+    write(value);
+    try {
+      sessionStorage.setItem(draftKey(c.id), value);
+    } catch {}
+  }
+  function send(value = text, info: Partial<Message> = {}) {
+    if (!value.trim()) return;
+    if (onSendMessage(c.id, value, { size, color, ...info })) {
+      if (!info.nudge && !info.fileId) update("");
+      show("");
+      area.current?.focus();
+    }
+  }
+  const insert = (s: string) => {
+    const t = area.current,
+      a = t.selectionStart;
+    update(text.slice(0, a) + s + text.slice(t.selectionEnd));
+    show("");
+    requestAnimationFrame(() => {
+      t.focus();
+      t.setSelectionRange(a + s.length, a + s.length);
     });
   };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging.current) return;
-    isDragging.current = false;
-    e.currentTarget.releasePointerCapture(e.pointerId);
-  };
-
-  const activeContact =
-    contacts.find((c) => c.id === activeContactId) || contacts[0];
-
-  useEffect(() => {
-    if (msgEndRef.current) {
-      msgEndRef.current.scrollIntoView({ behavior: "auto" });
-    }
-  }, [activeContact?.messages, isOpen]);
-
-  if (!isOpen || !activeContact) return null;
-
-  const handleSend = () => {
-    if (!inputText.trim()) return;
-    onSendMessage(activeContact.id, inputText);
-    setInputText("");
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
-
-  const handleNudge = () => {
-    if (isNudging) return;
-    setIsNudging(true);
-    onSendMessage(activeContact.id, "📢 向对方发送了一个窗口抖动！");
-    setTimeout(() => setIsNudging(false), 500);
-  };
-
-  const filteredSessions = contacts.filter(
-    (c) =>
-      c.name.toLowerCase().includes(sessionSearch.toLowerCase()) ||
-      c.signature.toLowerCase().includes(sessionSearch.toLowerCase()),
+  function launch(url: string) {
+    onLaunch();
+    openApp("chrome", { initialUrl: url });
+  }
+  const rich = (s: string) =>
+    s
+      .split(/(https?:\/\/[^\s\u3000-\u9fff]+|\[[^\]\n]{1,4}\])/g)
+      .map((part, i) =>
+        /^https?:/.test(part) ? (
+          <a key={i} onClick={() => launch(part)}>
+            {part}
+          </a>
+        ) : part[0] === "[" && Object.hasOwn(faces, part.slice(1, -1)) ? (
+          <img
+            key={i}
+            className="q-emo"
+            alt={part}
+            src={faceURL(part.slice(1, -1))}
+          />
+        ) : (
+          part
+        ),
+      );
+  const files = vfs.filter(
+    (n) =>
+      ["text", "document", "archive", "image"].includes(n.type) &&
+      !getNodePath(vfs, n.id).some((p) => p.id === "root_recycle") &&
+      !n.deletedAt,
   );
-
-  const emoticons = Array.from({ length: 16 }, (_, i) => ({
-    url: `https://qzonestyle.gtimg.cn/qzone/em/e${100 + i}.gif`,
-    id: `e${100 + i}`,
-  }));
-
+  function fileOpen(m: Message) {
+    const node = files.find((n) => n.id === m.fileId);
+    if (node) {
+      onLaunch();
+      openVfsNode(node);
+    } else notify("QQ", "文件已移动或删除。");
+  }
+  const contact = (name: string) => contacts.find((p) => p.name === name);
+  const picture = (name: string, i: number) =>
+    contact(name)?.avatar || "/edition/" + ((i % 9) + 1) + ".jpg";
+  const group = c.members;
+  const list = contacts.filter(
+    (a) =>
+      (tab === 1 ? !a.members : !a.members || a.updated || a.id === c.id) &&
+      (a.name + preview(a.messages.at(-1)))
+        .toLowerCase()
+        .includes(filter.toLowerCase()),
+  );
+  const status = {
+    online: "我在线上",
+    away: "离开",
+    busy: "忙碌",
+    offline: "离线，请留言",
+    qme: "Q我吧",
+    invisible: "隐身",
+  };
+  const tools: [string, string, () => void][] = [
+    ["font", "字体选择", () => panel("font")],
+    ["face", "选择表情", () => panel("face")],
+    ["magic", "常用语", () => panel("quick")],
+    [
+      "nudge",
+      "窗口抖动",
+      () => {
+        if (!shake) {
+          nudge(true);
+          send("您发送了一个窗口抖动。", { nudge: true });
+          setTimeout(() => nudge(false), 450);
+        }
+      },
+    ],
+    ["file", "发送图片或文件", () => panel("file")],
+    [
+      "cut",
+      "截图",
+      () => {
+        onLaunch();
+        openApp("snipping");
+      },
+    ],
+  ];
+  const panel = (id: string) => show(popup === id ? "" : id);
   return (
     <div
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      className={`absolute flex flex-col overflow-hidden select-none ${isNudging ? "shake-window" : ""}`}
       id="qq-chat-panel"
-      style={{
-        width: "740px",
-        height: "560px",
-        left: `${position.x}px`,
-        top: `${position.y}px`,
-        zIndex: 6300,
-        fontFamily: '"Microsoft YaHei", "Segoe UI", sans-serif',
-        borderRadius: "2px",
-        boxShadow: "0 8px 30px rgba(0,0,0,0.2), 0 0 1px rgba(0,0,0,0.4)",
-        background: "#fff",
+      className={(max ? "q-max " : "") + (shake ? "q-shake" : "")}
+      style={{ left: pos.x, top: pos.y }}
+      onPointerDown={(e) => {
+        if (!(e.target as HTMLElement).closest(".q-pop,.q-tools,.q-buttons"))
+          show("");
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Escape") {
+          if (zoom) view("");
+          else if (popup) show("");
+          else if (history) toggle(false);
+          else onClose();
+        }
       }}
     >
-      <style>{`
-        @keyframes shake {
-          0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
-          10%, 30%, 50%, 70%, 90% { transform: translate(-4px, -2px) rotate(-1deg); }
-          20%, 40%, 60%, 80% { transform: translate(4px, 2px) rotate(1deg); }
-        }
-        .shake-window {
-          animation: shake 0.4s ease-in-out !important;
-        }
-      `}</style>
-
-      {/* Header Area (Authentic 2016 PC QQ Blue Gradient + Real Sprites) */}
-      <div
-        className="w-full h-[52px] relative flex items-center justify-between px-3 text-white flex-shrink-0 cursor-move"
-        style={{ background: "linear-gradient(135deg, #1b9bf0 0%, #2ab2f8 55%, #45c7fa 100%)" }}
+      <header
+        onDoubleClick={(e) => {
+          if (!(e.target as HTMLElement).closest("button")) enlarge(!max);
+        }}
+        onPointerDown={(e) => {
+          if (max || e.button !== 0 || (e.target as Element).closest("button"))
+            return;
+          drag.current = [e.clientX - pos.x, e.clientY - pos.y];
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (drag.current) {
+            const el = e.currentTarget.parentElement;
+            move({
+              x: Math.max(
+                0,
+                Math.min(
+                  innerWidth - el.offsetWidth,
+                  e.clientX - drag.current[0],
+                ),
+              ),
+              y: Math.max(
+                0,
+                Math.min(
+                  innerHeight - 40 - el.offsetHeight,
+                  e.clientY - drag.current[1],
+                ),
+              ),
+            });
+          }
+        }}
+        onLostPointerCapture={() => (drag.current = null)}
       >
-        <div className="flex items-center gap-2.5 z-10 pl-0.5 qq-no-drag">
-          <img
-            src={activeContact.avatar}
-            alt=""
-            className="w-[34px] h-[34px] rounded-full border-[1.5px] border-white/75 object-cover pointer-events-none shadow-sm"
-          />
-          <div className="flex flex-col">
-            <span className="font-bold text-[14px] leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.22)]">
-              {activeContact.name}
-            </span>
-            <span className="text-[11px] text-white/85 leading-tight block max-w-[240px] truncate">
-              {activeContact.signature || "没有个性签名"}
-            </span>
-          </div>
+        <button
+          className="q-profile"
+          onClick={() => (group ? toggle(!history) : onOpenProfile(c))}
+        >
+          <img src={c.avatar} />
+        </button>
+        <div>
+          <strong>{c.name}</strong>
+          <span>
+            {typing[c.id]
+              ? "对方正在输入…"
+              : group
+                ? "群聊  " + c.count
+                : status[c.status]}
+          </span>
+          <p>{c.signature}</p>
         </div>
-
-        <div className="absolute top-0 right-0 flex qq-no-drag z-10 items-start">
-          <div
-            onClick={(e) => {
-              e.stopPropagation();
-              onMinimize();
-            }}
-            className="w-[27px] h-[27px] flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
-            title="最小化"
-          >
-            <img src="/win7/qq/btn_mini_normal.png" alt="最小化" className="w-[25px] h-[26px] object-contain" draggable={false} />
-          </div>
-          <div
-            onClick={(e) => {
-              e.stopPropagation();
-              onClose();
-            }}
-            className="w-[28px] h-[27px] flex items-center justify-center hover:bg-[#e84c3d] transition-colors cursor-pointer"
-            title="关闭"
-          >
-            <img src="/win7/qq/btn_close_normal.png" alt="关闭" className="w-[25px] h-[26px] object-contain" draggable={false} />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex-1 flex min-h-0 bg-white qq-no-drag">
-        {/* Left Sessions Panel */}
-        <div className="w-[200px] bg-[#FAFAFA] border-r border-[#EBEBEB] flex flex-col flex-shrink-0 min-h-0">
-          <div className="p-[10px] pb-2">
-            <div className="w-full bg-[#EBEBEB] focus-within:bg-white border border-transparent focus-within:border-[#12B7F5] rounded-[3px] h-[26px] flex items-center px-2 transition-colors">
-              <Search size={12} className="text-[#999999] flex-shrink-0" />
-              <input
-                type="text"
-                value={sessionSearch}
-                onChange={(e) => setSessionSearch(e.target.value)}
-                placeholder="搜索"
-                className="w-full text-[12px] bg-transparent outline-none ml-1.5 p-0 m-0 !appearance-none !shadow-none !border-0 placeholder:text-[#999] text-[#333]"
-              />
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto block [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-            {filteredSessions.map((contact, index) => (
-              <div
-                key={contact.id + index}
-                onClick={() => onContactSelect(contact.id)}
-                className={`flex items-center px-3 py-2.5 cursor-pointer transition-colors relative ${
-                  activeContactId === contact.id
-                    ? "bg-[#EBEBEB]"
-                    : "hover:bg-[#F2F2F2]"
-                }`}
+        <section>
+          <button title="最小化" onClick={onMinimize}>
+            <img src={asset("btn_mini_normal")} />
+          </button>
+          <button title="最大化/还原" onClick={() => enlarge(!max)}>
+            {max ? "❐" : "□"}
+          </button>
+          <button title="关闭" onClick={onClose}>
+            <img src={asset("btn_close_normal")} />
+          </button>
+        </section>
+        <nav>
+          {[
+            ["chat_file", "发送文件"],
+            ["chat_addhuman", "发起多人聊天"],
+            ["chat_app", "应用"],
+            ["chat_tool", "消息设置"],
+          ].map(([icon, title], i) => (
+            <button
+              key={icon}
+              title={title}
+              onClick={() => panel(["file", "groups", "quick", "options"][i])}
+            >
+              <img src={asset(icon)} />
+            </button>
+          ))}
+        </nav>
+      </header>
+      <main>
+        <aside className="q-side">
+          <label>
+            <img src={asset("search_icon")} />
+            <input
+              placeholder="搜索"
+              value={filter}
+              onChange={(e) => query(e.target.value)}
+            />
+          </label>
+          <div className="q-rows">
+            {list.map((a) => (
+              <button
+                className={a.id === c.id ? "current" : ""}
+                key={a.id}
+                onClick={() => onContactSelect(a.id)}
               >
                 <img
-                  src={contact.avatar}
-                  className={`w-[36px] h-[36px] rounded-full object-cover flex-shrink-0 shadow-sm ${contact.status === "offline" ? "grayscale opacity-70" : ""}`}
-                  alt=""
+                  src={a.avatar}
+                  className={a.status === "offline" ? "offline" : ""}
                 />
-                <div className="ml-2.5 flex-1 min-w-0 pr-1">
-                  <div className="flex items-center justify-between mb-0.5">
-                    <span className="font-medium text-[13px] text-[#000] truncate">
-                      {contact.name}
-                    </span>
-                    <span className="text-[11px] text-[#999]">
-                      {contact.lastMsgTime}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <p className="text-[12px] text-[#999] truncate pt-[1px]">
-                      {contact.messages[contact.messages.length - 1]?.content ||
-                        contact.signature}
-                    </p>
-                    {contact.unreadCount &&
-                    contact.unreadCount > 0 &&
-                    activeContactId !== contact.id ? (
-                      <span className="bg-[#FF3B30] text-white text-[10px] font-bold rounded-full min-w-[16px] h-[16px] px-1 flex items-center justify-center">
-                        {contact.unreadCount}
-                      </span>
-                    ) : null}
-                  </div>
+                <div>
+                  <time>{a.lastMsgTime}</time>
+                  <strong>{a.name}</strong>
+                  {!!a.unreadCount && <b>{a.unreadCount}</b>}
+                  <p>
+                    {a.id !== c.id && draft(a.id)
+                      ? "[草稿] " + draft(a.id)
+                      : tab
+                        ? a.signature
+                        : preview(a.messages.at(-1))}
+                  </p>
                 </div>
-              </div>
+              </button>
             ))}
+            {!list.length && <p>没有找到联系人</p>}
           </div>
-
-          {/* Bottom Tabs for Chat Window */}
-          <div className="h-[36px] flex items-center border-t border-[#EBEBEB] bg-white">
-            <div className="flex-1 flex items-center justify-center cursor-pointer" title="消息">
-              <img src="/win7/qq/tab_msg_selected.png" className="w-[20px] h-[20px] object-contain" alt="消息" draggable={false} />
-            </div>
-            <div className="flex-1 flex items-center justify-center cursor-pointer hover:bg-[#f2f8fc] h-full transition-colors" title="联系人">
-              <img src="/win7/qq/tab_contacts_normal.png" className="w-[20px] h-[20px] object-contain" alt="联系人" draggable={false} />
-            </div>
-          </div>
-        </div>
-
-        {/* Right Active Chat Panel */}
-        <div className="flex-1 flex flex-col min-h-0 bg-white">
-          <div className="h-[46px] border-b border-[#EBEBEB] px-4 flex items-center justify-between bg-white flex-shrink-0">
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-[#333] text-[16px]">
-                {activeContact.name}
-              </span>
-              <span
-                className={`text-[12px] px-[4px] py-[1px] rounded ${activeContact.status === "offline" ? "text-[#999]" : "text-emerald-500"}`}
-              >
-                {activeContact.status === "offline" ? "离线" : "手机在线"}
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <div
-                onClick={() => notify("腾讯 QQ", `正在向 ${activeContact.name} 发起语音通话...`, WIN7_ICONS.qq)}
-                className="w-8 h-8 rounded hover:bg-[#F2F2F2] flex items-center justify-center text-[#666] cursor-pointer"
-                title="语音通话"
-              >
-                <Phone size={18} />
-              </div>
-              <div
-                onClick={() => notify("腾讯 QQ", "未检测到可用的视频摄像头设备。", WIN7_ICONS.qq)}
-                className="w-8 h-8 rounded hover:bg-[#F2F2F2] flex items-center justify-center text-[#666] cursor-pointer"
-                title="视频通话"
-              >
-                <Video size={18} />
-              </div>
-              <div
-                onClick={() => notify("腾讯 QQ", `已向 ${activeContact.name} 发送远程协助请求。`, WIN7_ICONS.qq)}
-                className="w-8 h-8 rounded hover:bg-[#F2F2F2] flex items-center justify-center text-[#666] cursor-pointer"
-                title="远程协助"
-              >
-                <Monitor size={18} />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 bg-[#F5F5F5] block [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-            <div className="text-center mb-6">
-              <span className="text-[11px] text-[#999]">今天 12:00</span>
-            </div>
-            {activeContact.messages.map((msg, idx) => (
-              <div
-                key={msg.id || idx}
-                className={`flex ${msg.sender === "me" ? "flex-row-reverse" : "flex-row"} mb-4 items-start`}
+          <footer>
+            {["msg", "contacts"].map((id, i) => (
+              <button
+                key={id}
+                title={i ? "联系人" : "最近会话"}
+                onClick={() => setTab(i)}
               >
                 <img
-                  onClick={() =>
-                    msg.sender === "them"
-                      ? onOpenProfile(activeContact)
-                      : undefined
-                  }
-                  src={
-                    msg.sender === "me"
-                      ? USER_INFO.avatar
-                      : activeContact.avatar
-                  }
-                  className={`w-[36px] h-[36px] rounded-full object-cover flex-shrink-0 shadow-sm ${msg.sender === "them" ? "cursor-pointer" : ""}`}
-                  alt="avatar"
+                  src={asset(
+                    "tab_" + id + (tab === i ? "_selected" : "_normal"),
+                  )}
                 />
-                <div className={`max-w-[360px] mx-[14px]`}>
-                  {msg.sender === "them" && (
-                    <div className="text-[11px] text-[#999] mb-1 leading-none">
-                      {activeContact.name} {msg.time}
+              </button>
+            ))}
+          </footer>
+        </aside>
+        <article>
+          <div className="q-body" ref={body}>
+            {c.messages.map((m, i) => {
+              const mine = m.sender === "me",
+                who = mine ? USER_INFO.name : m.author || c.name;
+              const prev = c.messages[i - 1],
+                day = (s: string) =>
+                  s.includes(" ") ? s.split(" ")[0] : "今天";
+              return (
+                <React.Fragment key={m.id}>
+                  {(!prev ||
+                    day(prev.time) !== day(m.time) ||
+                    m.sent !== prev.sent) && (
+                    <div className="q-time">
+                      {day(m.time)}　{m.time.split(" ").at(-1)}
                     </div>
                   )}
-                  <div
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      openContextMenu(e.clientX, e.clientY, [
-                        {
-                          label: "复制消息内容",
-                          onClick: () => {
-                            navigator.clipboard?.writeText(msg.content).catch(() => {});
-                            notify("腾讯 QQ", "已复制消息文本。");
-                          },
-                        },
-                        {
-                          label: "查看好友资料",
-                          onClick: () => onOpenProfile(activeContact),
-                        },
-                      ]);
-                    }}
-                    className={`p-2.5 text-[14px] leading-relaxed break-words shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-text select-text ${
-                      msg.sender === "me"
-                        ? "bg-[#12B7F5] text-white rounded-lg rounded-tr-sm"
-                        : "bg-white text-[#333] border border-[#E5E5E5] rounded-lg rounded-tl-sm"
-                    }`}
-                  >
-                    {msg.content}
-                  </div>
-                </div>
-              </div>
-            ))}
-            <div ref={msgEndRef}></div>
-          </div>
-
-          {/* Editor Toolbar — Real Extracted Tencent QQ aio_quickbar Sprites */}
-          <div className="h-[34px] border-t border-[#EBEBEB] bg-white flex items-center px-2.5 justify-between flex-shrink-0 z-10 relative text-[#666]">
-            <div className="flex items-center gap-1 h-full">
-              <div
-                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
-                title="字体选择"
-                onClick={() => notify("字体设置", "当前字体：微软雅黑 10pt", WIN7_ICONS.qq)}
-              >
-                <img src="/win7/qq/chat_font.png" className="w-[19px] h-[19px] object-contain" alt="字体" draggable={false} />
-              </div>
-              <div
-                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
-                title="选择表情"
-                onClick={() => setShowEmoticonGrid(!showEmoticonGrid)}
-              >
-                <img src="/win7/qq/chat_face.png" className="w-[19px] h-[19px] object-contain" alt="表情" draggable={false} />
-                {showEmoticonGrid && (
-                  <div className="absolute left-1 bottom-full mb-1 bg-white border border-[#E5E5E5] shadow-lg p-2 w-[180px] grid grid-cols-4 grid-rows-4 gap-1 z-50 rounded-[3px]">
-                    {emoticons.map((emo) => (
-                      <div
-                        key={emo.id}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setInputText((prev) => prev + `[${emo.id}]`);
-                          setShowEmoticonGrid(false);
+                  {m.nudge ? (
+                    <div className="q-time">{m.content}</div>
+                  ) : (
+                    <div
+                      data-message={m.id}
+                      className={"q-line" + (mine ? " mine" : "")}
+                    >
+                      <img
+                        className="q-av"
+                        src={
+                          mine
+                            ? USER_INFO.avatar
+                            : group
+                              ? picture(who, group.indexOf(who))
+                              : c.avatar
+                        }
+                        title={who}
+                        onClick={() => {
+                          const a = mine
+                            ? { ...USER_INFO, id: "me" }
+                            : contact(who);
+                          if (a) onOpenProfile(a);
                         }}
-                        className="hover:bg-[#F2F2F2] flex items-center justify-center h-8 rounded cursor-pointer"
-                      >
-                        <img
-                          src={emo.url}
-                          className="w-[24px] h-[24px]"
-                          draggable="false"
-                        />
+                      />
+                      <div>
+                        {group && !mine && <small>{who}</small>}
+                        <div
+                          className="q-bubble"
+                          title={m.time}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openContextMenu(e.clientX, e.clientY, [
+                              {
+                                label: "引用消息",
+                                onClick: () =>
+                                  insert(
+                                    "「" +
+                                      who +
+                                      "」 " +
+                                      preview(m).slice(0, 80) +
+                                      "\n",
+                                  ),
+                              },
+                              {
+                                label: "复制",
+                                onClick: () =>
+                                  navigator.clipboard
+                                    ?.writeText(preview(m))
+                                    .catch(() =>
+                                      notify("QQ", "无法访问剪贴板。"),
+                                    ),
+                              },
+                              {
+                                label: "消息记录",
+                                onClick: () => toggle(true),
+                              },
+                            ]);
+                          }}
+                          style={{ fontSize: m.size, color: m.color }}
+                        >
+                          {m.isImage ? (
+                            <img
+                              className="q-photo"
+                              src={m.content}
+                              onLoad={bottom}
+                              onClick={() => view(m.content)}
+                              alt="聊天图片"
+                            />
+                          ) : m.fileId ? (
+                            <button
+                              className="q-file"
+                              onClick={() => fileOpen(m)}
+                            >
+                              <img
+                                src={
+                                  files.find((f) => f.id === m.fileId)?.icon ||
+                                  asset("chat_file")
+                                }
+                              />
+                              {m.content}
+                              <br />
+                              打开文件
+                            </button>
+                          ) : (
+                            rich(m.content)
+                          )}
+                        </div>
                       </div>
+                    </div>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+          <div className="q-entry">
+            <div className="q-tools">
+              {tools.map(([id, title, run]) => (
+                <button key={id} title={title} onClick={run}>
+                  <img src={asset("chat_" + id)} />
+                </button>
+              ))}
+              <button
+                className="q-history"
+                onClick={() => {
+                  toggle(!history);
+                  show("");
+                }}
+              >
+                <img src={asset("chat_history")} />
+                消息记录
+              </button>
+            </div>
+            <textarea
+              ref={area}
+              aria-label="输入消息"
+              spellCheck={false}
+              maxLength={4000}
+              style={{ fontSize: size, color }}
+              value={text}
+              onChange={(e) => update(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  ctrl === e.ctrlKey
+                ) {
+                  e.preventDefault();
+                  send();
+                }
+              }}
+            />
+            <div className="q-buttons">
+              <button onClick={onClose}>关闭(C)</button>
+              <button
+                title={ctrl ? "按 Ctrl+Enter 发送" : "按 Enter 发送"}
+                onClick={() => send()}
+              >
+                发送(S)
+              </button>
+              <button title="发送快捷键" onClick={() => panel("options")}>
+                ▾
+              </button>
+            </div>
+            {popup && (
+              <section className={"q-pop " + popup}>
+                {popup === "face" ? (
+                  <>
+                    <div className="q-grid">
+                      {Object.keys(faces).map((f) => (
+                        <button
+                          key={f}
+                          title={f}
+                          onClick={() => insert("[" + f + "]")}
+                        >
+                          <img src={faceURL(f)} />
+                        </button>
+                      ))}
+                    </div>
+                    <p>经典表情</p>
+                  </>
+                ) : popup === "font" ? (
+                  <div>
+                    微软雅黑　
+                    {[12, 14, 16, 18, 22].map((n) => (
+                      <button
+                        key={n}
+                        onClick={() => font(n)}
+                        className={size === n ? "current" : ""}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                    　
+                    {[
+                      "#242424",
+                      "#0a70c3",
+                      "#cd2342",
+                      "#208241",
+                      "#9234b3",
+                    ].map((col) => (
+                      <button
+                        key={col}
+                        style={{ backgroundColor: col }}
+                        title={col}
+                        onClick={() => ink(col)}
+                      />
                     ))}
                   </div>
+                ) : popup === "file" ? (
+                  <>
+                    <p>发送图片或文件　·　我的电脑</p>
+                    {files.map((n) => (
+                      <button
+                        key={n.id}
+                        onClick={() =>
+                          send(
+                            n.type === "image" && n.mediaUrl
+                              ? n.mediaUrl
+                              : n.name,
+                            {
+                              fileId: n.id,
+                              isImage: n.type === "image" && !!n.mediaUrl,
+                            },
+                          )
+                        }
+                      >
+                        <img src={n.type === "image" ? n.mediaUrl : n.icon} />
+                        {n.name}
+                      </button>
+                    ))}
+                  </>
+                ) : popup === "groups" ? (
+                  contacts
+                    .filter((a) => a.members)
+                    .map((a) => (
+                      <button key={a.id} onClick={() => onContactSelect(a.id)}>
+                        {a.name}　{a.count}
+                      </button>
+                    ))
+                ) : popup === "quick" ? (
+                  [
+                    "在吗？",
+                    "等我一下哈",
+                    "[呲牙][呲牙]",
+                    "先下了，回头聊[再见]",
+                  ].map((t) => (
+                    <button key={t} onClick={() => insert(t)}>
+                      {rich(t)}
+                    </button>
+                  ))
+                ) : (
+                  ["Enter", "Ctrl+Enter"].map((k, i) => (
+                    <button
+                      key={k}
+                      onClick={() => {
+                        control(!!i);
+                        show("");
+                      }}
+                    >
+                      {ctrl === !!i ? "✓ " : "　"}按 {k} 发送消息
+                    </button>
+                  ))
                 )}
-              </div>
-              <div
-                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
-                title="魔法表情"
-                onClick={() => setShowEmoticonGrid(!showEmoticonGrid)}
-              >
-                <img src="/win7/qq/chat_magic.png" className="w-[18px] h-[18px] object-contain" alt="魔法表情" draggable={false} />
-              </div>
-              <div
-                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
-                title="向好友发送窗口抖动"
-                onClick={handleNudge}
-              >
-                <img src="/win7/qq/chat_nudge.png" className="w-[19px] h-[19px] object-contain" alt="窗口抖动" draggable={false} />
-              </div>
-              <div
-                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
-                title="发送图片 / 文件"
-                onClick={() => openApp("explorer", { folderId: "folder_pictures", title: "图片" })}
-              >
-                <img src="/win7/qq/chat_file.png" className="w-[19px] h-[19px] object-contain" alt="发送文件" draggable={false} />
-              </div>
-              <div
-                className="w-[26px] h-[26px] hover:bg-[#e8f4fc] rounded-[2px] flex items-center justify-center cursor-pointer transition-colors"
-                title="屏幕截图 (Ctrl+Alt+A)"
-                onClick={() => openApp("snipping")}
-              >
-                <img src="/win7/qq/chat_cut.png" className="w-[19px] h-[19px] object-contain" alt="截图" draggable={false} />
-              </div>
-            </div>
-            <div
-              onClick={() => notify("消息记录", `正在查看与 ${activeContact.name} 的本地消息记录。`, WIN7_ICONS.qq)}
-              className="flex items-center gap-1 text-[11.5px] text-[#666] hover:text-[#12B7F5] cursor-pointer px-1.5 py-0.5 rounded hover:bg-[#f2f8fc]"
-              title="消息记录"
-            >
-              <img src="/win7/qq/chat_history.png" className="w-[16px] h-[16px] object-contain" alt="" draggable={false} />
-              <span>消息记录</span>
-            </div>
+              </section>
+            )}
           </div>
-
-          <div className="h-[120px] flex flex-col bg-white">
-            <textarea
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={handleKeyDown}
-              className="flex-1 w-full px-4 pt-1 pb-2 font-sans text-[14px] text-[#333] outline-none placeholder:text-[#CCC] resize-none !appearance-none !border-0 !shadow-none bg-transparent"
+        </article>
+        {history ? (
+          <aside className="q-log">
+            <p>
+              消息记录<button onClick={() => toggle(false)}>×</button>
+            </p>
+            <input
+              placeholder="查找聊天记录"
+              value={search}
+              onChange={(e) => find(e.target.value)}
             />
-            <div className="h-[30px] flex items-center justify-end px-4 pb-3">
-              <span className="text-[12px] text-[#CCC]">按 Enter 发送</span>
+            <div>
+              {c.messages
+                .filter((m) =>
+                  preview(m).toLowerCase().includes(search.toLowerCase()),
+                )
+                .map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => {
+                      const el = body.current.querySelector<HTMLElement>(
+                        '[data-message="' + m.id + '"]',
+                      );
+                      if (el) {
+                        el.scrollIntoView({ block: "center" });
+                        el.animate(
+                          [
+                            { background: "#fff2a1" },
+                            { background: "transparent" },
+                          ],
+                          1100,
+                        );
+                      }
+                    }}
+                  >
+                    <small>
+                      {m.author ||
+                        (m.sender === "me" ? USER_INFO.name : c.name)}
+                      　{m.time}
+                    </small>
+                    {preview(m)}
+                  </button>
+                ))}
             </div>
-          </div>
+          </aside>
+        ) : (
+          group && (
+            <aside className="q-members">
+              <p>群公告</p>
+              <div>{c.signature}</div>
+              <p>群成员　{c.count}</p>
+              {group.map((name, i) => (
+                <button key={name} onClick={() => insert("@" + name + " ")}>
+                  <img src={picture(name, i)} />
+                  {name}
+                </button>
+              ))}
+            </aside>
+          )
+        )}
+      </main>
+      {zoom && (
+        <div className="q-zoom" onClick={() => view("")}>
+          <img src={zoom} />
+          <span>单击返回聊天</span>
         </div>
-      </div>
+      )}
     </div>
   );
 }

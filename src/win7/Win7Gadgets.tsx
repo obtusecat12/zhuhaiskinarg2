@@ -95,7 +95,7 @@ export const Win7Gadgets: React.FC = () => {
 
   return (
     <div
-      className="fixed top-[14px] right-[26px] z-[60] flex flex-col items-center gap-[12px] pointer-events-none"
+      className="win7-gadget-strip fixed top-[14px] right-[26px] z-[60] flex flex-col items-center gap-[12px] pointer-events-none"
       style={{ fontFamily: 'var(--w7-font-zh)' }}
     >
       {/* 1. REAL Microsoft Windows 7 Clock.gadget (130x130 official PNG layers) */}

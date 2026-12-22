@@ -1,0 +1,520 @@
+.retro-search {
+  font:
+    13px/1.6 Arial,
+    sans-serif;
+  color: #333;
+  flex: 1;
+  position: relative;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+  background: white;
+  user-select: text;
+}
+.retro-search a,
+.retro-search img {
+  cursor: pointer;
+}
+.retro-search a:hover {
+  text-decoration: underline;
+}
+.retro-search nav {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 18px 24px;
+}
+.bd nav a {
+  font-weight: bold;
+  text-decoration: underline;
+}
+.retro-more,
+.retro-search button {
+  background: #3385ff !important;
+  color: white !important;
+  border: 0 !important;
+  padding: 0 14px !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  line-height: 27px !important;
+  cursor: pointer;
+}
+.retro-search header {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 20px;
+}
+.gg.results header {
+  background: #f5f5f5;
+  border-bottom: 1px solid #ddd;
+}
+.front header {
+  flex-direction: column;
+  margin-top: clamp(12px, 6vh, 85px);
+  padding: 0;
+  gap: 6px;
+}
+.retro-search .retro-logo {
+  width: 96px;
+}
+.front .retro-logo {
+  width: 272px;
+}
+.bd.results .retro-logo {
+  margin-top: -14px;
+}
+.gg.front .retro-logo {
+  margin: 40px auto 20px;
+}
+.retro-search form {
+  display: flex;
+  width: min(640px, 90%);
+  position: relative;
+  align-items: center;
+}
+.retro-query {
+  position: relative;
+  flex: 1;
+}
+.retro-query input {
+  font: 16px Arial !important;
+  height: 38px !important;
+  width: 100%;
+  box-shadow: inset 0 1px 2px #0001 !important;
+  border: 1px solid #b8b8b8 !important;
+  outline: 0 !important;
+  padding: 5px 9px !important;
+  border-radius: 0 !important;
+  background: white !important;
+}
+.retro-query input:focus {
+  border-color: #4285f4 !important;
+}
+.retro-search form button {
+  height: 38px !important;
+  font-size: 15px !important;
+  min-width: 96px !important;
+}
+.gg.front form {
+  display: block;
+  text-align: center;
+  max-width: 585px;
+}
+.gg.front form button {
+  margin: 23px 5px !important;
+  background: #f2f2f2 !important;
+  border: 1px solid #f2f2f2 !important;
+  color: #757575 !important;
+  font: bold 13px Arial !important;
+  border-radius: 2px !important;
+}
+.gg.front form button:hover {
+  border-color: #aaa !important;
+  color: #222 !important;
+}
+.retro-tips {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  box-shadow: 0 2px 5px #0004;
+  border: 1px solid #ccc;
+  font-size: 15px;
+  text-align: left;
+  z-index: 2;
+}
+.retro-tips div {
+  padding: 3px 9px;
+  cursor: default;
+}
+.retro-tips div:hover {
+  background: #eee;
+}
+.retro-search footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  color: #777;
+  padding: 10px 24px;
+  background: #f2f2f2;
+  border-top: 1px solid #ddd;
+}
+.bd footer {
+  text-align: center;
+  background: none;
+  border: 0;
+  bottom: 18px;
+  color: #999;
+}
+.retro-tabs {
+  padding-left: 126px;
+  display: flex;
+  gap: 28px;
+  color: #666;
+  line-height: 42px;
+  border-bottom: 1px solid #eee;
+}
+.bd .retro-tabs {
+  background: #f7f7f7;
+}
+.retro-tabs .on {
+  color: #4285f4;
+  font-weight: bold;
+  border-bottom: 3px solid #4285f4;
+}
+.retro-search article {
+  margin: 10px 30px 38px 134px;
+  max-width: 565px;
+}
+.retro-search article.photo-results {
+  margin: 10px;
+  max-width: none;
+}
+.retro-search article a {
+  color: #1a0dab;
+}
+.retro-search section {
+  margin: 17px auto;
+  display: block;
+}
+.retro-search section a,
+.retro-search h2 {
+  font: 18px/24px Arial;
+  color: #1a0dab;
+}
+.bd section a {
+  color: #00c;
+  text-decoration: underline;
+  font-size: 16px;
+}
+.retro-domain {
+  color: #006621;
+  font-size: 14px;
+}
+.retro-search small {
+  color: #808080;
+  font-size: 12px;
+}
+.retro-search p {
+  margin: 15px 0;
+}
+.retro-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(173px, 1fr));
+  gap: 10px 5px;
+}
+.retro-grid img {
+  height: 126px;
+  width: 100%;
+  object-fit: cover;
+}
+.retro-grid small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.retro-view {
+  position: sticky;
+  bottom: 0;
+  background: #161616f5;
+  color: #fff;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px;
+  z-index: 5;
+}
+.retro-view img {
+  max-height: 36vh;
+  max-width: 90%;
+}
+.retro-number {
+  padding: 6px 10px;
+  border: 1px solid #eee;
+  display: inline-block;
+  margin: 3px;
+}
+.retro-search {
+  container-type: inline-size;
+}
+.retro-search.front {
+  display: flex;
+  flex-direction: column;
+}
+.retro-search.front > * {
+  flex-shrink: 0;
+}
+.front nav {
+  position: relative;
+  height: 60px;
+}
+.bd nav {
+  padding: 12px;
+}
+.bd nav .light,
+.bd nav .retro-more {
+  font-weight: normal;
+}
+.bd nav .retro-more {
+  text-decoration: none;
+  padding: 0 6px !important;
+  line-height: 24px !important;
+}
+.gg nav {
+  gap: 16px;
+}
+.gg nav .retro-more {
+  font-weight: bold;
+  border: 1px solid #4285f4 !important;
+  background: linear-gradient(#4387fd, #4683ea) !important;
+  border-radius: 2px !important;
+  text-decoration: none;
+}
+.retro-apps {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.retro-apps:before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  color: #666;
+  background: currentColor;
+  box-shadow:
+    6px 0,
+    6px 6px,
+    6px -6px,
+    0 6px,
+    0 -6px,
+    -6px 0,
+    -6px -6px,
+    -6px 6px;
+}
+.retro-products {
+  background: white;
+  padding: 9px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  position: absolute;
+  top: 50px;
+  right: 12px;
+  border: 1px solid #ccc;
+  box-shadow: 0 2px 6px #0003;
+  z-index: 3;
+}
+.retro-search.front header {
+  margin-top: clamp(4px, 4vh, 35px);
+}
+.retro-search.front footer {
+  position: static;
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+}
+.bd.front footer {
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 6px;
+  font:
+    12px/22px Arial,
+    sans-serif;
+}
+.bd.front footer b {
+  color: #666;
+  margin: 1px auto 12px;
+}
+.bd.front header {
+  gap: 22px;
+}
+.bd.front .retro-logo {
+  width: 270px;
+}
+.retro-query input {
+  padding-right: 42px !important;
+}
+.bd .retro-query input {
+  padding-right: 78px !important;
+  height: 36px !important;
+}
+.retro-voice {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  height: 24px;
+  width: auto;
+}
+.bd .retro-voice {
+  height: 20px;
+}
+.bd form button {
+  width: 100px;
+  height: 36px !important;
+}
+.gg.results form button {
+  min-width: 48px !important;
+}
+.retro-lens {
+  display: inline-block;
+  border: 2px solid white;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  position: relative;
+}
+.retro-lens:after {
+  content: "";
+  position: absolute;
+  background: white;
+  right: -7px;
+  bottom: -3px;
+  width: 8px;
+  height: 2px;
+  transform: rotate(45deg);
+}
+.retro-related {
+  position: absolute;
+  left: 722px;
+  top: 135px;
+  width: calc(100% - 742px);
+  padding-left: 20px;
+  border-left: 1px solid #eee;
+  max-width: 320px;
+}
+.retro-related > div {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.retro-related img {
+  min-width: 0;
+  width: 25%;
+  height: 66px;
+  object-fit: cover;
+}
+.retro-related strong {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 14px;
+}
+.retro-related a {
+  color: #1a0dab;
+}
+.retro-related strong:nth-of-type(2) {
+  margin-top: 24px;
+}
+.retro-related p {
+  margin: 7px 0;
+}
+.retro-related i {
+  display: inline-block;
+  text-align: center;
+  color: white;
+  background: #aaa;
+  width: 16px;
+  font: 12px/16px Arial;
+  margin-right: 8px;
+}
+.retro-related p:nth-of-type(-n + 3) i {
+  background: #f58442;
+}
+.retro-date {
+  color: #777;
+}
+.bd section em {
+  color: #c00;
+  font-style: normal;
+}
+.gg section em {
+  font-weight: bold;
+  font-style: normal;
+}
+@container (max-width:910px) {
+  .retro-related {
+    display: none;
+  }
+}
+@container (max-width:665px) {
+  .retro-search nav {
+    gap: 11px;
+  }
+  .retro-search article {
+    margin-left: 25px;
+  }
+  .retro-tabs {
+    padding-left: 25px;
+  }
+}
+.retro-tips .selected {
+  background: #eef3f9;
+}
+.retro-search.results {
+  --offset: 132px;
+}
+.retro-search.results .retro-tabs {
+  padding-left: var(--offset);
+}
+.retro-search.results article:not(.photo-results) {
+  margin-left: var(--offset);
+}
+.retro-search .retro-view a {
+  color: #acd4ff;
+}
+@container (max-width:735px) {
+  .retro-search.results .retro-tabs {
+    padding-left: 24px;
+  }
+  .retro-search.results article:not(.photo-results) {
+    margin-left: 24px;
+  }
+  .retro-search.results form {
+    min-width: 0;
+  }
+  .retro-query {
+    min-width: 0;
+  }
+}
+.chrome-bookmarks-bar {
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: none;
+}
+.chrome-bookmarks-bar .chrome-bookmark-item {
+  flex: none;
+  max-width: 155px;
+  font:
+    12px/16px Arial,
+    "Microsoft YaHei";
+  height: 22px;
+}
+.f-hao,
+.f-google,
+.f-baidu {
+  flex: none;
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+}
+.f-hao {
+  color: white;
+  border-radius: 3px;
+  text-align: center;
+  font: bold italic 15px/15px Arial;
+  background: #18ae64;
+}
+.f-google {
+  background: url(/edition/google.png) 0 0/56px auto no-repeat;
+}
+.f-baidu {
+  background: url(/edition/baidu.png) 50% 46%/48px auto no-repeat;
+}

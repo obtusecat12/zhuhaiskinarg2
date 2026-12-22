@@ -3,7 +3,10 @@ import QQLogin from "./QQLogin";
 import QQMain from "./QQMain";
 import QQChat from "./QQChat";
 import QQSettings from "./QQSettings";
-import { Contact, INITIAL_CONTACTS, USER_INFO } from "./types";
+import { win7Sound } from "../../win7/sounds";
+import { reply, chatKey, restore } from "./conversations";
+import { useOS } from "../../win7/OSContext";
+import { Contact, Message, USER_INFO, INITIAL_CONTACTS } from "./types";
 import {
   X,
   User,
@@ -35,7 +38,7 @@ export default function QQ2016Controller({
   onLoggedStateChange,
   onChatStateChange,
 }: QQ2016Props) {
-  const [contacts, setContacts] = useState<Contact[]>(INITIAL_CONTACTS);
+  const [contacts, setContacts] = useState<Contact[]>(restore);
 
   // Window open/close states
   const [showLogin, setShowLogin] = useState(false);
@@ -58,9 +61,10 @@ export default function QQ2016Controller({
     }
   }, []);
 
-  // Expose triggers on global window for desktop items (ARG requirement: automatic login / direct panel)
+  const {focusQQ,activeWindowId,settings,notify}=useOS();
   useEffect(() => {
     (window as any).openQQApplet = () => {
+      focusQQ();
       if (window.QQ_LOGGED_IN) {
         // Logged in before: directly open Main Panel
         setShowMain(true);
@@ -69,7 +73,6 @@ export default function QQ2016Controller({
         // First-time open: show Login pane
         setShowLogin(true);
         setShowMain(false);
-        // Automatically start automatic login after 400ms to preserve the puzzle's fluid immersion
         setTimeout(() => {
           const submitBtn = document.getElementById("qq-login-submit-btn");
           if (submitBtn) {
@@ -80,6 +83,7 @@ export default function QQ2016Controller({
     };
 
     (window as any).toggleQQMainPanel = () => {
+      focusQQ();
       if (window.QQ_LOGGED_IN) {
         setShowMain((prev) => !prev);
       }
@@ -89,7 +93,7 @@ export default function QQ2016Controller({
       delete (window as any).openQQApplet;
       delete (window as any).toggleQQMainPanel;
     };
-  }, [showLogin, showMain]);
+  }, [focusQQ]);
 
   const handleLoginSuccess = () => {
     window.QQ_LOGGED_IN = true;
@@ -97,151 +101,123 @@ export default function QQ2016Controller({
     setShowMain(true);
     onLoggedStateChange?.(true);
 
-    // Add default system online feedback
-    setTimeout(() => {
-      const audio = new Audio(
-        "https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg",
-      ); // Fallback trigger
-      audio.volume = 0.05;
-      audio.play().catch(() => {}); // Safely bypass gesture restriction
-    }, 100);
+    win7Sound.play("notify");
   };
-
-  const handleSendMessage = (contactId: string, text: string) => {
-    const timestamp = new Date().toLocaleTimeString("zh-CN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
-    // Append the sent message
-    setContacts((prev) =>
-      prev.map((c) => {
-        if (c.id === contactId) {
-          const updatedMsgs = [
-            ...c.messages,
-            {
-              id: `msg_${Date.now()}`,
-              sender: "me" as const,
-              content: text,
-              time: timestamp,
-            },
-          ];
-          return {
-            ...c,
-            messages: updatedMsgs,
-            unreadCount: 0,
-            lastMsgTime: timestamp,
-          };
-        }
-        return c;
-      }),
-    );
-
-    // Trigger AI custom smart reply for ARG immersion
-    triggerBotResponse(contactId, text, timestamp);
-  };
-
-  const triggerBotResponse = (
-    contactId: string,
-    userText: string,
-    defaultTime: string,
-  ) => {
-    let reply = "";
-    const lowerText = userText.toLowerCase();
-
-    if (contactId === "xiaozhang") {
-      if (
-        lowerText.includes("面") ||
-        lowerText.includes("吃") ||
-        lowerText.includes("饭") ||
-        lowerText.includes("食堂")
-      ) {
-        reply = "牛逼啊胖哥，那我这就去一食堂点餐了，到时候给你占个座，你直接过来吃板面。";
-      } else if (
-        lowerText.includes("lol") ||
-        lowerText.includes("开黑") ||
-        lowerText.includes("守望")
-      ) {
-        reply = "行啊胖哥，晚上叫上阿杰通宵，把一区钻五那个号也带上，今晚必定开车飞起！";
-      } else {
-        reply = "OKOK，那广学楼班会见，老位置听刘老师念经去。";
-      }
-    } else if (contactId === "xiaoli") {
-      if (
-        lowerText.includes("实验") ||
-        lowerText.includes("大作业") ||
-        lowerText.includes("报告") ||
-        lowerText.includes("系统") ||
-        lowerText.includes("代码")
-      ) {
-        reply = "哇塞！太感谢胖哥东洋啦，你真的是咱们班的救星！那下午两点自习室见，水果捞我一定要请。";
-      } else {
-        reply = "好哒胖哥，那到时候在图书馆四楼碰头，正好我也复习一下离散数学。";
-      }
-    } else if (contactId === "mami") {
-      if (
-        lowerText.includes("冷") ||
-        lowerText.includes("钱") ||
-        lowerText.includes("身体")
-      ) {
-        reply = "好，钱够花就好。你在北方工业大学听老师的话，别整天淘气。有时间给你爸打个电话。";
-      } else {
-        reply = "好孩子，在外面多注意安全，平时多喝水，多吃水果。";
-      }
-    } else if (contactId === "xiaojie") {
-      if (
-        lowerText.includes("lol") ||
-        lowerText.includes("开黑") ||
-        lowerText.includes("钻五") ||
-        lowerText.includes("网吧")
-      ) {
-        reply = "必须的老哥！今晚我要选劫中单了，你亮瞎他们！咱们不见不散！";
-      } else {
-        reply = "确实，听说这学期绩点不达标还要找家长，咱们打游戏得低调点了。";
-      }
-    } else if (contactId === "prof_liu") {
-      if (
-        lowerText.includes("改") ||
-        lowerText.includes("送") ||
-        lowerText.includes("办公室")
-      ) {
-        reply = "好的，李东洋同学。你慢慢改，不用着急，我也在准备下午教案。";
-      } else {
-        reply = "李东洋同学，大学期间要好好打牢专业基础，将来争取保研到更好的学校去。";
-      }
-    }
-
-    if (!reply) return;
-
-    // Send mock response after 900ms delay to feel organic
-    setTimeout(() => {
-      setContacts((prev) =>
-        prev.map((c) => {
-          if (c.id === contactId) {
-            const updatedMsgs = [
-              ...c.messages,
+  const [typing, setTyping] = useState<Record<string, boolean>>({});
+  const [minimized, minimize] = useState(false);
+  const [historyOpen, history] = useState(false);
+  const viewing = useRef<string | null>(null);
+  viewing.current = showChat ? activeContactId : null;
+  const timers = useRef<Record<string, number>>({});
+  const online = useRef(true);
+  online.current = settings.wifiConnected;
+  useEffect(
+    () => () => Object.values(timers.current).forEach(clearTimeout),
+    [],
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        chatKey,
+        JSON.stringify(
+          Object.fromEntries(
+            contacts.map((c) => [
+              c.id,
               {
-                id: `msg_${Date.now()}_bot`,
-                sender: "them" as const,
-                content: reply,
-                time: defaultTime,
+                log: c.messages.filter((m) => m.sent).slice(-180),
+                unread: c.unreadCount,
+                updated: c.updated,
               },
-            ];
-            return {
-              ...c,
-              messages: updatedMsgs,
-              unreadCount:
-                activeContactId === contactId ? 0 : (c.unreadCount || 0) + 1,
-              lastMsgTime: defaultTime,
-            };
-          }
-          return c;
-        }),
+            ]),
+          ),
+        ),
       );
-    }, 900);
-  };
-
-  const handleContactOpenChat = (contactId: string) => {
+    } catch {
+      notify("QQ", "本地空间不足，聊天记录未能保存。");
+    }
+  }, [contacts]);
+  useEffect(() => {
+    const toggle = () => {
+      focusQQ();
+      if (activeWindowId && (showChat||showMain)) return;
+      if (showChat) {
+        hide(true);
+      } else if (minimized && activeContactId)
+        handleContactOpenChat(activeContactId);
+      else setShowMain((v) => !v);
+    };
+    window.addEventListener("qq:task", toggle);
+    return () => window.removeEventListener("qq:task", toggle);
+  }, [showChat, minimized, activeContactId, activeWindowId, showMain, focusQQ]);
+  function hide(toTray: boolean) {
+    minimize(toTray);
+    setShowChat(false);
+    onChatStateChange?.(false);
+  }
+  function append(
+    id: string,
+    sender: Message["sender"],
+    content: string,
+    data: Partial<Message>,
+  ) {
+    const now = Date.now(),
+      time = new Date(now).toTimeString().slice(0, 8);
+    const m: Message = {
+      ...data,
+      id: id + now,
+      sent: true,
+      sender,
+      content,
+      time,
+    };
+    const unread = sender === "them" && viewing.current !== id;
+    setContacts((prev) =>
+      prev
+        .map((c) =>
+          c.id !== id
+            ? c
+            : {
+                ...c,
+                updated: now,
+                lastMsgTime: time.slice(0, 5),
+                unreadCount: unread ? (c.unreadCount || 0) + 1 : 0,
+                messages: [...c.messages, m],
+              },
+        )
+        .sort((a, b) => (b.updated || 0) - (a.updated || 0)),
+    );
+  }
+  function handleSendMessage(
+    id: string,
+    text: string,
+    kind: Partial<Message> = {},
+  ) {
+    if (!online.current) {
+      notify("QQ", "网络已断开，请重新连接后发送。");
+      return false;
+    }
+    const c = contacts.find((c) => c.id === id);
+    if (!c) return false;
+    append(id, "me", text, kind);
+    const response = reply(c, text, kind);
+    if (!response?.content) return true;
+    clearTimeout(timers.current[id]);
+    setTyping((old) => ({ ...old, [id]: true }));
+    timers.current[id] = window.setTimeout(
+      () => {
+        setTyping((old) => ({ ...old, [id]: false }));
+        if (!online.current) return;
+        append(id, "them", response.content!, response);
+        if (viewing.current !== id) win7Sound.play("notify");
+      },
+      (c.status === "away" ? 4200 : c.status === "busy" ? 2900 : 1250) +
+        Math.min(text.length * 65, 1000),
+    );
+    return true;
+  }
+  const handleContactOpenChat = (contactId: string, showHistory = false) => {
+    minimize(false);
+    history(showHistory);
     setActiveContactId(contactId);
     setContacts((prev) =>
       prev.map((c) => {
@@ -265,7 +241,7 @@ export default function QQ2016Controller({
   };
 
   return (
-    <>
+    <div onPointerDownCapture={focusQQ} style={{position:"absolute",inset:"0 0 40px",zIndex:activeWindowId?140:6600}} className="qq-layer">
       {/* 1. Login Panel (Independent) */}
       {showLogin && (
         <QQLogin
@@ -305,8 +281,14 @@ export default function QQ2016Controller({
             );
           }}
           onSendMessage={handleSendMessage}
-          onClose={() => { setShowChat(false); onChatStateChange?.(false); }}
-          onMinimize={() => { setShowChat(false); onChatStateChange?.(false); }}
+          typing={typing}
+          historyOpen={historyOpen}
+          onClose={() => hide(false)}
+          onMinimize={() => hide(true)}
+          onLaunch={() => {
+            setShowMain(false);
+            hide(true);
+          }}
           isOpen={showChat}
           onOpenProfile={(c) => setActiveProfileContact(c)}
         />
@@ -320,7 +302,7 @@ export default function QQ2016Controller({
           onSendMessage={handleProfileSendMessage}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -376,87 +358,18 @@ function ProfileCard({
     e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
-  // Mock biographical data per character to construct full realism
-  const getBioData = () => {
-    const isMe = contact.id === "me";
-    if (isMe) {
-      return {
-        qq: "482910542",
-        gender: "男",
-        birth: "1996年11月08日",
-        age: 20,
-        zodiac: "天蝎座",
-        loc: "北京 石景山",
-        signature: contact.signature || USER_INFO.signature,
-      };
-    }
-
-    // Map existing contacts
-    switch (contact.id) {
-      case "xiaozhang":
-        return {
-          qq: "432901928",
-          gender: "男",
-          birth: "1996年10月12日",
-          age: 20,
-          zodiac: "天秤座",
-          loc: "天津",
-          signature: contact.signature,
-        };
-      case "xiaoli":
-        return {
-          qq: "785921094",
-          gender: "女",
-          birth: "1997年09月05日",
-          age: 19,
-          zodiac: "处女座",
-          loc: "河北 石家庄",
-          signature: contact.signature,
-        };
-      case "mami":
-        return {
-          qq: "994850123",
-          gender: "女",
-          birth: "1968年05月20日",
-          age: 48,
-          zodiac: "金牛座",
-          loc: "山东 济南",
-          signature: contact.signature,
-        };
-      case "xiaojie":
-        return {
-          qq: "529104592",
-          gender: "男",
-          birth: "1996年04月01日",
-          age: 20,
-          zodiac: "白羊座",
-          loc: "北京 朝阳",
-          signature: contact.signature,
-        };
-      case "prof_liu":
-        return {
-          qq: "203912044",
-          gender: "男",
-          birth: "1964年08月15日",
-          age: 52,
-          zodiac: "狮子座",
-          loc: "北京 海淀",
-          signature: contact.signature,
-        };
-      default:
-        return {
-          qq: "482910542",
-          gender: "男",
-          birth: "1996年11月08日",
-          age: 20,
-          zodiac: "天蝎座",
-          loc: "北京 石景山",
-          signature: contact.signature,
-        };
-    }
+  const bio = {
+    qq:
+      contact.id === "me"
+        ? USER_INFO.qqNumber
+        : "****" +
+          (3102 + INITIAL_CONTACTS.findIndex((c) => c.id === contact.id) * 121),
+    birth: "保密",
+    age: "保密",
+    zodiac: "保密",
+    loc: "保密",
+    signature: contact.signature,
   };
-
-  const bio = getBioData();
 
   return (
     <div
@@ -467,9 +380,10 @@ function ProfileCard({
       style={{
         width: "340px",
         height: "430px",
-        left: `${position.x}px`,
-        top: `${position.y}px`,
-        zIndex: 6450,
+        left: `clamp(0px,${position.x}px,100vw - 340px)`,
+        top: `clamp(0px,${position.y}px,100vh - 470px)`,
+        maxHeight:"calc(100vh - 40px)",maxWidth:"100vw",overflow:"auto",
+        zIndex: 6660,
         borderRadius: "5px",
         borderColor: "rgba(0, 145, 227, 0.4)",
         boxShadow: "0 16px 40px rgba(0,0,0,0.3)",
@@ -480,10 +394,10 @@ function ProfileCard({
         className="w-full relative flex-shrink-0 flex flex-col bg-cover bg-center"
         style={{
           height: "170px",
-          background: "linear-gradient(to bottom, #5CA9F8 0%, #8CC2FB 100%)"
+          background: "linear-gradient(to bottom, #5CA9F8 0%, #8CC2FB 100%)",
         }}
       >
-        <div className="absolute inset-0 opacity-[0.9] bg-[url('https://images.unsplash.com/photo-1541887054170-eb502c3ea0e6?w=600&auto=format&fit=crop')] bg-cover bg-center mix-blend-overlay"></div>
+        <div className="absolute inset-0 opacity-[0.9] bg-[url('/edition/2.jpg')] bg-cover bg-center mix-blend-overlay"></div>
         <div className="absolute right-0 top-0 flex items-center z-[100] qq-no-drag">
           <div
             className="w-[30px] h-[28px] flex items-center justify-center hover:bg-black/10 transition-colors cursor-pointer text-white"
@@ -503,24 +417,39 @@ function ProfileCard({
         {/* Info Layout fully matching Image 2 */}
         <div className="mt-[36px] px-[22px] flex gap-4 w-full relative z-10 shrink-0">
           <div className="shrink-0 relative">
-             <div className="w-[84px] h-[84px] rounded-full bg-white shadow-sm overflow-hidden relative border border-white/20">
-               <img src={contact.avatar} className="w-full h-full object-cover p-[2px] rounded-full" draggable={false} />
-             </div>
-             <div className="absolute left-[64px] top-[64px] w-[15px] h-[15px] bg-[#2ECC71] rounded-full border-[2px] border-white shadow-sm"></div>
+            <div className="w-[84px] h-[84px] rounded-full bg-white shadow-sm overflow-hidden relative border border-white/20">
+              <img
+                src={contact.avatar}
+                className="w-full h-full object-cover p-[2px] rounded-full"
+                draggable={false}
+              />
+            </div>
+            <div className="absolute left-[64px] top-[64px] w-[15px] h-[15px] bg-[#2ECC71] rounded-full border-[2px] border-white shadow-sm"></div>
           </div>
-          
+
           <div className="flex flex-col flex-1 min-w-0 justify-center">
-            <div className="text-white text-[16px] font-semibold drop-shadow-sm truncate tracking-wide">{contact.name}</div>
-            
+            <div className="text-white text-[16px] font-semibold drop-shadow-sm truncate tracking-wide">
+              {contact.name}
+            </div>
+
             <div className="flex items-center gap-[6px] mt-[4px]">
-              <span className="text-white text-[12px] font-sans drop-shadow-sm">QQ: {bio.qq}</span>
-              <img src="https://i.imgur.com/ueoRDCx.png" className="h-[14px] object-contain ml-1 select-none" alt="vip-level" draggable={false} />
+              <span className="text-white text-[12px] font-sans drop-shadow-sm">
+                QQ: {bio.qq}
+              </span>
+              <img
+                src="/win7/qq/lv.png"
+                className="h-[14px] object-contain ml-1 select-none"
+                alt="vip-level"
+                draggable={false}
+              />
             </div>
           </div>
         </div>
 
         <div className="absolute bottom-[10px] left-[122px] right-4 text-[12px] text-white/95 truncate hover:opacity-80 active:opacity-60 cursor-pointer drop-shadow-sm transition-opacity">
-           {contact.id === "me" ? "编辑个性签名" : bio.signature || "编辑个性签名"}
+          {contact.id === "me"
+            ? "编辑个性签名"
+            : bio.signature || "编辑个性签名"}
         </div>
       </div>
 
@@ -553,7 +482,7 @@ function ProfileCard({
             <div className="absolute bottom-0 w-[46px] h-[2px] bg-[#12B7F5]"></div>
           )}
         </div>
-        <div 
+        <div
           onClick={() => setActiveSubTab("tags")}
           className={`flex-1 flex items-center justify-center cursor-pointer transition-colors hover:text-[#12B7F5] relative ${activeSubTab === "tags" ? "text-[#12B7F5]" : ""}`}
         >
@@ -568,32 +497,47 @@ function ProfileCard({
       </div>
 
       {/* Attributes Contents strictly matching Image 2 */}
-      <div className="flex-1 overflow-y-auto bg-white text-[12.5px] text-[#333] [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+      <div
+        className="flex-1 overflow-y-auto bg-white text-[12.5px] text-[#333] [&::-webkit-scrollbar]:hidden"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      >
         {activeSubTab === "info" && (
-           <div className="flex flex-col pt-[18px] px-8">
+          <div className="flex flex-col pt-[18px] px-8">
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">昵&#12288;&#12288;称：</div>
-               <div className="text-[#333] ml-1">{contact.name}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                昵&#12288;&#12288;称：
+              </div>
+              <div className="text-[#333] ml-1">{contact.name}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">帐&#12288;&#12288;号：</div>
-               <div className="text-[#333] ml-1">{bio.qq}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                帐&#12288;&#12288;号：
+              </div>
+              <div className="text-[#333] ml-1">{bio.qq}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">生&#12288;&#12288;日：</div>
-               <div className="text-[#333] ml-1">{bio.birth}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                生&#12288;&#12288;日：
+              </div>
+              <div className="text-[#333] ml-1">{bio.birth}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">年&#12288;&#12288;龄：</div>
-               <div className="text-[#333] ml-1">{bio.age}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                年&#12288;&#12288;龄：
+              </div>
+              <div className="text-[#333] ml-1">{bio.age}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">星&#12288;&#12288;座：</div>
-               <div className="text-[#333] ml-1">{bio.zodiac}</div>
+              <div className="w-[66px] text-[#555] shrink-0 tracking-wide font-[500]">
+                星&#12288;&#12288;座：
+              </div>
+              <div className="text-[#333] ml-1">{bio.zodiac}</div>
             </div>
             <div className="flex items-start mb-[10px]">
-               <div className="w-[66px] text-[#555] shrink-0 font-[500]">所&ensp;在&ensp;地：</div>
-               <div className="text-[#333] ml-1">{bio.loc}</div>
+              <div className="w-[66px] text-[#555] shrink-0 font-[500]">
+                所&ensp;在&ensp;地：
+              </div>
+              <div className="text-[#333] ml-1">{bio.loc}</div>
             </div>
           </div>
         )}
@@ -601,10 +545,10 @@ function ProfileCard({
         {activeSubTab === "album" && (
           <div className="grid grid-cols-3 gap-2">
             {[
-              "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=100",
-              "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=100",
-              "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=100",
-              "https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=100",
+              "/edition/6.jpg",
+              "/edition/1.jpg",
+              "/edition/2.jpg",
+              "/edition/8.jpg",
             ].map((img, idx) => (
               <div
                 key={idx}

@@ -175,7 +175,7 @@ export const WordPadApp: React.FC<{ win: WinWindow }> = ({ win }) => {
               <div className="flex-1 bg-[#f5f8fc] p-2.5 text-[11px]">
                 <div className="font-semibold text-[#1e395b] border-b border-[#d4dce7] pb-1 mb-1.5">最近使用的文档</div>
                 <div className="text-[#556b84] space-y-1">
-                  <div className="px-1 py-0.5 rounded hover:bg-[#dcebfc] cursor-pointer" onClick={() => setFileMenuOpen(false)}>1  2016秋季学期笔记.rtf</div>
+                  <div className="px-1 py-0.5 rounded hover:bg-[#dcebfc] cursor-pointer" onClick={() => setFileMenuOpen(false)}>1  临时笔记.rtf</div>
                   <div className="px-1 py-0.5 rounded hover:bg-[#dcebfc] cursor-pointer" onClick={() => setFileMenuOpen(false)}>2  读书心得.docx</div>
                 </div>
               </div>

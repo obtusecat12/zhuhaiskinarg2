@@ -1,3 +1,4 @@
+import { preview } from "./conversations"
 import React, { useState, useRef } from "react";
 import {
   ChevronRight,
@@ -53,7 +54,7 @@ const QQ_SKINS = [
 
 interface QQMainProps {
   contacts: Contact[];
-  onContactClick: (contactId: string) => void;
+  onContactClick: (contactId: string,history?:boolean) => void;
   onClose: () => void;
   onMinimize: () => void;
   onStatusChange?: (status: string) => void;
@@ -94,7 +95,7 @@ export default function QQMain({
 
   const [position, setPosition] = useState({
     x: window.innerWidth - 302,
-    y: Math.max(20, window.innerHeight / 2 - 345),
+    y: Math.max(20, window.innerHeight / 2 - 360),
   });
 
   const isDragging = useRef(false);
@@ -102,7 +103,7 @@ export default function QQMain({
   const posStart = useRef({ x: 0, y: 0 });
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest(".qq-no-drag")) return;
+    if ((e.target as HTMLElement).closest(".qq-no-drag,button,input")) return;
     isDragging.current = true;
     dragStart.current = { x: e.clientX, y: e.clientY };
     posStart.current = { ...position };
@@ -129,14 +130,15 @@ export default function QQMain({
 
   if (!isOpen) return null;
 
-  const filteredContacts = contacts.filter(
+  const people=contacts.filter(c=>!c.members)
+  const filteredContacts = people.filter(
     (contact) =>
       contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       contact.signature.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  const onlineCount = contacts.filter((c) => c.status !== "offline").length;
-  const totalCount = contacts.length;
+  const onlineCount = people.filter((c) => c.status !== "offline").length;
+  const totalCount = people.length;
 
   const StatusLabelMap = {
     online: { label: "我在线上", color: "bg-emerald-500" },
@@ -146,36 +148,7 @@ export default function QQMain({
     invisible: { label: "隐身", color: "bg-zinc-400" },
   };
 
-  const getOrderedChats = () => {
-    const orderedIds = ["xiaoli", "xiaozhang", "xiaojie", "mami", "prof_liu"];
-    const result: any[] = [];
-    orderedIds.forEach((id) => {
-      const found = contacts.find((c) => c.id === id);
-      if (found) {
-        const baseMsg = found.messages[found.messages.length - 1];
-        result.push({
-          ...found,
-          chatTime: found.lastMsgTime || "12:00",
-          chatBadge: found.unreadCount || 0,
-          chatText: baseMsg ? baseMsg.content : found.signature,
-        });
-      }
-    });
-    contacts.forEach((c) => {
-      if (!orderedIds.includes(c.id)) {
-        const baseMsg = c.messages[c.messages.length - 1];
-        result.push({
-          ...c,
-          chatTime: c.lastMsgTime || "12:00",
-          chatBadge: c.unreadCount || 0,
-          chatText: baseMsg ? baseMsg.content : c.signature,
-        });
-      }
-    });
-    return result;
-  };
-
-  const currentChatsDisplayList = getOrderedChats();
+  const currentChatsDisplayList=contacts.filter(c=>!c.members||c.updated).map(c=>({...c,chatTime:c.lastMsgTime,chatBadge:c.unreadCount||0,chatText:preview(c.messages.at(-1))||c.signature}))
   const skin = QQ_SKINS[skinIdx];
 
   return (
@@ -187,10 +160,10 @@ export default function QQMain({
       id="qq-main-panel"
       style={{
         width: "282px",
-        height: "664px",
-        left: `${position.x}px`,
-        top: `${position.y}px`,
-        zIndex: 6200,
+        height: "min(664px,calc(100vh - 86px))",
+        left: `clamp(0px,${position.x}px,100vw - 282px)`,
+        top: `clamp(0px,${position.y}px,100vh - min(664px,100vh - 86px) - 80px)`,
+        zIndex: 6610,
         fontFamily: '"Microsoft YaHei", "Segoe UI", sans-serif',
         borderRadius: "3px",
         border: "1px solid rgba(25, 86, 140, 0.55)",
@@ -355,7 +328,7 @@ export default function QQMain({
               {/* Subtle local 2016 Weather Widget on right */}
               <div
                 className="ml-auto flex items-center gap-0.5 text-white/95 text-[11px] bg-black/10 hover:bg-black/20 rounded px-1 py-0.5 cursor-pointer flex-shrink-0"
-                title="北京 · 晴间多云 3°C / -4°C"
+                title="北京 · 晴间多云 3°C / -4°C" onClick={()=>{onClose();openApp("chrome",{initialUrl:"http://www.weather.com.cn/"})}}
               >
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
                   <circle cx="8" cy="8" r="3.4" fill="#ffe169" />
@@ -659,7 +632,7 @@ export default function QQMain({
                   </div>
                   {expandedGroups.bestFriends && (
                     <div className="flex flex-col">
-                      {contacts.map((contact) => (
+                      {people.map((contact) => (
                         <div
                           key={`friend-${contact.id}`}
                           onDoubleClick={() => onContactClick(contact.id)}
@@ -721,14 +694,8 @@ export default function QQMain({
 
         {activeTab === "groups" && (
           <div className="flex flex-col text-[12px] text-[#222] py-1">
-            {[
-              { name: "2014级计科二班通知群", members: "42/48", last: "班委：下周三交期末实验报告" },
-              { name: "宿舍五黑开黑车队", members: "4/5", last: "浩子：今晚守望先锋来不来" },
-              { name: "大学高数互助讨论组", members: "18/26", last: "已上传历年真题压缩包" },
-            ].map((g) => (
-              <div
-                key={g.name}
-                onClick={() => notify("QQ 群", `已选中群聊“${g.name}”（${g.members} 人在线）。`, WIN7_ICONS.qq)}
+            {contacts.filter(c=>c.members&&c.name.includes(searchQuery)).map(g=>(
+              <div key={g.id} onClick={()=>onContactClick(g.id)}
                 className="flex items-center gap-2.5 px-3 py-2 hover:bg-[#f2f8fc] border-b border-[#f5f7f9] cursor-pointer"
               >
                 <div className="w-[34px] h-[34px] rounded-full bg-[#e3f4fd] border border-[#b7dff7] flex items-center justify-center flex-shrink-0">
@@ -737,9 +704,9 @@ export default function QQMain({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-[#111] truncate">{g.name}</span>
-                    <span className="text-[10px] text-[#999]">{g.members}</span>
+                    <span className="text-[10px] text-[#999]">{g.count}</span>
                   </div>
-                  <div className="text-[11px] text-[#7f8c8d] truncate">{g.last}</div>
+                  <div className="text-[11px] text-[#7f8c8d] truncate">{preview(g.messages.at(-1))}</div>
                 </div>
               </div>
             ))}
@@ -751,32 +718,32 @@ export default function QQMain({
             <div className="bg-white rounded-[4px] p-2.5 shadow-sm border border-[#E5E5E5] flex flex-col">
               <div className="flex items-center gap-2 mb-2">
                 <img
-                  src={contacts[3]?.avatar || ""}
+                  src={contacts.find(c=>c.id==="hoop")?.avatar || ""}
                   className="w-[28px] h-[28px] rounded-full object-cover"
                   alt="avatar"
                 />
                 <div className="flex flex-col">
                   <span className="text-[12.5px] font-bold text-[#12B7F5]">
-                    {contacts[3]?.name || "阿杰 (一区钻五)"}
+                    {contacts.find(c=>c.id==="hoop")?.name || "小马"}
                   </span>
                   <span className="text-[9.5px] text-[#999]">3天前 来自 iPhone 6s</span>
                 </div>
               </div>
               <div className="text-[11.5px] leading-normal mb-2 selection:bg-[#12B7F5] selection:text-white cursor-text">
-                垃圾匹配系统，今晚单排连遇4个神仙亲妈爆炸，下路0/8的孤儿ADC一直打问号甩锅，打野盲僧一级抢老子两个红buff，还特么带个惩戒不抢龙。玩个男枪抓爆三路硬是给智障队友送没了，脑残吧！明天再喊我上号谁是狗！[怒火][再见] (下附今晚窒息操作视频)
+                傍晚去投了会儿篮，天黑得真快。<img className="mt-2 w-36" src="/edition/8.jpg"/>
               </div>
             </div>
 
             <div className="bg-white rounded-[4px] p-2.5 shadow-sm border border-[#E5E5E5] flex flex-col">
               <div className="flex items-center gap-2 mb-2">
                 <img
-                  src={contacts[1]?.avatar || ""}
+                  src={contacts.find(c=>c.id==="sky")?.avatar || ""}
                   className="w-[28px] h-[28px] rounded-full object-cover"
                   alt="avatar"
                 />
                 <div className="flex flex-col">
                   <span className="text-[12.5px] font-bold text-[#12B7F5]">
-                    {contacts[1]?.name || "刘雅婷"}
+                    {contacts.find(c=>c.id==="sky")?.name || "晴天"}
                   </span>
                   <span className="text-[9.5px] text-[#999]">5天前 来自 动态墙</span>
                 </div>
@@ -785,26 +752,26 @@ export default function QQMain({
                 “有些人，一旦错过就是一辈子。我们的青春，就像一张单程车票，回不去，也带不走……”🍂 (感觉写得太好了，转一个~)
                 <br />
                 <br />
-                顺便求助一下大家！今天下午在广学楼3F中大教室自习，有人捡到一个浅粉色泰迪熊保温杯吗？那是我好闺蜜送我的生日礼物，对我真的很重要！😭 谁顺手拿走了求求你还给我，请喝水果捞！顺杯子的人考试必挂科，气死我了！
+                今天的云。<img className="mt-2 w-36" src="/edition/2.jpg"/>
               </div>
             </div>
 
             <div className="bg-white rounded-[4px] p-2.5 shadow-sm border border-[#E5E5E5] flex flex-col">
               <div className="flex items-center gap-2 mb-2">
                 <img
-                  src={contacts[0]?.avatar || ""}
+                  src={contacts.find(c=>c.id==="wei")?.avatar || ""}
                   className="w-[28px] h-[28px] rounded-full object-cover"
                   alt="avatar"
                 />
                 <div className="flex flex-col">
                   <span className="text-[12.5px] font-bold text-[#12B7F5]">
-                    {contacts[0]?.name || "浩子 (宿舍二床)"}
+                    {contacts.find(c=>c.id==="wei")?.name || "阿伟"}
                   </span>
                   <span className="text-[9.5px] text-[#999]">7天前 来自 守望先锋客户端</span>
                 </div>
               </div>
               <div className="text-[11.5px] leading-normal selection:bg-[#12B7F5] selection:text-white cursor-text">
-                守望先锋这游戏绝对有毒！！！今天上完高数整下午都在宿舍打源氏，满脑子都是“有基佬开我裤链”拔刀斩。感觉整个人都要吸了！晚饭都没胃口。今晚有去校门口西街红客网吧包夜开五人车的老哥吗？急缺个奶妈天使，上车的速Q我，一等四！🎮✨
+                网吧刚换的鼠标，闪得眼晕。<img className="mt-2 w-36" src="/edition/4.jpg"/>
               </div>
             </div>
           </div>
@@ -828,7 +795,12 @@ export default function QQMain({
               <button
                 key={item.title}
                 type="button"
-                onClick={() => notify(item.title, `正在启动 ${item.title}...`, WIN7_ICONS.qq)}
+                onClick={()=>{
+                  if(item.title==="腾讯新闻"){onClose();openApp("chrome",{initialUrl:"http://news.qq.com/"})}
+                  else if(item.title==="QQ音乐")openApp("wmp")
+                  else if(item.title==="腾讯微云")openApp("explorer",{folderId:"folder_documents",title:"文档"})
+                  else notify(item.title,"暂时无法连接到服务器。",WIN7_ICONS.qq)
+                }}
                 className="w-[22px] h-[20px] rounded-[2px] hover:bg-[#dceefa] flex items-center justify-center border-none bg-transparent p-0"
                 title={item.title}
               >
@@ -881,7 +853,7 @@ export default function QQMain({
             </button>
             <button
               type="button"
-              onClick={() => notify("消息管理器", "本地聊天记录已同步保存至 Documents\\Tencent Files。", WIN7_ICONS.qq)}
+              onClick={()=>onContactClick(contacts[0].id,true)}
               className="w-[25px] h-[24px] rounded-[2px] hover:bg-[#dceefa] flex items-center justify-center border-none bg-transparent p-0"
               title="打开消息管理器"
             >

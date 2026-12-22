@@ -99,6 +99,96 @@ function file(parentId: string, key: string, name: string, modifiedAt: string) {
     sizeBytes: sizes[key],
   });
 }
+files.push({
+  id: "snap_1",
+  parentId: phone,
+  name: "吃饭啦.jpg",
+  type: "image",
+  mediaUrl: "/edition/1.jpg",
+  icon: "/edition/1.jpg",
+  sizeBytes: 28543,
+  modifiedAt: "2016/11/18 19:21",
+});
+files.push({
+  id: "snap_2",
+  parentId: phone,
+  name: "海边_副本.jpg",
+  type: "image",
+  mediaUrl: "/edition/2.jpg",
+  icon: "/edition/2.jpg",
+  sizeBytes: 26419,
+  modifiedAt: "2016/11/18 19:22",
+});
+files.push({
+  id: "snap_3",
+  parentId: downloads,
+  name: "表情_发呆.jpg",
+  type: "image",
+  mediaUrl: "/edition/3.jpg",
+  icon: "/edition/3.jpg",
+  sizeBytes: 17848,
+  modifiedAt: "2016/11/18 19:23",
+});
+files.push({
+  id: "snap_4",
+  parentId: phone,
+  name: "20161007_192115.jpg",
+  type: "image",
+  mediaUrl: "/edition/4.jpg",
+  icon: "/edition/4.jpg",
+  sizeBytes: 34163,
+  modifiedAt: "2016/11/18 19:24",
+});
+files.push({
+  id: "snap_5",
+  parentId: phone,
+  name: "IMG_20161021_120241.jpg",
+  type: "image",
+  mediaUrl: "/edition/5.jpg",
+  icon: "/edition/5.jpg",
+  sizeBytes: 39161,
+  modifiedAt: "2016/11/18 19:25",
+});
+files.push({
+  id: "snap_6",
+  parentId: phone,
+  name: "mmexport1479234352.jpg",
+  type: "image",
+  mediaUrl: "/edition/6.jpg",
+  icon: "/edition/6.jpg",
+  sizeBytes: 33673,
+  modifiedAt: "2016/11/18 19:26",
+});
+files.push({
+  id: "snap_7",
+  parentId: phone,
+  name: "雨.jpg",
+  type: "image",
+  mediaUrl: "/edition/7.jpg",
+  icon: "/edition/7.jpg",
+  sizeBytes: 53181,
+  modifiedAt: "2016/11/18 19:27",
+});
+files.push({
+  id: "snap_8",
+  parentId: phone,
+  name: "IMG_20161102_170638.jpg",
+  type: "image",
+  mediaUrl: "/edition/8.jpg",
+  icon: "/edition/8.jpg",
+  sizeBytes: 27163,
+  modifiedAt: "2016/11/18 19:28",
+});
+files.push({
+  id: "snap_9",
+  parentId: backgrounds,
+  name: "蓝天草地.jpg",
+  type: "image",
+  mediaUrl: "/edition/9.jpg",
+  icon: "/edition/9.jpg",
+  sizeBytes: 38606,
+  modifiedAt: "2016/11/18 19:29",
+});
 file(desktop, "cat.jpg", "未命名.jpg", "2016/09/16 17:12");
 file(desktop, "list.xlsx", "清单(2).xlsx", "2016/11/18 22:05");
 file(desktop, "calc.png", "QQ截图20161209190928.png", "2016/12/09 19:09");
@@ -128,8 +218,8 @@ file(downloads, "icons.jpg", "效果预览.jpg", "2016/07/09 12:09");
 file(downloads, "aero.zip", "Aero透明图标32枚.zip", "2016/07/09 12:08");
 for (const k of ["009", "012", "050", "132"])
   file(loose, k + ".png", k + ".png", "2016/07/09 12:13");
-file("desk_school", "timetable.xlsx", "课程安排_秋.xlsx", "2016/09/03 10:42");
-file("desk_school", "cloud.pptx", "云的种类.pptx", "2016/09/21 20:02");
+file(downloads, "timetable.xlsx", "课程表模板.xlsx", "2016/09/03 10:42");
+file("desk_misc", "cloud.pptx", "云的种类.pptx", "2016/09/21 20:02");
 file(docs, "movie.docx", "借用清单.docx", "2016/11/17 17:06");
 file(docs, "print.docx", "打印价格.docx", "2016/11/18 10:21");
 file("d_backup", "oldfiles.zip", "活动资料_备份.zip", "2016/11/19 18:35");
@@ -195,8 +285,8 @@ text(
   "1\n00:00:02,000 --> 00:00:04,500\n前面就到了。\n\n2\n00:00:06,200 --> 00:00:09,000\n等等，那边好像还在下雨。",
 );
 text(
-  "desk_school",
-  "实验步骤.txt",
+  "desk_misc",
+  "电脑入门.txt",
   "2016/09/28 09:15",
   "1. 新建一个目录，复制两份文件。\n2. 比较复制和移动后原文件的位置。\n3. 显示扩展名，再把列表保存到文本。",
 );
@@ -204,7 +294,7 @@ text(
   "d_backup",
   "索引.bak",
   "2016/03/10 09:58",
-  "[2015]\n照片：光盘 1、光盘 2\n驱动：光盘 3\n\n[2016]\n暑假之前的压缩包在旧硬盘。",
+  "[2015]\n照片：光盘 1、光盘 2\n驱动：光盘 3\n\n[2016]\n七月份的压缩包在旧硬盘。",
 );
 export const keepsakes = files;
 export function exportFile(node: VfsNode) {
@@ -213,7 +303,11 @@ export function exportFile(node: VfsNode) {
   const url =
     node.mediaUrl ??
     URL.createObjectURL(
-      new Blob([node.content ?? ""], { type: "text/plain;charset=utf-8" }),
+      new Blob([node.bytes ?? node.content ?? ""], {
+        type: node.bytes
+          ? "application/octet-stream"
+          : "text/plain;charset=utf-8",
+      }),
     );
   a.href = url;
   a.click();

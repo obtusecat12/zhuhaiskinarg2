@@ -1,3 +1,4 @@
+import {fitWindow} from "./workArea";
 import { adminApps, newSystem, available, appendEvent, entry, type SystemData, type LogEntry } from './admin/model'
 import {useBoot,useAutoSave,type Snapshot,type Positions} from './admin/save'
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
@@ -28,7 +29,9 @@ export interface AppDefaultConfig {
   singleton?: boolean;
 }
 
+import {utilities,type ToolID} from './maintenance'
 export const APP_CONFIGS: Record<AppId, AppDefaultConfig> = {
+  ...Object.fromEntries(utilities.map(({id,name,icon,width,height})=>[id,{title:name,icon,width,height,minWidth:id==='osk'?610:520,minHeight:id==='osk'?224:340,singleton:true,canMaximize:id!=='osk'}])) as Record<ToolID, AppDefaultConfig>,
   ...Object.fromEntries(adminApps.map(({id,name,icon,width,height})=>[id,{title:name,icon,width,height,minWidth:440,minHeight:320,singleton:true}])) as Record<import('./admin/model').ConsoleID, AppDefaultConfig>,
   winrar: { title: 'WinRAR', icon: '/winrar/rar.png', width: 750, height: 521, minWidth: 540, minHeight: 375, singleton: false },
   chrome: {
@@ -402,8 +405,10 @@ interface OSContextValue {
   activeWindowId: string | null;
   openApp: (appId: AppId, payload?: Record<string, any>) => string;
   openVfsNode: (node: VfsNode) => void;
+  toggleAlwaysOnTop: (id: string) => void;
+  focusQQ: () => void;
   focusWindow: (id: string) => void;
-  closeWindow: (id: string) => void;
+  closeWindow: (id: string, force?: boolean) => void;
   minimizeWindow: (id: string) => void;
   toggleMaximizeWindow: (id: string) => void;
   updateWindowBounds: (id: string, bounds: Partial<Pick<WinWindow, 'x' | 'y' | 'width' | 'height'>>) => void;
@@ -500,6 +505,17 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
   const record=useCallback((log:LogEntry)=>setSystem(prev=>appendEvent(prev,log)),[])
   const [windows, setWindows] = useState<WinWindow[]>([]);
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
+  useEffect(() => {
+    // Keep both the caption buttons and the restored window inside the work area.
+    const resize = () => {
+      setWindows(prev => prev.map(w => ({
+        ...w, ...fitWindow(w),
+        prevBounds: w.prevBounds && fitWindow(w.prevBounds),
+      })));
+    };
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
   const zCounter = useRef(200);
   const cascadeOffset = useRef(0);
 
@@ -527,6 +543,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
   useEffect(()=>{
     if(lastMode.current===powerMode)return
     lastMode.current=powerMode
+    if(powerMode==='restarting')setSystem(s=>({...s,maintenance:{...s.maintenance,pending:false}}))
     if(powerMode==='bsod')record(entry('Microsoft-Windows-Kernel-Power',41,'系统在未先正常关机的情况下重新启动。停止代码 0x000000F4。','关键'))
     if(powerMode==='restarting'||powerMode==='shutdown')record(entry('USER32',1074,powerMode==='restarting'?'用户发起重新启动。':'用户发起关机。'))
     if(powerMode==='desktop')record(entry('Security-Auditing',4624,'已成功登录帐户。','信息','安全'))
@@ -608,6 +625,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     setContextMenu(null);
   }, []);
 
+  const focusQQ = useCallback(()=>setActiveWindowId(null), []);
   const focusWindow = useCallback((id: string) => {
     zCounter.current += 1;
     const nextZ = zCounter.current;
@@ -617,24 +635,33 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     setActiveWindowId(id);
   }, []);
 
+  const toggleAlwaysOnTop = useCallback((id:string) => {
+    const zIndex = ++zCounter.current;
+    setWindows(prev => prev.map(w => w.id === id
+      ? {...w, alwaysOnTop: !w.alwaysOnTop, isMinimized: false, zIndex}
+      : w));
+    setActiveWindowId(id);
+  }, []);
+
   const openApp = useCallback((appId: AppId, payload?: Record<string, any>): string => {
     const cfg = APP_CONFIGS[appId];
+    if(system.maintenance.removed.includes(appId)){notify('Windows',cfg.title+' 已卸载。可在“程序和功能”中重新安装。');return ''}
     const pid = appId === 'taskmgr' ? 2680 : (nextPid.current += 4);
     const candidateId = `win_${appId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     let targetId = candidateId;
+    const nextZ = ++zCounter.current;
 
     setWindows(prev => {
       if (cfg.singleton) {
         const existing = prev.find(w => w.appId === appId);
         if (existing) {
-          zCounter.current += 1;
           targetId = existing.id;
           return prev.map(w =>
             w.id === existing.id
               ? {
                   ...w,
                   isMinimized: false,
-                  zIndex: zCounter.current,
+                  zIndex: nextZ,
                   payload: payload ? { ...w.payload, ...payload } : w.payload,
                 }
               : w
@@ -642,7 +669,6 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         }
       }
 
-      zCounter.current += 1;
       const offset = (cascadeOffset.current % 7) * 26;
       cascadeOffset.current += 1;
 
@@ -652,7 +678,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
       const w = Math.min(Math.round(cfg.width * scale), vw - 24);
       const h = Math.min(Math.round(cfg.height * scale), vh - 24);
       const x = Math.max(12, Math.min(vw - w - 12, Math.round((vw - w) / 2) + offset - 60));
-      const y = Math.max(12, Math.min(vh - h - 12, Math.round((vh - h) / 2) + offset - 40));
+      const y = appId==='osk'?vh-h-12: Math.max(12, Math.min(vh - h - 12, Math.round((vh - h) / 2) + offset - 40));
 
       let title = cfg.title;
       let icon = cfg.icon;
@@ -677,6 +703,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
       const newWin: WinWindow = {
         id: candidateId,
         pid,
+        alwaysOnTop: !!settings.pinNewWindows,
         appId,
         title,
         icon,
@@ -686,7 +713,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         height: h,
         minWidth: cfg.minWidth,
         minHeight: cfg.minHeight,
-        zIndex: zCounter.current,
+        zIndex: nextZ,
         isMinimized: false,
         isMaximized: false,
         resizable: cfg.resizable !== false,
@@ -701,10 +728,11 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     queueMicrotask(() => setActiveWindowId(targetId));
     win7Sound.play('navStart');
     return targetId;
-  }, []);
+  }, [system.maintenance.removed,notify,settings.pinNewWindows]);
 
   const openVfsNode = useCallback(
     (node: VfsNode) => {
+      if(node.targetApp&&system.maintenance.removed.includes(node.targetApp))return notify('Windows','该程序已卸载。请打开“程序和功能”重新安装。');
       if (node.targetApp === 'qq') {
         if ((window as any).openQQApplet) (window as any).openQQApplet();
         return;
@@ -718,13 +746,14 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         return;
       }
       if (node.type === 'document' || node.type === 'archive') {
-        const ext = node.mediaUrl?.split('.').pop() || '';
+        const ext = (node.mediaUrl||node.name).toLowerCase().split('.').pop() || '';
         openApp(node.type === 'archive' ? 'winrar' : 'wps', {
           mode: ['docx', 'xlsx', 'pptx'].indexOf(ext),
-          fileName: node.name, resource: node.mediaUrl, folderId: node.parentId,
+          fileId: node.id, bytes: node.bytes, fileName: node.name, resource: node.mediaUrl, folderId: node.parentId,
         });
         return;
       }
+      if(node.type==='binary')return notify('Windows','请右键选择“另存到本机”以导出此文件。');
       if (node.type === 'text') {
         openApp('notepad', { fileId: node.id, fileName: node.name });
         return;
@@ -742,14 +771,15 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     [openApp]
   );
 
-  const closeWindow = useCallback((id: string) => {
+  const closeWindow = useCallback((id: string, force = false) => {
+    if (!force && !window.dispatchEvent(new CustomEvent('desktop:closing',{detail:id,cancelable:true}))) return;
     setWindows(prev => {
       const next = prev.filter(w => w.id !== id);
       setActiveWindowId(cur => {
         if (cur !== id) return cur;
         const visible = next.filter(w => !w.isMinimized);
         if (visible.length === 0) return null;
-        visible.sort((a, b) => b.zIndex - a.zIndex);
+        visible.sort((a, b) => Number(!!b.alwaysOnTop) - Number(!!a.alwaysOnTop) || b.zIndex - a.zIndex);
         return visible[0].id;
       });
       return next;
@@ -764,7 +794,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         if (cur !== id) return cur;
         const visible = next.filter(w => !w.isMinimized);
         if (visible.length === 0) return null;
-        visible.sort((a, b) => b.zIndex - a.zIndex);
+        visible.sort((a, b) => Number(!!b.alwaysOnTop) - Number(!!a.alwaysOnTop) || b.zIndex - a.zIndex);
         return visible[0].id;
       });
       return next;
@@ -778,7 +808,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         if (w.isMaximized) {
           win7Sound.play('restore');
           const b = w.prevBounds || { x: 100, y: 60, width: 820, height: 540 };
-          return { ...w, isMaximized: false, ...b };
+          return { ...w, isMaximized: false, ...fitWindow(b) };
         }
         return {
           ...w,
@@ -795,7 +825,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
 
   const updateWindowBounds = useCallback(
     (id: string, bounds: Partial<Pick<WinWindow, 'x' | 'y' | 'width' | 'height'>>) => {
-      setWindows(prev => prev.map(w => (w.id === id ? { ...w, ...bounds, isMaximized: false } : w)));
+      setWindows(prev => prev.map(w => (w.id === id ? { ...w, ...fitWindow({...w, ...bounds}), isMaximized: false } : w)));
     },
     []
   );
@@ -853,10 +883,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         return {
           ...w,
           isMaximized: false,
-          x,
-          y,
-          width: Math.min(w.width, window.innerWidth - 180),
-          height: Math.min(w.height, window.innerHeight - 140),
+          ...fitWindow({x, y, width: Math.min(w.width, innerWidth - 48), height: Math.min(w.height, innerHeight - 80)}),
           zIndex: zCounter.current,
         };
       });
@@ -868,7 +895,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
       const visible = prev.filter(w => !w.isMinimized);
       if (visible.length === 0) return prev;
       const vh = window.innerHeight - 40;
-      const eachH = Math.max(180, Math.floor(vh / visible.length));
+      const eachH = Math.max(1, Math.floor(vh / visible.length));
       let idx = 0;
       return prev.map(w => {
         if (w.isMinimized) return w;
@@ -885,7 +912,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
       if (visible.length === 0) return prev;
       const vw = window.innerWidth;
       const vh = window.innerHeight - 40;
-      const eachW = Math.max(260, Math.floor(vw / visible.length));
+      const eachW = Math.max(1, Math.floor(vw / visible.length));
       let idx = 0;
       return prev.map(w => {
         if (w.isMinimized) return w;
@@ -1083,6 +1110,13 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         e.preventDefault();
         openApp('run');
       }
+      if (e.ctrlKey && e.altKey && e.code === 'KeyT' && activeWindowId && !e.repeat) {
+        e.preventDefault();
+        toggleAlwaysOnTop(activeWindowId);
+      }
+      if(e.altKey&&e.key==="F4"&&activeWindowId){
+        e.preventDefault();closeWindow(activeWindowId);
+      }
       if (e.altKey && e.key === 'Tab') {
         e.preventDefault();
         setAltTabOpen(prev => !prev);
@@ -1094,7 +1128,7 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openApp, powerMode]);
+  }, [openApp, powerMode, activeWindowId, closeWindow, toggleAlwaysOnTop]);
 
   // Keep recycle bin icon in sync (empty vs full)
   const recycleHasItems = vfs.some(n => n.parentId === 'root_recycle');
@@ -1112,7 +1146,9 @@ const Session:React.FC<{children:React.ReactNode,initial?:Snapshot,failed:boolea
         activeWindowId,
         openApp,
         openVfsNode,
+        focusQQ,
         focusWindow,
+        toggleAlwaysOnTop,
         closeWindow,
         minimizeWindow,
         toggleMaximizeWindow,

@@ -1,3 +1,4 @@
+import {SearchPage, route, pageTitle} from './SearchPage';
 import React, { useState, useRef, useEffect } from 'react';
 import { WIN7_ICONS } from '../assets';
 import { WinWindow } from '../types';
@@ -13,11 +14,7 @@ interface IETab {
 
 const getTabTitle = (url: string): string => {
   if (url === 'about:tabs') return '新选项卡';
-  if (url.includes('msn.com')) return 'MSN 中文网 - 资讯、娱乐、汽车、时尚';
-  if (url.includes('purpleisland.com')) return '紫岛揭示板';
-  if (url.includes('timeachieve.org')) return '时光档案馆';
-  if (url.includes('bing.com')) return '必应搜索 - Bing';
-  return url;
+  return pageTitle(url);
 };
 
 const splitUrlParts = (raw: string): { scheme: string; host: string; rest: string } => {
@@ -27,17 +24,17 @@ const splitUrlParts = (raw: string): { scheme: string; host: string; rest: strin
 };
 
 export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
-  const { closeWindow, notify, setWindowTitle } = useOS();
+  const { activeWindowId,closeWindow, notify, setWindowTitle } = useOS();
   const [tabs, setTabs] = useState<IETab[]>([
     {
       id: 't1',
-      history: ['http://cn.msn.com/'],
+      history: ['https://www.baidu.com/'],
       histIdx: 0,
-      title: 'MSN 中文网 - 资讯、娱乐、汽车、时尚',
+      title: '百度一下，你就知道',
     },
   ]);
   const [activeTabId, setActiveTabId] = useState('t1');
-  const [inputUrl, setInputUrl] = useState('http://cn.msn.com/');
+  const [inputUrl, setInputUrl] = useState('https://www.baidu.com/');
   const [addrFocused, setAddrFocused] = useState(false);
   const [compatMode, setCompatMode] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -78,15 +75,7 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
   const navigate = (target: string) => {
     let finalUrl = target.trim();
     if (!finalUrl) return;
-    if (finalUrl === 'purpleisland.com' || finalUrl === 'www.purpleisland.com') {
-      finalUrl = 'https://www.purpleisland.com/Forum';
-    } else if (finalUrl === 'timeachieve.org' || finalUrl === 'www.timeachieve.org') {
-      finalUrl = 'https://timeachieve.org';
-    } else if (finalUrl === 'cn.msn.com' || finalUrl === 'msn.com') {
-      finalUrl = 'http://cn.msn.com/';
-    } else if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://') && !finalUrl.startsWith('about:')) {
-      finalUrl = `http://${finalUrl}`;
-    }
+    finalUrl = route(finalUrl,'baidu');
 
     setTabs(prev =>
       prev.map(t => {
@@ -103,7 +92,7 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
     );
     setInputUrl(finalUrl);
     setAddrFocused(false);
-    setShowDropdown(false);
+    setShowDropdown(false);setShowFavorites(false);
     setShowFavorites(false);
     triggerBriefLoad();
   };
@@ -163,6 +152,23 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
     setInputUrl(u === 'about:tabs' ? '' : u);
   };
 
+  const address=useRef<HTMLInputElement>(null)
+  useEffect(()=>{
+   if(activeWindowId!==win.id||win.isMinimized)return
+   const keys=(e:KeyboardEvent)=>{
+    if(e.defaultPrevented||e.isComposing||(e.target as Element).closest("[id^=qq-],.fd-cover"))return
+    const k=e.key.toLowerCase()
+    if(e.altKey&&k==="arrowleft")goBack()
+    else if(e.altKey&&k==="arrowright")goForward()
+    else if(e.ctrlKey&&k==="t")openNewTab()
+    else if(e.altKey&&k==="d"||e.ctrlKey&&k==="l"){setAddrFocused(true);requestAnimationFrame(()=>address.current?.select())}
+    else if(k==="f5")triggerBriefLoad()
+    else return
+    e.preventDefault()
+   }
+   window.addEventListener("keydown",keys)
+   return ()=>window.removeEventListener("keydown",keys)
+  })
   const isHttps = currentUrl.startsWith('https://');
   const urlParts = splitUrlParts(currentUrl);
 
@@ -231,7 +237,7 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
               <input
                 type="text"
                 autoFocus
-                value={inputUrl}
+                ref={address} onFocus={e=>e.target.select()} value={inputUrl}
                 onChange={e => setInputUrl(e.target.value)}
                 onBlur={() => setAddrFocused(false)}
                 placeholder="键入网址或搜索内容"
@@ -309,9 +315,11 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
           <div className="absolute left-0 top-[25px] w-full bg-white border border-[#7c9bb8] shadow-lg z-50 py-1 text-[12px]">
             <div className="px-2.5 py-0.5 text-[11px] text-[#0055aa] bg-[#f4f8fc] border-b border-[#e5edf5]">历史记录</div>
             {[
-              { title: 'MSN 中文网 - 首页', url: 'http://cn.msn.com/' },
-              { title: '时光档案馆', url: 'https://timeachieve.org' },
-              { title: '紫岛揭示板', url: 'https://www.purpleisland.com/Forum' },
+              {title:"hao123",url:"http://www.hao123.com/"},
+              {title:"腾讯新闻",url:"http://news.qq.com/"},
+              { title: '图片搜索', url: 'https://image.baidu.com/' },
+              { title: 'Google', url: 'https://google.com' },
+              { title: '百度', url: 'https://www.baidu.com/' },
             ].map(item => (
               <div
                 key={item.url}
@@ -375,7 +383,7 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
           type="button"
           className="win7-ie-glass-tool"
           title="主页 (Alt+Home)"
-          onClick={() => navigate('http://cn.msn.com/')}
+          onClick={() => navigate('https://www.baidu.com/')}
         >
           <img src="/win7/ie/home_24.png" alt="主页" className="w-[18px] h-[18px] object-contain" draggable={false} />
         </button>
@@ -419,26 +427,28 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
               <div className="p-2 bg-white min-h-[160px] space-y-0.5">
                 {favTab === 'favorites' && (
                   <>
+                    <div className="px-2 py-1 cursor-pointer hover:bg-[#dcebfc]" onClick={()=>navigate("http://www.hao123.com/")}>hao123 网址导航</div>
+                    <div className="px-2 py-1 cursor-pointer hover:bg-[#dcebfc]" onClick={()=>navigate("http://news.qq.com/")}>腾讯新闻</div>
                     <div
                       className="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#dcebfc] cursor-pointer"
-                      onClick={() => navigate('http://cn.msn.com/')}
+                      onClick={() => navigate('https://image.baidu.com/')}
                     >
                       <img src="/win7/ie/home_16.png" alt="" className="w-4 h-4" />
-                      <span>MSN 中文网</span>
+                      <span>百度图片</span>
                     </div>
                     <div
                       className="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#dcebfc] cursor-pointer"
-                      onClick={() => navigate('https://timeachieve.org')}
+                      onClick={() => navigate('https://google.com')}
                     >
                       <img src="/win7/ie/favorites_16.png" alt="" className="w-4 h-4" />
-                      <span>时光档案馆 (timeachieve.org)</span>
+                      <span>Google (google.com)</span>
                     </div>
                     <div
                       className="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#dcebfc] cursor-pointer"
-                      onClick={() => navigate('https://www.purpleisland.com/Forum')}
+                      onClick={() => navigate('https://www.baidu.com/')}
                     >
                       <img src="/win7/ie/favorites_16.png" alt="" className="w-4 h-4" />
-                      <span>紫岛揭示板 (purpleisland.com)</span>
+                      <span>百度 (baidu.com)</span>
                     </div>
                   </>
                 )}
@@ -485,7 +495,7 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
                 { icon: '/win7/ie/print_16.png', label: '打印(P)...', onClick: () => notify('打印', '未检测到已连接的默认打印机。') },
                 { icon: '/win7/ie/compat_16.png', label: '兼容性视图设置(B)', onClick: () => setCompatMode(v => !v) },
                 { icon: '/win7/ie/shield_16.png', label: '安全(S) — InPrivate 浏览', onClick: () => openNewTab('about:tabs') },
-                { icon: '/win7/ie/tools_16.png', label: 'Internet 选项(O)', onClick: () => notify('Internet 选项', '主页：http://cn.msn.com/\n区域安全级别：中-高', WIN7_ICONS.ie) },
+                { icon: '/win7/ie/tools_16.png', label: 'Internet 选项(O)', onClick: () => notify('Internet 选项', '主页：https://www.baidu.com/\n区域安全级别：中-高', WIN7_ICONS.ie) },
                 { icon: '/win7/ie/help_16.png', label: '关于 Internet Explorer(A)', onClick: () => setAboutOpen(true) },
               ].map(item => (
                 <button
@@ -513,184 +523,7 @@ export const IE11App: React.FC<{ win: WinWindow }> = ({ win }) => {
       <div className="flex flex-col w-full h-full bg-white text-[12px] text-black select-none relative">
         {/* Content View */}
         <div className="flex-1 bg-white overflow-y-auto has-scrollbar">
-          {currentUrl.includes('purpleisland.com') ? (
-            <iframe src="/island/index.html" className="w-full h-full border-none" title="紫岛揭示板" />
-          ) : currentUrl.includes('timeachieve.org') ? (
-            <iframe src="/webachieve/index.html" className="w-full h-full border-none" title="时光档案馆" />
-          ) : currentUrl === 'about:tabs' ? (
-            <div className="max-w-[780px] mx-auto px-8 py-10">
-              <h2 className="text-[20px] font-light text-[#1e395b] mb-6">最常访问的网站</h2>
-              <div className="grid grid-cols-3 gap-4">
-                {[
-                  { title: 'MSN 中文网', url: 'http://cn.msn.com/', color: '#0078d7', badge: 'MSN' },
-                  { title: '时光档案馆', url: 'https://timeachieve.org', color: '#2b579a', badge: 'TA' },
-                  { title: '紫岛揭示板', url: 'https://www.purpleisland.com/Forum', color: '#5c2d91', badge: 'PI' },
-                ].map(tile => (
-                  <div
-                    key={tile.url}
-                    onClick={() => navigate(tile.url)}
-                    className="border border-[#d5dde6] rounded-[2px] p-3 hover:border-[#0078d7] hover:bg-[#f5faff] cursor-pointer transition-colors"
-                  >
-                    <div
-                      className="h-[76px] mb-2 rounded-[2px] flex items-center justify-center text-white text-[22px] font-light tracking-wider"
-                      style={{ background: tile.color }}
-                    >
-                      {tile.badge}
-                    </div>
-                    <div className="font-semibold text-[12.5px] text-[#111] truncate">{tile.title}</div>
-                    <div className="text-[11px] text-[#666] truncate">{tile.url}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            /* Authentic 2016 MSN China Portal (cn.msn.com) */
-            <div className="min-h-full bg-[#f4f5f7]">
-              {/* Top Utility Bar */}
-              <div className="bg-white border-b border-[#e3e6ea] px-6 py-2 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1.5">
-                    <span className="inline-grid grid-cols-2 gap-[2px] w-4 h-4">
-                      <span className="bg-[#f25022]" />
-                      <span className="bg-[#7fba00]" />
-                      <span className="bg-[#00a4ef]" />
-                      <span className="bg-[#ffb900]" />
-                    </span>
-                    <span className="text-[20px] font-semibold tracking-tight text-[#222]">msn</span>
-                    <span className="text-[12px] text-[#666] border-l border-[#d5d8dc] pl-2">中文网</span>
-                  </div>
-                  <form
-                    onSubmit={e => {
-                      e.preventDefault();
-                      if (searchText.trim()) navigate(`http://cn.bing.com/search?q=${encodeURIComponent(searchText)}`);
-                    }}
-                    className="flex items-center ml-4"
-                  >
-                    <input
-                      type="text"
-                      value={searchText}
-                      onChange={e => setSearchText(e.target.value)}
-                      placeholder="必应网页搜索"
-                      className="w-[310px] h-[30px] px-2.5 border border-[#b7c0ca] border-r-0 text-[12.5px] outline-none focus:border-[#0078d7]"
-                    />
-                    <button
-                      type="submit"
-                      className="h-[30px] px-4 bg-[#0078d7] hover:bg-[#0063b1] text-white text-[12.5px] border border-[#0078d7]"
-                    >
-                      必应搜索
-                    </button>
-                  </form>
-                </div>
-                <div className="flex items-center gap-4 text-[11.5px] text-[#555]">
-                  <span>北京 · 晴 3°C / -4°C</span>
-                  <span className="text-[#0078d7] cursor-pointer hover:underline" onClick={() => notify('MSN', '已使用 Windows Live 帐户登录。', WIN7_ICONS.ie)}>
-                    Outlook.com
-                  </span>
-                </div>
-              </div>
-
-              {/* MSN 2016 Channel Bar */}
-              <div className="bg-white border-b border-[#dcdfe4] px-6 h-[34px] flex items-center gap-5 text-[12.5px] font-medium text-[#333]">
-                {['首页', '资讯', '娱乐', '体育', '汽车', '理财', '科技', '时尚', '旅游', '健康'].map((ch, idx) => (
-                  <span
-                    key={ch}
-                    className={`h-full flex items-center cursor-pointer border-b-2 ${
-                      idx === 0 ? 'border-[#0078d7] text-[#0078d7]' : 'border-transparent hover:text-[#0078d7]'
-                    }`}
-                  >
-                    {ch}
-                  </span>
-                ))}
-                <span className="ml-auto text-[11px] text-[#777]">2016年12月13日 星期二</span>
-              </div>
-
-              {/* MSN Portal Grid */}
-              <div className="max-w-[920px] mx-auto px-5 py-4 grid grid-cols-12 gap-4">
-                {/* Main Headlines */}
-                <div className="col-span-8 space-y-4">
-                  <div className="bg-white border border-[#e0e4e9] p-4">
-                    <div className="text-[11px] font-semibold text-[#0078d7] uppercase tracking-wide mb-1">今日焦点</div>
-                    <h2 className="text-[18px] font-semibold text-[#111] mb-2 leading-snug">
-                      2016 年度中国互联网消费趋势报告发布：移动支付与桌面办公双线并行
-                    </h2>
-                    <p className="text-[12.5px] text-[#555] leading-relaxed mb-3">
-                      截至 2016 年底，Windows 7 依然占据中国大陆个人电脑操作系统最大份额。浏览器兼容性、云端同步与轻量级本地客户端成为 2016 年高校与企业办公环境的主流配置。
-                    </p>
-                    <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#eef0f3] text-[12px]">
-                      <div className="space-y-1.5">
-                        <div className="text-[#111] hover:text-[#0078d7] cursor-pointer">• 2017 年春运首日火车票即将开售，12306 提前优化验证码</div>
-                        <div className="text-[#111] hover:text-[#0078d7] cursor-pointer">• 华北多地迎来晴冷天气，早晚温差较大注意添衣保暖</div>
-                      </div>
-                      <div className="space-y-1.5">
-                        <div className="text-[#111] hover:text-[#0078d7] cursor-pointer">• 全球 PC 硬件盘点：GTX 10 系列显卡领跑年末装机市场</div>
-                        <div className="text-[#111] hover:text-[#0078d7] cursor-pointer">• 高校期末复习季临近，图书馆自习座位预约系统全面启用</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Quick Local Bookmarks Section */}
-                  <div className="bg-white border border-[#e0e4e9] p-3.5">
-                    <div className="text-[12.5px] font-semibold text-[#222] mb-2.5 flex items-center gap-1.5">
-                      <img src="/win7/ie/favorites_16.png" alt="" className="w-4 h-4" />
-                      <span>快捷网址导航</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div
-                        onClick={() => navigate('https://timeachieve.org')}
-                        className="flex items-center gap-2.5 p-2.5 rounded-[2px] border border-[#dce4ed] bg-[#f8fbff] hover:border-[#0078d7] cursor-pointer"
-                      >
-                        <img src={WIN7_ICONS.ie} alt="" className="w-5 h-5" />
-                        <div className="min-w-0">
-                          <div className="font-semibold text-[#0055aa] text-[12.5px]">时光档案馆</div>
-                          <div className="text-[11px] text-[#666] truncate">https://timeachieve.org</div>
-                        </div>
-                      </div>
-                      <div
-                        onClick={() => navigate('https://www.purpleisland.com/Forum')}
-                        className="flex items-center gap-2.5 p-2.5 rounded-[2px] border border-[#dce4ed] bg-[#f8fbff] hover:border-[#0078d7] cursor-pointer"
-                      >
-                        <img src={WIN7_ICONS.ie} alt="" className="w-5 h-5" />
-                        <div className="min-w-0">
-                          <div className="font-semibold text-[#0055aa] text-[12.5px]">紫岛揭示板</div>
-                          <div className="text-[11px] text-[#666] truncate">https://www.purpleisland.com/Forum</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Sidebar Cards */}
-                <div className="col-span-4 space-y-3">
-                  <div className="bg-white border border-[#e0e4e9] p-3.5">
-                    <div className="text-[12px] font-semibold text-[#0078d7] mb-1.5">财经行情</div>
-                    <div className="space-y-1.5 text-[11.5px]">
-                      <div className="flex justify-between">
-                        <span className="text-[#333]">上证指数</span>
-                        <span className="text-[#c92a2a] font-mono">3,155.04 +0.07%</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#333]">深证成指</span>
-                        <span className="text-[#c92a2a] font-mono">10,332.28 +0.29%</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#333]">恒生指数</span>
-                        <span className="text-[#2b8a3e] font-mono">22,446.70 +0.06%</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-white border border-[#e0e4e9] p-3.5">
-                    <div className="text-[12px] font-semibold text-[#107c10] mb-1.5">科技动态</div>
-                    <div className="space-y-1.5 text-[11.5px] text-[#444]">
-                      <div>• Internet Explorer 11 持续提供 Windows 7 安全更新支持</div>
-                      <div>• Microsoft Windows Essentials 2012 套件桌面应用指南</div>
-                      <div>• HTML5 标准全面普及，浏览器硬件加速提升网页渲染性能</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+          <SearchPage key={currentUrl} url={currentUrl} go={navigate} browser="ie"/>
         </div>
 
         {/* About Internet Explorer 11 Modal */}

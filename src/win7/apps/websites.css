@@ -1,0 +1,879 @@
+.web16 {
+  --brand: #1576c5;
+  --link: #185891;
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  container-type: inline-size;
+  background: white;
+  font:
+    14px/1.65 Arial,
+    "Microsoft YaHei",
+    sans-serif;
+  user-select: text;
+  color: #333;
+}
+.w-wrap {
+  width: min(1000px, 96%);
+  margin: 0 auto;
+  position: relative;
+}
+.web16 a {
+  cursor: pointer;
+  color: var(--link);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.web16 a:hover {
+  color: #c00;
+  text-decoration: underline;
+}
+.web16 button {
+  font:
+    14px/1.6 Arial,
+    sans-serif;
+  color: #fff;
+  border: none;
+  background: var(--brand);
+  box-shadow: none;
+  border-radius: 2px;
+  padding: 4px 15px;
+  min-width: 0;
+  height: auto;
+  cursor: pointer;
+}
+.web16 button:hover {
+  filter: brightness(1.09);
+}
+.web16 button:disabled {
+  opacity: 0.5;
+}
+.web16 input,
+.web16 textarea {
+  padding: 4px 8px;
+  border: 1px solid #b1bfce;
+  background: white;
+  box-shadow: inset 0 1px 3px #0001;
+  outline: none;
+  min-width: 0;
+  user-select: text;
+  color: #222;
+  font:
+    14px Arial,
+    sans-serif;
+  border-radius: 0;
+}
+.web16 input:focus,
+.web16 textarea:focus {
+  border-color: var(--brand);
+}
+.w-top,
+.w-top > div,
+.web16 header,
+.web16 nav,
+.web16 form,
+.w-engine,
+.w-columns,
+.w-icons a,
+.w-pager,
+.w-cities,
+.w-soft,
+.w-story,
+.w-side a,
+.w-floor {
+  display: flex;
+  align-items: center;
+}
+.w-top {
+  justify-content: space-between;
+  font:
+    12px/32px Arial,
+    "宋体",
+    sans-serif;
+  color: #666;
+  border-bottom: 1px solid #ddd;
+}
+.w-top > div {
+  gap: 18px;
+}
+.w-top a {
+  color: #666;
+}
+.w-saved {
+  position: absolute;
+  right: 0;
+  top: 31px;
+  z-index: 7;
+  padding: 5px 15px 15px;
+  border: 1px solid #bbb;
+  box-shadow: 0 4px 8px #0002;
+  background: white;
+  width: 294px;
+  max-height: 300px;
+  overflow: auto;
+}
+.w-saved a {
+  display: block;
+  padding: 5px;
+}
+.web16 header {
+  height: 81px;
+  gap: 20px;
+}
+.web16 header strong {
+  font:
+    bold 30px "Microsoft YaHei",
+    sans-serif;
+  color: var(--brand);
+  letter-spacing: -1px;
+  cursor: pointer;
+}
+.web16 form {
+  margin-left: auto;
+  width: min(380px, 53%);
+}
+.web16 form input {
+  height: 33px;
+  flex: 1;
+}
+.web16 form button {
+  height: 33px;
+  border-radius: 0;
+}
+.web16 nav {
+  background: var(--brand);
+  height: 39px;
+  justify-content: space-evenly;
+}
+.web16 nav a {
+  color: white;
+  font:
+    16px/39px "Microsoft YaHei",
+    sans-serif;
+  text-align: center;
+  flex: 1;
+  white-space: nowrap;
+}
+.web16 nav a:hover {
+  background: #0002;
+  text-decoration: none;
+}
+.web16 h1 {
+  font:
+    26px/1.4 "Microsoft YaHei",
+    sans-serif;
+  margin: 18px 0 10px;
+  color: #222;
+}
+.web16 h2 {
+  font:
+    20px/1.5 "Microsoft YaHei",
+    sans-serif;
+  margin: 19px auto 10px;
+}
+.web16 h3 {
+  font:
+    17px/32px "Microsoft YaHei",
+    sans-serif;
+  color: var(--brand);
+  border-bottom: 1px solid #dedede;
+  padding: 6px 0;
+  margin: 10px 0;
+}
+.w-foot {
+  border-top: 1px solid #ddd;
+  color: #999;
+  margin: 30px 0 14px;
+  padding: 15px 0;
+  text-align: center;
+  font-size: 12px;
+}
+.hao {
+  --brand: #099e6a;
+  --link: #292929;
+  background: #f9f9f9;
+}
+.hao header {
+  color: #666;
+  font-size: 13px;
+  gap: 28px;
+  height: 72px;
+}
+.hao header strong {
+  color: #12a56b;
+  font: bold italic 40px Arial;
+  letter-spacing: -3px;
+}
+.hao header strong span {
+  color: #f06c28;
+}
+.hao header small {
+  font: 13px "Microsoft YaHei";
+  letter-spacing: 0;
+  margin-left: 13px;
+}
+.hao form {
+  width: min(715px, 98%);
+  margin: 7px auto;
+}
+.hao form input {
+  height: 44px;
+  border: 1px solid #777;
+  font-size: 17px;
+}
+.hao form button {
+  height: 44px;
+  background: linear-gradient(white, #e6e6e6);
+  color: #222;
+  border: 1px solid #aaa;
+  border-left: none;
+  font-size: 16px;
+  width: 118px;
+}
+.hao form .w-engine {
+  background: none;
+  border: 0;
+  gap: 6px;
+  padding-left: 0;
+  font-size: 12px;
+  color: #777;
+}
+.w-engine img {
+  width: 88px;
+  max-height: 42px;
+  object-fit: contain;
+}
+.w-trend {
+  font-size: 12px;
+  color: #888;
+  text-align: center;
+  margin: 0 0 16px;
+}
+.w-trend a {
+  margin: 0 10px;
+  color: #666;
+}
+.w-trend a:nth-child(3),
+.w-icons a:nth-child(5n) {
+  color: #f50;
+}
+.hao nav {
+  background: white;
+  border-top: 2px solid #099e6a;
+  border-bottom: 1px solid #ddd;
+}
+.hao nav a {
+  color: #333;
+  line-height: 36px;
+}
+.hao nav a:first-child,
+.hao nav a:hover {
+  background: var(--brand);
+  color: white;
+}
+.w-icons {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding: 11px 0;
+  margin: 11px 0;
+  background: white;
+  border: 1px solid #87c9ac;
+}
+.w-icons a {
+  gap: 7px;
+  padding: 5px 3px 5px min(2.5cqw, 30px);
+  font:
+    14px/23px Arial,
+    "宋体";
+}
+.w-icons img {
+  width: 17px;
+  height: 17px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+.w-columns {
+  gap: 15px;
+  align-items: stretch;
+  margin: 12px 0;
+}
+.w-slider {
+  width: 36%;
+  min-height: 235px;
+  position: relative;
+  text-align: right;
+  overflow: hidden;
+  background: #162937;
+}
+.w-slider img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+}
+.w-slider div {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #000a;
+  text-align: left;
+  padding: 7px 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.w-slider a {
+  color: white;
+}
+.w-slider button {
+  position: relative;
+  color: white;
+  background: #0008;
+  width: 20px;
+  height: 20px;
+  margin: 6px 4px 0 0;
+  font: 12px/20px Arial;
+  padding: 0;
+}
+.w-slider button.on {
+  background: #fc7100;
+}
+.w-dir {
+  flex: 1;
+  min-width: 0;
+  background: white;
+  border: 1px solid #ddd;
+  padding: 6px 10px;
+}
+.w-dir > div {
+  display: grid;
+  grid-template-columns: 45px repeat(4, minmax(0, 1fr));
+  line-height: 32px;
+  font-size: 13px;
+  gap: 6px;
+}
+.w-dir div:hover {
+  background: #f3f9ef;
+}
+.w-dir b {
+  color: #099e6a;
+  font-weight: 400;
+}
+.w-dir a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tnews {
+  --brand: #115999;
+}
+.tnews .w-slider {
+  width: 47%;
+  min-height: 280px;
+}
+.w-headlines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font:
+    16px/1.7 "宋体",
+    sans-serif;
+  flex: 1;
+  margin-left: 8px;
+}
+.w-headlines a:first-child,
+.w-headlines a:nth-child(5) {
+  font: bold 19px/1.7 "Microsoft YaHei";
+}
+.w-lead {
+  text-align: center;
+}
+.w-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.w-grid a {
+  min-width: 0;
+  display: block;
+}
+.w-grid img {
+  width: 100%;
+  height: 135px;
+  object-fit: cover;
+}
+.w-grid span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-top: 5px;
+}
+.w-story,
+.w-floor {
+  align-items: stretch;
+  gap: 24px;
+}
+.w-story article {
+  flex: 1;
+  min-width: 0;
+}
+.w-meta {
+  font-size: 12px;
+  color: #999;
+  height: 42px;
+  border-bottom: 1px dotted #ddd;
+  margin-bottom: 15px;
+  line-height: 30px;
+}
+.web16 .w-save {
+  float: right;
+  font-size: 13px;
+  padding: 3px 10px;
+}
+.w-photo {
+  max-height: 352px;
+  max-width: 100%;
+  margin: 14px auto;
+  cursor: zoom-in;
+  object-fit: contain;
+}
+.w-story article > p {
+  font:
+    16px/1.9 Arial,
+    "Microsoft YaHei",
+    sans-serif;
+  margin: 14px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.w-pager {
+  gap: 20px;
+  font-size: 14px;
+}
+.w-side {
+  width: 247px;
+  flex: none;
+}
+.w-side h3 {
+  border-top: 3px solid var(--brand);
+  margin-top: 20px;
+}
+.w-side a {
+  padding: 12px 0;
+  gap: 11px;
+  border-bottom: 1px dotted #ddd;
+  line-height: 1.5;
+}
+.w-side img {
+  width: 95px;
+  height: 67px;
+  object-fit: cover;
+  flex: none;
+}
+.w-zoom {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: #141414f5;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 9px;
+  color: #ccc;
+  font-size: 12px;
+}
+.w-zoom img {
+  max-width: 94%;
+  max-height: 78%;
+  object-fit: contain;
+  cursor: zoom-out;
+}
+.kitchen {
+  --brand: #c64527;
+  --link: #613723;
+}
+.kitchen nav {
+  background: #f8f6ed;
+  border-block: 1px solid #eae4da;
+}
+.kitchen nav a {
+  color: #766453;
+}
+.w-ingredient {
+  padding: 10px 4px;
+  border-bottom: 1px solid #eee;
+}
+.w-ingredient span {
+  float: right;
+  width: 45%;
+}
+.tie {
+  --brand: #337cee;
+  background: linear-gradient(#fff 112px, #dbecff 112px, #f0f5fb 360px);
+}
+.tie .w-wrap {
+  background: white;
+}
+.tie nav {
+  background: linear-gradient(white, #ecf2fa);
+  border: 1px solid #c8d7eb;
+}
+.tie nav a {
+  color: #335384;
+  font-size: 14px;
+}
+.w-thread {
+  border: 1px solid #dce3ec;
+}
+.w-thread h2 {
+  padding: 0 18px;
+}
+.w-floor {
+  border-top: 1px solid #dfe4ed;
+  gap: 0;
+}
+.w-floor aside {
+  width: 135px;
+  background: #fafbfc;
+  border-right: 1px solid #eee;
+  text-align: center;
+  padding: 21px 0;
+  color: #2964aa;
+  font:
+    12px/2 "宋体",
+    sans-serif;
+}
+.w-floor aside img {
+  width: 83px;
+  height: 83px;
+  margin: auto;
+  border: 3px solid white;
+  outline: 1px solid #dce3eb;
+  object-fit: cover;
+}
+.w-floor small {
+  display: block;
+  color: #a26a13;
+  background: #fff3ca;
+  border: 1px solid #ebdcaa;
+  width: 60px;
+  margin: auto;
+}
+.w-floor > div {
+  flex: 1;
+  padding: 20px 24px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.w-floor .w-photo {
+  max-height: 260px;
+  margin-left: 0;
+}
+.w-floor footer {
+  margin-top: 32px;
+  text-align: right;
+  color: #999;
+  font-size: 12px;
+}
+.w-entry {
+  padding: 10px 20px 20px;
+  background: #f6f8fb;
+  margin-top: 16px;
+}
+.w-entry textarea {
+  width: 100%;
+  height: 100px;
+  resize: vertical;
+  display: block;
+  margin-bottom: 12px;
+}
+.weather {
+  --brand: #1874b7;
+}
+.w-cities {
+  gap: 10px;
+  margin: 17px 0;
+}
+.w-cities button {
+  background: #e6f2fa;
+  color: #166598;
+}
+.w-cities .on {
+  color: white;
+  background: var(--brand);
+}
+.w-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  border: 1px solid #b3d5e8;
+  background: linear-gradient(#ddf0ff, #fff);
+}
+.w-week > div {
+  padding: 19px 0;
+  border-right: 1px dashed #b3d5e8;
+  color: #466177;
+}
+.w-forecast-icon {
+  display:flex;flex-direction:column;gap:12px;align-items:center;margin:12px auto
+}
+.w-forecast-icon i {width:30px;height:30px;background-repeat:no-repeat}
+.w-week strong {
+  display: block;
+  font: 20px/2 Arial;
+  color: #e37d31;
+}
+.w-soft {
+  gap: 28px;
+  background: linear-gradient(115deg, #0864c2, #41c8fc);
+  padding: 60px;
+  color: white;
+}
+.w-soft h1 {
+  color: white;
+  font-size: 34px;
+}
+.w-soft img {
+  width: 112px;
+  image-rendering: auto;
+  filter: drop-shadow(0 6px 5px #0002);
+}
+.w-soft button {
+  background: #75ba11;
+  margin-top: 24px;
+  font-size: 18px;
+  padding: 9px 28px;
+}
+.software .w-grid img {
+  object-fit: contain;
+  width: 56px;
+  height: 56px;
+}
+@container (max-width:810px) {
+  .w-side {
+    display: none;
+  }
+  .w-icons {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .w-dir > div {
+    grid-template-columns: 39px repeat(3, 1fr);
+  }
+  .w-dir a:last-child {
+    display: none;
+  }
+  .w-week {
+    font-size: 12px;
+  }
+  .w-week strong {
+    font-size: 15px;
+  }
+  .w-grid img {
+    height: 90px;
+  }
+}
+@container (max-width:615px) {
+  .w-slider {
+    width: 100% !important;
+  }
+  .w-columns {
+    flex-direction: column;
+  }
+  .w-icons {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .web16 nav a {
+    font-size: 13px;
+  }
+  .w-top > div {
+    gap: 7px;
+  }
+  .web16 header strong {
+    font-size: 23px;
+  }
+  .w-week {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .hao header span:last-child {
+    display: none;
+  }
+  .w-cities {
+    gap: 3px;
+  }
+  .w-cities button {
+    padding: 4px 7px;
+  }
+}
+.web16 button {
+  white-space: nowrap;
+}
+.hao form button {
+  padding: 0 7px;
+}
+.hao form .w-engine {
+  padding-left: 0;
+}
+.w-banner {
+  display: flex;
+  align-items: center;
+  gap: 21px;
+  padding: 13px 24px;
+  background: linear-gradient(#e4f2ff, #f8fbff);
+  color: #657992;
+  font:
+    12px/2 "宋体",
+    sans-serif;
+}
+.w-banner img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border: 3px solid white;
+  box-shadow: 0 0 3px #6991b5;
+}
+.w-banner b {
+  font:
+    20px "Microsoft YaHei",
+    sans-serif;
+  color: #164675;
+}
+.w-banner em {
+  color: #ff7400;
+  font-style: normal;
+}
+.w-banner button {
+  background: linear-gradient(#ffa756, #fc7d17);
+  border: 1px solid #f1700b;
+}
+.w-deck {
+  position: relative;
+  background: #17191c;
+}
+.w-deck .w-photo {
+  height: 280px;
+}
+.w-deck button {
+  position: absolute;
+  top: calc(50% - 28px);
+  left: 0;
+  font: 36px/48px Arial;
+  background: #0006;
+  border-radius: 0;
+}
+.w-deck button:last-child {
+  left: auto;
+  right: 0;
+}
+.w-strip {
+  display: flex;
+  gap: 4px;
+}
+.w-strip img {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  object-fit: cover;
+  cursor: pointer;
+}
+.w-strip .active {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.w-story .w-meta {
+  margin-bottom: 9px;
+}
+.w-top a {
+  white-space: nowrap;
+}
+@container (max-width:650px) {
+  .hao form .w-engine {
+    width: 86px;
+  }
+  .w-engine img {
+    width: 64px;
+  }
+  .hao form button {
+    width: 98px;
+    font-size: 14px;
+  }
+
+  .w-banner {
+    gap: 10px;
+    padding: 10px;
+  }
+  .w-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .web16 .w-soft {
+    padding: 25px;
+  }
+}
+
+.web16 .w-logo {max-width:min(24cqw,225px);max-height:53px;object-fit:contain}
+.web16 header strong img{display:block}
+.web16 .w-hero{width:100%;display:block;max-height:368px;object-fit:cover;margin:12px 0}
+.web16.software .w-hero{cursor:pointer}
+.web16 .w-icons i,.web16 .w-face{
+ background:#459ede;color:white;display:grid;place-items:center;
+ font:bold 12px/17px Arial,"Microsoft Yahei";border-radius:3px;
+ width:17px;height:17px;box-shadow:inset 0 -6px 10px #0001,inset 0 1px #fff5
+}
+.web16 .w-face{width:55px;height:55px;margin:6px auto;font:26px/55px KaiTi,serif;border:3px solid white;outline:1px solid #d9dfe6}
+.web16 .w-strip{gap:6px;justify-content:center}
+.web16 .w-strip button{padding:2px 8px;background:#f3f4f6;border:1px solid #ddd;color:#555}
+.web16 .w-strip button.active{background:var(--brand);color:white}
+.w-tiles{display:flex;flex-wrap:wrap;gap:5px}
+.w-tiles img{cursor:zoom-in;width:calc(50% - 3px);height:74px;object-fit:cover}
+.w-tiles img:only-child,.w-tiles img.expanded{width:100%;height:auto}
+.w-tiles img.expanded{cursor:zoom-out}
+.w-source{margin-top:12px}
+.w-source>div,.w-source small{color:#888;font:12px/26px Arial,SimSun;overflow-wrap:anywhere}
+.w-source nav{display:flex;flex-wrap:wrap;height:auto;padding:4px 10px;justify-content:start}
+.web16 .w-source nav a{padding:0 12px;line-height:29px;flex:none}
+.w-source>section{margin:18px 0;display:flex;align-items:flex-start;gap:24px}
+.w-source>section>div{width:51%;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.w-source>section>div:empty{display:none}
+.w-source img{cursor:zoom-in;max-width:100%;max-height:240px;object-fit:contain}
+.w-source img.expanded{width:100%;max-height:none;cursor:zoom-out}
+.w-source article{flex:1;min-width:0}
+.w-source article a{font:14px/29px Arial,SimSun;display:block;border-bottom:1px dotted #ddd}
+.w-source article a:first-child{font-weight:bold;font-size:16px}
+.web16 .w-headlines a{line-height:1.6}
+.web16 .w-week b{font-size:13px}
+@container(max-width:640px){
+ .web16 .w-top{height:auto;flex-wrap:wrap;gap:0 12px}
+ .w-source>section{flex-direction:column}
+ .w-source>section>div{width:100%}
+}
+
+.web16 .product-menu{height:76px;justify-content:flex-start;gap:0;overflow-x:auto}
+.web16 .product-menu img{margin-right:32px}
+.web16 .product-menu a{flex:none;padding:0 18px;color:#333;font:16px/76px "Microsoft Yahei",sans-serif}
+.web16 .product-menu small{margin-left:auto;color:#707070;white-space:nowrap}
+.web16 .product-menu a:hover,.web16 .product-menu a:first-of-type{color:#fff;background:var(--brand);text-decoration:none}
+.web16.software .w-hero{margin:0;object-fit:contain;max-height:none}
+.web16.software .w-soft{margin:0;padding:30px 20px;background:#f5f8fb;border-bottom:1px solid #d1dce2;color:#555;gap:28px}
+.web16.software .w-soft img{width:76px;max-height:80px;object-fit:contain}
+.web16.software .w-soft h1{font-size:24px;color:#333}
+.web16.software .w-soft button{margin-top:14px}
+.web16 .product-links,.web16 .product-icons{display:flex;justify-content:space-around;margin:24px 0;gap:10px;flex-wrap:wrap}
+.web16 .product-icons img{width:40px;display:block;margin:0 auto 5px}
+.web16 .rar-tips{display:grid;grid-template-columns:1fr 1fr;line-height:34px;margin:20px 0}
+.web16[data-site="11"]{--brand:#12b7f5}
+.web16[data-site="12"]{--brand:#3186e8}
+.web16[data-site="13"]{--brand:#223d66}
+.web16[data-site="24"]{--brand:#38b438}
+.web16[data-site="24"] .w-soft{background:linear-gradient(145deg,#eff9e7,#fff);padding:60px}
+.web16[data-site="24"] .w-soft img{width:138px;max-height:none}
+.web16[data-site="11"] .w-soft button{background:#12afe7;border-radius:30px}
+.web16[data-site="13"] .w-soft button{background:linear-gradient(#bad77b,#7ba535);border:1px solid #70962f;border-radius:6px}
+@container(max-width:700px){.web16 .product-menu a{padding:0 9px;font-size:14px}.web16 .product-menu small{display:none}}

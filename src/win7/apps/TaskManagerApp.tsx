@@ -6,7 +6,7 @@ import { WinWindow } from '../types';
 type TabId = 'apps' | 'procs' | 'services' | 'perf' | 'network' | 'users';
 type SortKey = 'name' | 'user' | 'cpu' | 'mem';
 
-import { SYSTEM_PROCESSES, exeName, criticalProcess } from '../processes';
+import { workingSet, simulatedMemory, SYSTEM_PROCESSES, exeName, criticalProcess } from '../processes';
 
 export const TaskManagerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
   const { system, windows, closeWindow, focusWindow, openApp, isQQLoggedIn, notify, openContextMenu, setPowerMode } = useOS();
@@ -57,7 +57,7 @@ export const TaskManagerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
         })
       );
       setMemHist(prev => {
-        const next = Math.min(88, Math.max(24, Number((32 + windows.length * 2.6 + (Math.random() - 0.5) * 1.4).toFixed(1))));
+        const next = simulatedMemory(windows, isQQLoggedIn);
         return [...prev.slice(1), next];
       });
       setNetHist(prev => {
@@ -66,7 +66,7 @@ export const TaskManagerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
       });
     }, updateMs);
     return () => window.clearInterval(t);
-  }, [windows.length, updateMs]);
+  }, [windows, isQQLoggedIn, updateMs]);
 
   // Draw scrolling dark-green Win7 Task Manager oscilloscope graphs
   useEffect(() => {
@@ -133,7 +133,7 @@ export const TaskManagerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
         name: exeName(w),
         user: 'Administrator',
         cpu: (idx + tick) % 5 === 0 ? 2 : (idx % 2),
-        memKb: (w.appId === 'chrome' ? 142800 : w.appId === 'ie' ? 84200 : w.appId === 'mail' ? 68400 : 24600) + ((tick * 37 + idx * 131) % 640),
+        memKb: workingSet(w),
         desc: w.title,
         system: false,
         winId: w.id,
@@ -197,7 +197,7 @@ export const TaskManagerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
 
   const usedMb = Math.round((curMem / 100) * 8192);
   const availMb = 8192 - usedMb;
-  const cachedMb = Math.min(availMb - 420, 2418 + (tick % 14));
+  const cachedMb = Math.max(0, Math.min(availMb - 420, 2418 + (tick % 14)));
 
   return (
     <div className="flex flex-col w-full h-full bg-[#f0f0f0] text-[12px] text-black select-none">
@@ -512,7 +512,7 @@ export const TaskManagerApp: React.FC<{ win: WinWindow }> = ({ win }) => {
                     <div className="flex justify-between"><span>总数</span><span className="font-mono">8192</span></div>
                     <div className="flex justify-between"><span>已缓存</span><span className="font-mono">{cachedMb}</span></div>
                     <div className="flex justify-between"><span>可用</span><span className="font-mono">{availMb}</span></div>
-                    <div className="flex justify-between"><span>空闲</span><span className="font-mono">{Math.max(120, availMb - cachedMb)}</span></div>
+                    <div className="flex justify-between"><span>空闲</span><span className="font-mono">{availMb - cachedMb}</span></div>
                   </div>
                 </fieldset>
                 <fieldset className="!py-1 !px-2">
